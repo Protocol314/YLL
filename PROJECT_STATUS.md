@@ -8,6 +8,7 @@
 - YOLO26n 로컬 GPU 동작: **확인** (`.venv` torch 2.14.1+cu126, RTX 4060, 예제 이미지 1장 추론·계약 변환). 현장 장애물 검출 성능은 **미측정**
 - Colab 노트북: 로컬에서 코드 셀 10개 순서 실행 통과(`tools/check_colab_notebook.py`). **Colab 런타임·파인튜닝 셀 미검증**
 - 하드웨어 목록·보드 배치: docs/25. 아두이노 우노는 YOLO 추론 불가(메모리 수십~수천 배 부족), 경고 출력 장치로만 권장
+- **보드 단독 결정(ADR-011)**: YOLO26n NCNN/ONNX 내보내기와 PC CPU 검출 일치 확인 완료. **Pi 4B 실측 없음** (docs/25 §6 절차)
 - LiDAR·카메라 실측 외부 보정: **미실행**
 - 실험 데이터 수집: **미실행**
 - 실제 Jev API 테스트: **미실행, 선택**
@@ -15,8 +16,9 @@
 
 ## 다음 작업
 
-1. PHASE 03 (`prompts/03_CALIBRATION_ASSOCIATION.md`): 투영·군집·대응 후보. 합성 보정으로 하드웨어 없이 가능.
+1. Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/25 §6).
 2. 하드웨어 측: Pi에서 `bash tools/pi/inspect_ros_env.sh` 실행(읽기 전용) → 결과로 `configs/hardware.yaml`·`configs/ros.yaml` TODO 채우기.
+3. PHASE 03 (`prompts/03_CALIBRATION_ASSOCIATION.md`): 투영·군집·대응 후보. 합성 보정으로 하드웨어 없이 가능.
 3. Colab에서 YOLO26n 사전학습 추론 → `handoff_manifest.json` 인계 (docs/24).
 
 ## 작업 로그
@@ -28,4 +30,5 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-11-24 | Claude Code | 로컬 GPU 환경 (.venv: torch 2.14.1+cu126, ultralytics 8.4.218) | 39b2c53 이후 | torch.cuda.is_available(); YOLO26n bus.jpg 추론 | GPU 동작 확인(측정 아님) | 드라이버 556.12는 CUDA 13 빌드 불가
 2026-11-24 | Claude Code | PHASE 02 (SYNC-001, CAP-001·LID-001 일부) | 이 커밋 | .venv\Scripts\python.exe -m pytest -q | 132 passed, mock→replay CLI 실행 | ROS·rosbag2·Pi 미검증
 2026-11-24 | Claude Code | Colab 노트북 셀 ③ 수정 + 로컬 전체 실행 검증, docs/25 장비 목록 | 이 커밋 | tools/check_colab_notebook.py | 코드 셀 10/10 통과 | Colab 런타임 미검증
+2026-11-24 | Claude Code | ADR-011 보드 단독: NCNN/ONNX 내보내기, bench 도구, Pi 스크립트 | 이 커밋 | tools/bench_yolo.py (PC CPU) | 형식 간 검출 일치(이미지 1장) | Pi 실측 없음
 ```

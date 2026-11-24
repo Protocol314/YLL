@@ -1,0 +1,111 @@
+{
+  "created_utc": "2026-11-24T06:59:57+00:00",
+  "model": "yolo26n_320_ncnn_model",
+  "model_sha256": "c0768e2b639b1882b11a5834092db7ed378e3f45e8414fb937b97a6cc1fad6c4",
+  "imgsz": 320,
+  "image": "bus.jpg",
+  "conf_threshold": 0.2,
+  "runs": 30,
+  "warmup": 5,
+  "device": "cpu",
+  "letterbox": "square (rect=False) for every format",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cpu_count": 16,
+    "python": "3.12.13",
+    "ultralytics": "8.4.218"
+  },
+  "ms": {
+    "preprocess": {
+      "p50": 0.692,
+      "p95": 0.784,
+      "p99": 0.853,
+      "min": 0.642,
+      "max": 0.853
+    },
+    "inference": {
+      "p50": 13.806,
+      "p95": 16.087,
+      "p99": 17.111,
+      "min": 11.986,
+      "max": 17.111
+    },
+    "postprocess": {
+      "p50": 0.668,
+      "p95": 0.726,
+      "p99": 0.817,
+      "min": 0.565,
+      "max": 0.817
+    },
+    "wall": {
+      "p50": 19.93,
+      "p95": 22.278,
+      "p99": 23.104,
+      "min": 17.865,
+      "max": 23.104
+    }
+  },
+  "detections": [
+    {
+      "cls": 5,
+      "conf": 0.8404,
+      "xyxy": [
+        19.79,
+        228.71,
+        803.18,
+        759.47
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.8281,
+      "xyxy": [
+        52.75,
+        396.34,
+        238.61,
+        905.62
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.7637,
+      "xyxy": [
+        216.13,
+        397.3,
+        348.73,
+        860.72
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.7449,
+      "xyxy": [
+        669.1,
+        417.62,
+        810.0,
+        876.04
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.3889,
+      "xyxy": [
+        2.66,
+        573.69,
+        79.3,
+        878.72
+      ]
+    }
+  ],
+  "scope": "single image, CPU, this device only; not an accuracy or real-time claim",
+  "vs_reference": {
+    "reference": "pc_pt_320.json",
+    "matched": 5,
+    "unmatched_here": 0,
+    "unmatched_reference": 0,
+    "min_iou": 1.0,
+    "max_conf_abs_diff": 0.0
+  }
+}

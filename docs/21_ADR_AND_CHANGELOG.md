@@ -62,6 +62,14 @@
 - 이유: rosbag2는 ROS 환경이 필요하고 Colab·Windows에서 읽기 어렵다. 같은 형식으로 mock·rosbag2·직접 수집을 모두 받는다.
 - 결과: `python -m yll.mock.session`, `python -m yll.capture.replay`. rosbag2 → 세션 변환(`tools/rosbag_to_session.py`)은 ROS 환경에서 미검증.
 
+## ADR-011 (2026-11-24) — 최종 시연은 보드 단독, Pi 4B 측정 후 가속기 판단
+- 결정(사용자): 최종 시연은 노트북 없이 보드만으로 동작해야 한다. ADR-004(Pi 수집 + 노트북 YOLO)는 **개발 단계** 구성으로만 유지.
+- 순서: ① 보유한 Pi 4B 8GB에서 YOLO26n NCNN/ONNX(입력 320·640) CPU 추론을 측정 → ② 요구 갱신율에 못 미치면 가속기(Pi 5 + AI HAT, Jetson Orin Nano) 구매 검토. 측정 전 구매하지 않는다.
+- 런타임 후보: Ultralytics 가이드는 Pi에서 NCNN을 권장(docs/20 #28). x86 PC CPU에서는 ONNX Runtime이 NCNN보다 빨랐다(입력 320 추론 5.5 ms vs 13.8 ms, `results/summaries/bench/pc_cpu`). ARM에서의 순위는 Pi에서 직접 잰다.
+- Pi 환경: Ubuntu 22.04 arm64 / Python 3.10용으로 `tools/pi/requirements-edge.txt` 고정(ultralytics 8.4.218, torch 2.14.1+cpu, ncnn 1.0.20261020, onnxruntime 1.23.2, numpy 2.2.6). PC에서 해석만 했고 Pi 설치는 미검증.
+- 발견: Ultralytics는 `.pt` 예측에서만 직사각형 letterbox(`rect`)를 쓴다. 고정 크기로 내보낸 모델과 비교하면 같은 이미지에서 신뢰도가 최대 0.18 달랐다. `rect=False`로 맞추면 PyTorch·ONNX·NCNN 검출이 일치(IoU 1.0, 신뢰도 차 0.0, 이미지 1장). 평가·Colab 추론도 `rect=False`로 통일.
+- 우노: 감지 경로에서 제외, 경고 출력 장치로만 선택(docs/25 §2).
+
 ## 변경 기록
 
 ```text
@@ -72,4 +80,5 @@
 2026-11-24 | ADR-010 | — -> 세션 기록·재생, LiDAR 광선 정규화, 시간 짝짓기, ROS 메시지 변환(덕 타이핑) | pytest 132 passed, mock 세션 CLI→재생 CLI 실행 | ROS·rosbag2·Pi 스크립트 미검증 | Claude Code
 2026-11-24 | ADR-009 보완 | 노트북 셀 ③ `!git`(실패해도 진행) -> subprocess check=True + 예전 clone 감지 + RESET_CLONE | 사용자 Colab 오류 보고, 로컬 셀 10/10 실행 | Colab 런타임 미검증 | Claude Code
 2026-11-24 | (제안) | 우노에 YOLO 배치 검토 -> 우노는 경고 출력 전용 권장 | YOLO26n 실측: 파라미터 2,572,280, 1.54 GFLOPs@320 vs 우노 32 KB 플래시/2 KB SRAM (docs/25) | 사용자 결정 대기 | Claude Code
+2026-11-24 | ADR-011 | 보드 배치 미정 -> 보드 단독(Pi 4B 측정 우선) | YOLO26n NCNN/ONNX 내보내기, PC CPU 형식 간 검출 일치, Pi 패키지 해석 | Pi 실측 없음 / NCNN 내보내기 중 ultralytics가 pnnx를 20260526으로 자동 조정 | Claude Code (사용자 결정)
 ```

@@ -86,8 +86,40 @@ YOLO26n 수치는 이 PC에서 로컬 가중치로 직접 셌다(`yolo26n.pt`, u
 | Arduino Uno + LED·부저·저항 + USB 케이블 | 구성 A+ 경고 출력 | 보유 여부 확인 |
 | 삼각대 또는 수동 카트 | 높이 바꿔 가며 정지 실험 | 선택 |
 
-## 5. 결정이 필요한 것
+## 5. 결정 사항과 남은 결정
 
-1. 최종 시연이 **노트북 없이** 동작해야 하는가? 그렇다면 Pi 4에서 YOLO26n CPU 추론을 먼저 측정한다(구매 없음). 그 결과를 보고 가속기 구매를 판단한다.
-2. 카메라 모델(보유 웹캠 사용 여부).
-3. 우노를 경고 출력 장치로 쓸지.
+- **결정 (2026-11-24, ADR-011):** 최종 시연은 노트북 없이 **보드 단독**으로 한다. 보유한 Pi 4B 8GB에서 먼저 측정하고, 부족할 때만 가속기 구매를 검토한다.
+- 남은 결정: 카메라 모델(보유 웹캠 사용 여부), 우노를 경고 출력 장치로 쓸지, 요구 갱신율(Hz) 목표.
+
+## 6. 보드 단독 준비 상태와 Pi 측정 절차
+
+### PC에서 끝낸 것
+
+| 항목 | 결과 | 근거 |
+|---|---|---|
+| 내보내기 | `weights/edge/`에 NCNN·ONNX × 입력 320·640 (git 제외) | `tools/export_edge_models.py`, `export_manifest.json`(SHA256) |
+| 변환 정확도 스모크 | PyTorch·ONNX·NCNN 검출 일치: IoU 1.0, 신뢰도 차 0.0 (이미지 1장) | `results/summaries/bench/pc_cpu/*.json` |
+| letterbox 일치 | `.pt` 기본 예측은 직사각형 입력이라 고정 크기 모델과 신뢰도 최대 0.18 차이 → 평가·노트북 모두 `rect=False` | ADR-011 |
+| Pi 패키지 | Ubuntu 22.04 arm64 / Python 3.10에서 모든 패키지가 미리 빌드된 wheel로 해석됨 | `tools/pi/requirements-edge.txt` (설치는 미검증) |
+
+참고로 PC CPU(x86, 노트북) 측정값은 아래와 같다. 30회 측정의 p50이며 단위는 ms다. **Pi 성능이 아니다.**
+
+| 모델 | 입력 | 추론 | 호출 전체 |
+|---|---:|---:|---:|
+| ONNX | 320 | 5.5 | 11.0 |
+| NCNN | 320 | 13.8 | 19.9 |
+| PyTorch | 320 | 13.0 | 17.8 |
+| ONNX | 640 | 15.9 | 23.1 |
+| NCNN | 640 | 42.4 | 49.7 |
+
+공개 자료로는 Pi 5(Cortex-A76)에서 YOLO26n NCNN 입력 640이 약 67 ms/장이라는 Ultralytics 수치가 있다(docs/20 #29, `VENDOR CLAIM`). Pi 4(Cortex-A72) 수치는 찾지 못했다. 직접 잰다.
+
+### Pi에서 할 일 (미검증 스크립트)
+
+1. 저장소를 Pi에 clone한다. 기존 ROS 2 작업공간과 다른 폴더에 둔다.
+2. PC에서 `weights/edge/`와 `bus.jpg`를 Pi의 저장소 같은 위치로 복사한다(예: `scp -r`).
+3. `bash tools/pi/setup_edge_env.sh` → 새 가상환경 `~/yll-edge-venv`를 만든다(sudo 없음, 시스템 패키지 변경 없음). `python3-venv`가 없으면 사용자가 설치를 판단한다.
+4. `bash tools/pi/bench_edge.sh` → NCNN/ONNX × 320/640 측정과 PC 결과 대비 검출 일치를 확인한다. 기기 온도·쓰로틀 상태도 기록한다.
+5. 결과 JSON을 `results/summaries/bench/`로 옮겨 커밋한다. 요구 갱신율과 비교해 가속기 필요 여부를 판단한다(ADR로 기록).
+
+YOLO 외 처리(LiDAR 전처리·대응·경량 판단)도 Pi에서 돌아야 한다. 현재 `src/yll` 핵심은 표준 라이브러리 위주라 Pi에서 따로 빌드할 것이 없지만, Python 3.10 실행은 아직 검증하지 않았다(`pytest`를 Pi에서 돌려 확인).

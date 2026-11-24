@@ -1,0 +1,103 @@
+{
+  "created_utc": "2026-11-24T07:00:04+00:00",
+  "model": "yolo26n.pt",
+  "model_sha256": "9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef",
+  "imgsz": 640,
+  "image": "bus.jpg",
+  "conf_threshold": 0.2,
+  "runs": 30,
+  "warmup": 5,
+  "device": "cpu",
+  "letterbox": "square (rect=False) for every format",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cpu_count": 16,
+    "python": "3.12.13",
+    "ultralytics": "8.4.218"
+  },
+  "ms": {
+    "preprocess": {
+      "p50": 1.356,
+      "p95": 1.541,
+      "p99": 1.546,
+      "min": 1.148,
+      "max": 1.546
+    },
+    "inference": {
+      "p50": 27.118,
+      "p95": 30.808,
+      "p99": 31.296,
+      "min": 23.05,
+      "max": 31.296
+    },
+    "postprocess": {
+      "p50": 0.557,
+      "p95": 0.724,
+      "p99": 1.001,
+      "min": 0.471,
+      "max": 1.001
+    },
+    "wall": {
+      "p50": 33.166,
+      "p95": 36.872,
+      "p99": 37.729,
+      "min": 28.675,
+      "max": 37.729
+    }
+  },
+  "detections": [
+    {
+      "cls": 5,
+      "conf": 0.903,
+      "xyxy": [
+        9.72,
+        230.64,
+        801.06,
+        748.01
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.8548,
+      "xyxy": [
+        47.04,
+        397.75,
+        237.68,
+        901.59
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.845,
+      "xyxy": [
+        223.57,
+        407.0,
+        345.86,
+        861.3
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.8373,
+      "xyxy": [
+        669.09,
+        387.31,
+        810.0,
+        880.1
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.5567,
+      "xyxy": [
+        0.0,
+        552.99,
+        59.66,
+        872.6
+      ]
+    }
+  ],
+  "scope": "single image, CPU, this device only; not an accuracy or real-time claim"
+}

@@ -38,6 +38,9 @@
 26. **ROS.** rplidar_ros (Humble). <https://docs.ros.org/en/humble/p/rplidar_ros> — `view_rplidar_c1_launch.py`. `FACT`.
 27. **ROBOTIS-SYS.** sllidar_ros2. <https://github.com/ROBOTIS-SYS/sllidar_ros2> — README에 C1 launch 미기재(확인일 기준). `FACT`.
 
+28. **Ultralytics.** Raspberry Pi quick start guide. <https://docs.ultralytics.com/guides/raspberry-pi> — Pi 4/5 대상, ARM에서 NCNN 내보내기 권장, 공식 벤치마크는 Pi 5 기준. `FACT`(2026-11-24 확인).
+29. **Ultralytics.** Raspberry Pi object detection (blog). <https://www.ultralytics.com/blog/raspberry-pi-object-detection> — Pi 5에서 YOLO26n NCNN 약 67 ms/장. `VENDOR CLAIM`, Pi 4 수치 아님.
+
 ## 출처 사용시 주의
 
 - `FACT`: 출처가 밝힌 특정 조건의 관찰/사양; 그 사실을 다른 센서로 확대 해석하면 안 됨.

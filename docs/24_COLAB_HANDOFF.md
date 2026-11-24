@@ -28,6 +28,7 @@ YOLO26n 추론·학습과 LiDAR 연동 실험의 일부는 Google Colab에서, C
 ## 2. Colab에서 지킬 것
 
 1. 검출 결과는 `yll.vision.frame_from_arrays`로만 계약 형식(`VisionDetectionFrame`)으로 바꾼다. bbox는 원본 영상 좌표다.
+1-1. 예측은 `rect=False`(정사각형 letterbox)로 한다. 보드에 올리는 고정 크기 NCNN/ONNX 모델과 같은 입력이어야 결과가 일치한다(ADR-011).
 2. 신뢰도 임계값 기본값은 `configs/fusion.yaml`의 `vision.min_confidence`다. 바꾸면 manifest에 남긴다.
 3. train/val/test는 세션·실물 단위로 나눈다. 노트북의 누수 assert를 끄지 않는다.
 4. test split 결과를 본 뒤 임계값·하이퍼파라미터를 바꾸지 않는다(바꿨다면 그 test는 더 이상 blind test가 아니다).

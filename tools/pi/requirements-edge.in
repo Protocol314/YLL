@@ -1,0 +1,7 @@
+ultralytics>=8.4.0
+torch
+torchvision
+ncnn
+onnxruntime
+opencv-python-headless
+pyyaml
