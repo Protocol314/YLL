@@ -27,6 +27,9 @@ rosbag2_*/
 /weights/
 /runs/
 
+# --- 견적서 원본 (이름·연락처 등 개인정보 포함, 내용은 Hardware-List.md로 옮김) ---
+/하드웨어 견적/
+
 # --- 비밀값 ---
 .env
 .env.*

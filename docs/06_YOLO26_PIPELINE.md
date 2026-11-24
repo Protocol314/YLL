@@ -70,4 +70,4 @@ model.train(data="configs/obstacles.yaml", imgsz=640, epochs=30, seed=42)
 - RTX 4060에서 실측 `preprocess / inference / postprocess / decode / transfer` 구간의 시간을 따로 측정.
 - ONNX/TensorRT 변환은 **모델 정확도 회귀 테스트 통과 후** 진행; 출력 헤드/NMS 처리 변경에 주의.
 - Pi 4B에서 YOLO26n 자체를 실행하는 것은 MVP 필수가 아니다.
-- 해당 모델과 라이브러리의 라이선스(AGPL-3.0 등)는 `15_RISKS_SAFETY_LICENSE.md` 준수.
+- 해당 모델과 라이브러리의 라이선스(AGPL-3.0 등)는 `14_RISKS_SAFETY_LICENSE.md` 준수.

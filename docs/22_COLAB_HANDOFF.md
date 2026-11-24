@@ -51,5 +51,5 @@ YOLO26n 추론·학습과 LiDAR 연동 실험의 일부는 Google Colab에서, C
 - [ ] manifest의 `env.git_commit`이 저장소 이력에 있는가, 그 뒤 계약(`schemas/`)이 바뀌었는가.
 - [ ] `vision_detections.jsonl`을 `yll.io.read_jsonl(..., VisionDetectionFrame)`으로 읽을 수 있는가.
 - [ ] 가중치 SHA256이 manifest와 같은가 (`yll.io.sha256_file`).
-- [ ] `training.split_sessions`가 융합 평가 시험 세션과 겹치지 않는가 (docs/11 누수 방지).
-- [ ] 측정값을 `docs/17`·보고서에 옮길 때 조건(split, GPU, 버전, 세션 수)을 함께 적었는가.
+- [ ] `training.split_sessions`가 융합 평가 시험 세션과 겹치지 않는가 (docs/10 누수 방지).
+- [ ] 측정값을 `docs/16`·보고서에 옮길 때 조건(split, GPU, 버전, 세션 수)을 함께 적었는가.

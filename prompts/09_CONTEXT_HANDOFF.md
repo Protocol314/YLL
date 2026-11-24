@@ -6,7 +6,7 @@
 
 이 저장소는 **YLL (YOLO–LiDAR–Lightweight AI)** 연구 구현 중이다. 이전 코딩 에이전트의 대화를 볼 수 없다고 가정하라.
 
-1. 먼저 `AGENTS.md`, `CLAUDE.md`, `README.md`, `PROJECT_STATUS.md`, `docs/17_ENGINEERING_BACKLOG.md`, `docs/18_ACCEPTANCE_CRITERIA.md`, `docs/21_ADR_AND_CHANGELOG.md`를 읽는다.
+1. 먼저 `AGENTS.md`, `CLAUDE.md`, `README.md`, `PROJECT_STATUS.md`, `docs/16_ENGINEERING_BACKLOG.md`, `docs/17_ACCEPTANCE_CRITERIA.md`, `docs/20_ADR_AND_CHANGELOG.md`를 읽는다.
 2. 현재 파일 트리, git status/최근 커밋, 테스트 설정·실제 시험 로그를 확인하라. 이미 구현된 기능을 파괴하거나 복제하지 않는다.
 3. 단계 완료 체크박스는 **테스트 증거**와 대조하고, 증거가 없다면 상태를 미검증으로 둔다.
 4. 다음 미완료의 가장 작은 P0/P1 작업 하나를 구현하라. 기능 추가보다 데이터 출처·거리 불확실성·시간 정합 회귀 테스트를 먼저 보강하라.

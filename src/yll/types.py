@@ -1,4 +1,4 @@
-"""데이터 계약 v1 (docs/10_DATA_AND_INTERFACE_CONTRACTS.md).
+"""데이터 계약 v1 (docs/09_DATA_AND_INTERFACE_CONTRACTS.md).
 
 생성 시점에 강제하는 측정 정직성 불변식 (ADR-002, AGENTS.md 불변식 1–3, 8):
 
@@ -148,7 +148,7 @@ class VisionDetection(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class VisionDetectionFrame(Record):
-    """영상 1프레임의 YOLO 추론 결과 (docs/10 §1).
+    """영상 1프레임의 YOLO 추론 결과 (docs/09 §1).
 
     - ``frame_id``: 이미지 프레임 식별자(예: ``cam_000123``). TF 좌표계 이름이 아니다.
     - ``camera_optical_frame``: TF 좌표계 이름.
@@ -198,7 +198,7 @@ class VisionDetectionFrame(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class ScanFrameRef(Record):
-    """원본 ``LaserScan``에 대한 기록·비교용 참조 래퍼 (docs/10 §2).
+    """원본 ``LaserScan``에 대한 기록·비교용 참조 래퍼 (docs/09 §2).
 
     ``stamp_first_ray_ns``는 ``LaserScan.header.stamp``, 즉 **첫 광선의 측정 시각**이다.
     ``time_increment_s == 0``이면 드라이버가 광선별 시각을 제공하지 않은 것이므로
@@ -426,7 +426,7 @@ _STALE_RULE = {
 
 @dataclass(frozen=True, kw_only=True)
 class FusedObject(Record):
-    """융합 결과 객체 (docs/10 §3). 출처·거리 상태·유효시간을 함께 싣는다.
+    """융합 결과 객체 (docs/09 §3). 출처·거리 상태·유효시간을 함께 싣는다.
 
     - ``measured_range_m``: LiDAR 실측값만. ``estimated_range_m``: 독립 검증된 영상 추정값만.
     - ``bearing_camera_rad``는 카메라 기준이며 ``bearing_laser_rad``로 복사하지 않는다(TC-L07).
@@ -553,7 +553,7 @@ class FeatureLabel(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class FeatureVector(Record):
-    """경량 판단기 입력 (docs/10 §4). 결측은 ``null`` + ``masks[name]=False``로 표현한다.
+    """경량 판단기 입력 (docs/09 §4). 결측은 ``null`` + ``masks[name]=False``로 표현한다.
 
     없는 LiDAR 값을 ``0.0``으로 채우지 않는다(docs/08 금지 사항).
     """
@@ -581,7 +581,7 @@ class FeatureVector(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class EvaluationEvent(Record):
-    """독립 정답 이벤트 1건 (docs/10 §5). ``true_distance_m``은 줄자 등 독립 계측값이다."""
+    """독립 정답 이벤트 1건 (docs/09 §5). ``true_distance_m``은 줄자 등 독립 계측값이다."""
 
     schema_version: int = _version_field()
     session_id: str = spec(minLength=1)
@@ -624,7 +624,7 @@ class CalibrationRecord(Record):
     - ``T_camera_laser``는 ``source_frame``(laser) 좌표를 ``target_frame``(camera optical)
       좌표로 바꾸는 4×4 강체 변환이다. 방향을 뒤집어 쓰지 않는다(docs/04).
     - ``images_rectified=True``면 YOLO 입력 영상이 이미 왜곡 보정된 것이므로 투영 시 ``D``를
-      다시 적용하지 않는다(docs/19 §2).
+      다시 적용하지 않는다(docs/18 §2).
     - ``is_synthetic=True``인 합성 fixture는 현장 검증(``is_validated``)을 주장할 수 없다.
     """
 
@@ -697,7 +697,7 @@ class CalibrationRecord(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class SessionManifest(Record):
-    """기록 세션 디렉터리의 ``session.json`` (docs/10 부록, ADR-010).
+    """기록 세션 디렉터리의 ``session.json`` (docs/09 부록, ADR-010).
 
     - ``clock_offset_camera_minus_lidar_ns``: 카메라 시계 − LiDAR 시계. 같은 호스트면 0,
       모르면 ``None``(이 경우 시간 정합을 신뢰하지 않는다).

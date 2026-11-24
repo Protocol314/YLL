@@ -2,7 +2,7 @@
 
 ## 구현 요청
 
-`docs/06_YOLO26_PIPELINE.md`, `docs/11_DATASET_AND_LABELING.md`, `docs/12_EVALUATION_PLAN.md`를 읽고 아래 순서로 구현하라.
+`docs/06_YOLO26_PIPELINE.md`, `docs/10_DATASET_AND_LABELING.md`, `docs/11_EVALUATION_PLAN.md`를 읽고 아래 순서로 구현하라.
 
 1. `VisionDetector` 프로토콜 정의; `StubVisionDetector`, `UltralyticsYOLO26Detector`를 구현하여 ROS 없이 단독 시험 가능하게 한다.
 2. `yolo26n.pt`를 **탐지 모델**로 사용하고 bbox xyxy, confidence, class, frame original timestamp, model weights version을 출력.

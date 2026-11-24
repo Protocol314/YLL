@@ -2,7 +2,7 @@
 
 ## 구현 요청
 
-`docs/04_CALIBRATION_GEOMETRY.md`, `docs/07_LIDAR_ASSOCIATION.md`, `docs/19_ALGORITHMS_PSEUDOCODE.md`를 읽고 진행하라.
+`docs/04_CALIBRATION_GEOMETRY.md`, `docs/07_LIDAR_ASSOCIATION.md`, `docs/18_ALGORITHMS_PSEUDOCODE.md`를 읽고 진행하라.
 
 ### 구현 항목
 

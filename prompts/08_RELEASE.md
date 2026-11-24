@@ -2,7 +2,7 @@
 
 ## 구현 요청
 
-`docs/15_RISKS_SAFETY_LICENSE.md`, `docs/16_14_DAY_PLAN.md`, `docs/18_ACCEPTANCE_CRITERIA.md`를 검토하고 마무리하라.
+`docs/14_RISKS_SAFETY_LICENSE.md`, `docs/15_14_DAY_PLAN.md`, `docs/17_ACCEPTANCE_CRITERIA.md`를 검토하고 마무리하라.
 
 1. clean checkout 기준 설치 및 실행 가이드(라이브/오프라인/replay) 제공.
 2. `config`별 모델 경로/보정/데이터 출처/threshold 설명.
@@ -11,7 +11,7 @@
 5. 데모 화면은 raw camera+YOLO detections, actual laser points, fusion status+range source, diagnostics를 한눈에 보여주되 **거리 미확정 객체는 거리 숫자를 표시하지 않음**.
 6. 사용자 실험 원본/개인정보/수십 MB+ 가중치/비밀키는 패키지에 넣지 않고 제공 방법과 라이선스를 정리.
 7. 발표용 요약: 선정 배경, 연구 가설, 기존 연구 차이, 데이터·보정, 결과, 실패/확장.
-8. `PROJECT_STATUS.md`, `docs/21_ADR_AND_CHANGELOG.md`, 테스트 체크리스트를 실제 증빙으로 업데이트.
+8. `PROJECT_STATUS.md`, `docs/20_ADR_AND_CHANGELOG.md`, 테스트 체크리스트를 실제 증빙으로 업데이트.
 
 ## 확장 조건
 

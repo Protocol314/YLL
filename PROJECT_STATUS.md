@@ -7,9 +7,9 @@
 - 소스 코드: **PHASE 01 완료**, **PHASE 02 오프라인 경로 완료**(세션 기록·재생, 광선 정규화, 시간 짝짓기). ROS 2/rosbag2/Pi 스크립트는 미검증
 - YOLO26n 로컬 GPU 동작: **확인** (`.venv` torch 2.14.1+cu126, RTX 4060, 예제 이미지 1장 추론·계약 변환). 현장 장애물 검출 성능은 **미측정**
 - Colab 노트북: 로컬에서 코드 셀 10개 순서 실행 통과(`tools/check_colab_notebook.py`). **Colab 런타임·파인튜닝 셀 미검증**
-- 하드웨어: 구매 목록은 [`Hardware-List.md`](Hardware-List.md), 보드 배치 판단은 docs/25. 우노·ESP32는 쓰지 않는다(우노는 YOLO 추론 불가, 경고는 Pi GPIO 부저)
+- 하드웨어: 구매 목록은 [`Hardware-List.md`](Hardware-List.md), 보드 배치 판단은 docs/23. 우노·ESP32는 쓰지 않는다(우노는 YOLO 추론 불가, 경고는 Pi GPIO 부저)
 - 개발 PC: Windows 11, RTX 4060 Laptop(드라이버 556.12). 프로젝트 `.venv`는 uv 관리형 CPython 3.12.13이다(py 런처의 3.12 항목은 깨져 있음). 시스템 Python 3.14(torch CPU 전용)는 건드리지 않는다. Python 3.10(ROS Humble) 실행은 미검증
-- **보드 단독 결정(ADR-011)**: YOLO26n NCNN/ONNX 내보내기와 PC CPU 검출 일치 확인 완료. **Pi 4B 실측 없음** (docs/25 §6 절차)
+- **보드 단독 결정(ADR-011)**: YOLO26n NCNN/ONNX 내보내기와 PC CPU 검출 일치 확인 완료. **Pi 4B 실측 없음** (docs/23 §6 절차)
 - LiDAR·카메라 실측 외부 보정: **미실행**
 - 실험 데이터 수집: **미실행**
 - 실제 Jev API 테스트: **미실행, 선택**
@@ -18,12 +18,12 @@
 ## 다음 작업
 
 1. PHASE 03 (`prompts/03_CALIBRATION_ASSOCIATION.md`): 투영·군집·대응 후보. 합성 보정으로 하드웨어 없이 가능.
-2. Colab에서 YOLO26n 사전학습 추론 → `handoff_manifest.json` 인계 (docs/24).
+2. Colab에서 YOLO26n 사전학습 추론 → `handoff_manifest.json` 인계 (docs/22).
 
 ## 보류 중
 
 - **구매 진행:** 국내 배송 구매 목록은 [`Hardware-List.md`](Hardware-List.md) (2026-11-24 확인). 카메라는 USB(UVC) U20CAM 후보, ESP32·우노 불필요. LiDAR 구매처는 아이씨뱅큐("해외" 표시)에서 **디바이스마트 KC 국내 재고로 변경 확정**(2026-11-24, 사용자 결정).
-- **(2026-11-24 보류: 라즈베리파이 미준비)** Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/25 §6). PC 쪽 준비(내보내기·기준값·스크립트)는 끝났다.
+- **(2026-11-24 보류: 라즈베리파이 미준비)** Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/23 §6). PC 쪽 준비(내보내기·기준값·스크립트)는 끝났다.
 - **(같은 이유로 보류)** Pi에서 `bash tools/pi/inspect_ros_env.sh` 실행(읽기 전용) → `configs/hardware.yaml`·`configs/ros.yaml` TODO 채우기.
 - Pi가 준비되면 위 두 작업부터 재개한다. 보류 중에도 가속기 구매는 하지 않는다(ADR-011: 측정 전 구매 금지).
 
@@ -38,4 +38,5 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-11-24 | Claude Code | Colab 노트북 셀 ③ 수정 + 로컬 전체 실행 검증, docs/25 장비 목록 | 이 커밋 | tools/check_colab_notebook.py | 코드 셀 10/10 통과 | Colab 런타임 미검증
 2026-11-24 | Claude Code | ADR-011 보드 단독: NCNN/ONNX 내보내기, bench 도구, Pi 스크립트 | 이 커밋 | tools/bench_yolo.py (PC CPU) | 형식 간 검출 일치(이미지 1장) | Pi 실측 없음
 2026-11-24 | Claude Code | 문서 정리: docs/09→08, docs/26→11 병합, docs/23 삭제(내용은 README·PROJECT_STATUS로), docs/25 장비표→Hardware-List.md | 이 커밋 | pytest -q, 링크 검사 | 문서 27→24개 | —
+2026-11-24 | Claude Code | docs 번호 재정렬(00–23 연속, 대응표는 docs/20 변경 기록), Hardware-List를 견적서 품목으로 교체, 견적서 원본 .gitignore | 이 커밋 | pytest -q, ruff, 링크 검사 | 위 줄까지의 docs 번호는 재정렬 전 번호 | —
 ```

@@ -38,7 +38,7 @@ class RangeEstimationConfig(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class JevConfig(Record):
-    #: 원격 Jev shadow 비교. 사용자 명시 허용 전에는 false (ADR-003, docs/15).
+    #: 원격 Jev shadow 비교. 사용자 명시 허용 전에는 false (ADR-003, docs/14).
     enabled: bool
 
 

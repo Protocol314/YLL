@@ -5,9 +5,9 @@
     .venv\\Scripts\\python.exe tools/export_edge_models.py --weights yolo26n.pt --out weights/edge
 
 - 입력 크기별로 ``yolo26n_<imgsz>.onnx``, ``yolo26n_<imgsz>_ncnn_model/``을 만든다.
-- ``export_manifest.json``에 원본·산출물 SHA256과 버전을 남긴다(docs/14 버전 잠금).
+- ``export_manifest.json``에 원본·산출물 SHA256과 버전을 남긴다(docs/13 버전 잠금).
 - 가중치·산출물은 git에 올리지 않는다(.gitignore). 기존 산출물은 덮어쓰지 않는다.
-- 정확도 회귀는 ``tools/bench_yolo.py --reference``로 따로 확인한다(docs/14: 변환 후 회귀 시험).
+- 정확도 회귀는 ``tools/bench_yolo.py --reference``로 따로 확인한다(docs/13: 변환 후 회귀 시험).
 """
 
 from __future__ import annotations
@@ -73,7 +73,7 @@ def main() -> int:
         "host": platform.platform(),
         "precision": "FP32 (default export)",
         "outputs": outputs,
-        "license_note": "Ultralytics YOLO is AGPL-3.0 (docs/15)",
+        "license_note": "Ultralytics YOLO is AGPL-3.0 (docs/14)",
     }
     (args.out / "export_manifest.json").write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"

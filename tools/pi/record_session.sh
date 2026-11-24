@@ -33,4 +33,4 @@ mkdir -p "$DIR"
 timeout --signal=INT "$SECONDS_TO_RECORD" ros2 bag record -o "$DIR/bag" $TOPICS || true
 
 echo "recorded -> $DIR (meta.txt + bag/)"
-echo "다음: 세션 메타데이터(docs/11: 표적·거리·높이·조명)를 $DIR/annotation.txt 에 적는다"
+echo "다음: 세션 메타데이터(docs/10: 표적·거리·높이·조명)를 $DIR/annotation.txt 에 적는다"

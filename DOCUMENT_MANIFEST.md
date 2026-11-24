@@ -5,7 +5,9 @@
 > **주의 (2026-11-24):** 아래 SHA256은 v1.0.0 원본 패키지 기준이다. 구현 단계에서 수정된 문서(README, AGENTS,
 > PROJECT_STATUS, docs/03·08·10·11·13·17·20·21, prompts/01·09)는 해시가 달라졌다. docs/24·25가 추가되었고,
 > `docs/09_JEV_OPTIONAL_COMPARISON.md`는 docs/08로 합쳐 삭제되었다(2026-11-24). 아래 표의 09 행은 원본 기록이다.
-> 변경 내역은 `docs/21_ADR_AND_CHANGELOG.md`와 git 이력을 기준으로 한다.
+> 변경 내역은 `docs/20_ADR_AND_CHANGELOG.md`와 git 이력을 기준으로 한다.
+> **번호 재정렬 (2026-11-24):** 빈 번호(09·23)를 없애려고 docs/10–22 → 09–21, 24 → 22, 25 → 23으로 바꿨다.
+> 아래 표의 경로는 v1.0.0 원본 이름 그대로다(예: 원본 `docs/10_DATA_AND_INTERFACE_CONTRACTS.md` = 현재 `docs/09_...`).
 
 이 매니페스트를 제외한 Markdown 문서 수: **41개**
 

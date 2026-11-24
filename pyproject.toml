@@ -19,11 +19,11 @@ dev = [
   "ruff>=0.6",
   "jsonschema>=4.18",
 ]
-# YOLO26 추론·학습 (AGPL-3.0, docs/15). GPU를 쓰려면 CUDA용 torch를 먼저 설치한다(PyTorch 공식 인덱스).
+# YOLO26 추론·학습 (AGPL-3.0, docs/14). GPU를 쓰려면 CUDA용 torch를 먼저 설치한다(PyTorch 공식 인덱스).
 vision = [
   "ultralytics>=8.4.0",
 ]
-# 이후 단계에서 근거와 함께 추가하고 docs/21에 기록한다:
+# 이후 단계에서 근거와 함께 추가하고 docs/20에 기록한다:
 #   geometry: numpy (PHASE 03)
 #   ml:       scikit-learn (PHASE 06)
 # ROS 2(rclpy)는 pip가 아니라 ROS 2 Humble 배포판(apt)으로 설치한다.

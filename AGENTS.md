@@ -19,11 +19,11 @@
 10. Any ROS→Python or WSL/Windows boundary must be explicit. Do not assume DDS discovery or clock synchronization works without proving it.
 
 ## Delivery sequence
-- Shared repo (Claude Code, Codex, humans on Colab): read `PROJECT_STATUS.md` and `git log` first; contract source of truth is `src/yll/types.py` → `schemas/` (regenerate with `python -m yll.schema`, never hand-edit). Colab handoff rules: `docs/24_COLAB_HANDOFF.md`.
+- Shared repo (Claude Code, Codex, humans on Colab): read `PROJECT_STATUS.md` and `git log` first; contract source of truth is `src/yll/types.py` → `schemas/` (regenerate with `python -m yll.schema`, never hand-edit). Colab handoff rules: `docs/22_COLAB_HANDOFF.md`.
 - Begin with `prompts/00_MASTER_START.md`; implement phase 01→08 with checkpoints.
 - First create an offline replay and synthetic fixture path. Hardware-in-loop only after corresponding tests pass.
 - Each phase must state **files changed, commands run, test evidence, unverified assumptions, next steps**. Never write 'complete' until objective exit criteria pass.
-- On dependency/version ambiguity, inspect installed environment and authoritative upstream docs before deciding; record exact versions and rationale in `docs/21_ADR_AND_CHANGELOG.md`.
+- On dependency/version ambiguity, inspect installed environment and authoritative upstream docs before deciding; record exact versions and rationale in `docs/20_ADR_AND_CHANGELOG.md`.
 - Use schemas and acceptance tests as contracts. Make deterministic seeds and session-level train/test splitting standard.
 
 ## Recommended coding conventions
@@ -36,4 +36,4 @@
 ## Working style
 - Do not ask the user to choose optional features before making progress. Use MVP defaults and put extras behind feature flags.
 - If no hardware/weights available, implement tested interfaces and replay; never invent experimental results.
-- Update `docs/17_ENGINEERING_BACKLOG.md` only with evidence when marking tasks done.
+- Update `docs/16_ENGINEERING_BACKLOG.md` only with evidence when marking tasks done.

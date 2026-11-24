@@ -79,7 +79,7 @@ test_or_train_split, annotation_version, annotator_id
 | 순서 | 데이터 | 확보 방법 | 비고 |
 |---|---|---|---|
 | ① | 사전학습 모델 진단 | 실제 리그로 20~30개 장면을 찍어 `yolo26n.pt`로 미탐·오탐 기록 | 학습 범위의 근거 (docs/06) |
-| ② | **직접 촬영 이미지 (핵심)** | 최종 카메라·장착 높이로 표적 촬영 → 0.5~1초 간격 프레임 추출 → CVAT/Label Studio/Roboflow Annotate로 YOLO 형식 라벨 | 장애물 없는 배경 이미지 0~10% 포함(오탐 감소). 사람이 나온 영상은 외부 서비스에 올리기 전 비식별·동의 확인(docs/15) |
+| ② | **직접 촬영 이미지 (핵심)** | 최종 카메라·장착 높이로 표적 촬영 → 0.5~1초 간격 프레임 추출 → CVAT/Label Studio/Roboflow Annotate로 YOLO 형식 라벨 | 장애물 없는 배경 이미지 0~10% 포함(오탐 감소). 사람이 나온 영상은 외부 서비스에 올리기 전 비식별·동의 확인(docs/14) |
 | ③ | Open Images V7 일부 | FiftyOne으로 필요한 클래스만, 클래스당 수백~수천 장 | 확인한 클래스: Box, Stairs, Toy, Footwear, Chair, Table, Stool, Shelf, Bookcase, Cabinetry, Waste container, Cart, Ladder, Person, Suitcase, Backpack, Book, Door |
 | ④ | COCO | 이미 사전학습에 사용됨 | person·chair 등은 ①로 확인 후 추가 불필요할 수 있음 |
 | ⑤ | Roboflow Universe 실내·로봇청소기 데이터 | 페이지에서 YOLO 형식 내보내기 | 예: MYDATA_ROBOTVACUUM(케이블·양말, 32장). 품질·라이선스 데이터셋별 확인 |
@@ -88,7 +88,7 @@ test_or_train_split, annotation_version, annotator_id
 
 ### 클래스 제안 (결정 필요)
 
-`obstacle_low`(바닥의 낮은 물체), `obstacle`(그 밖의 바닥 장애물), `obstacle_overhang`(바닥에 닿지 않고 위에 있는 물체), `person`. 클래스는 형상 구분일 뿐 높이·거리가 아니다(높이는 ObjectGT 실측). docs/06 초안(`box_low`, `obstacle_medium`, `unknown_visual`)과 이름이 다르므로, ① 결과로 확정할 때 docs/06과 docs/21(ADR)을 함께 고친다.
+`obstacle_low`(바닥의 낮은 물체), `obstacle`(그 밖의 바닥 장애물), `obstacle_overhang`(바닥에 닿지 않고 위에 있는 물체), `person`. 클래스는 형상 구분일 뿐 높이·거리가 아니다(높이는 ObjectGT 실측). docs/06 초안(`box_low`, `obstacle_medium`, `unknown_visual`)과 이름이 다르므로, ① 결과로 확정할 때 docs/06과 docs/20(ADR)을 함께 고친다.
 
 ### 양·라이선스·용량
 

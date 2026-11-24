@@ -42,7 +42,7 @@ H1/H2/H3/H4를 `docs/00_PROJECT_BRIEF.md` 문구와 일치시킴. 개선이 없�
 
 ## 5. 결과
 
-`docs/12_EVALUATION_PLAN.md` 결과표를 실제 csv에서 생성하여 삽입. 사건별/조건별 재현율, FN, FA/min, 잘못된 거리 대응, p95 전체 지연. 단순 YOLO mAP는 별도 표로 구분.
+`docs/11_EVALUATION_PLAN.md` 결과표를 실제 csv에서 생성하여 삽입. 사건별/조건별 재현율, FN, FA/min, 잘못된 거리 대응, p95 전체 지연. 단순 YOLO mAP는 별도 표로 구분.
 
 ## 6. 실패 및 제한
 

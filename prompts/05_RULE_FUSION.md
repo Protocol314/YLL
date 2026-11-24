@@ -2,7 +2,7 @@
 
 ## 구현 요청
 
-`docs/07_LIDAR_ASSOCIATION.md`, `docs/08_LIGHTWEIGHT_FUSION_AI.md`, `docs/10_DATA_AND_INTERFACE_CONTRACTS.md`를 읽고:
+`docs/07_LIDAR_ASSOCIATION.md`, `docs/08_LIGHTWEIGHT_FUSION_AI.md`, `docs/09_DATA_AND_INTERFACE_CONTRACTS.md`를 읽고:
 
 - B0 LiDAR-only, B1 YOLO-only, B2 OR-fusion, B3 기하+규칙 융합을 **동일 입력 계약**으로 구현.
 - 후보 상태 `confirmed_fused|camera_only|lidar_only|ambiguous|stale`.

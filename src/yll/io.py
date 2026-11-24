@@ -1,6 +1,6 @@
 """JSON / JSONL 직렬화.
 
-- NaN·±Infinity는 읽기와 쓰기 모두에서 거부한다 (docs/10: ``null`` + validity flag로 정규화).
+- NaN·±Infinity는 읽기와 쓰기 모두에서 거부한다 (docs/09: ``null`` + validity flag로 정규화).
 - 결과 파일은 기본적으로 덮어쓰지 않는다 (스키마 변경 시 이전 결과 보존).
 - 개행은 OS와 무관하게 ``\\n``으로 고정해 같은 입력이면 같은 바이트(같은 해시)가 나온다.
 """

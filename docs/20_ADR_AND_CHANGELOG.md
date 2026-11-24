@@ -32,17 +32,17 @@
 날짜 | ADR ID | 기존 -> 변경 | 증거/테스트 | 장단점 | 승인/구현 담당
 ```
 
-문서 변경으로 데이터 계약·라벨·시스템 출력을 바꾸는 경우, 관련 `docs/10_*`, tests, 모델 버전 및 평가 결과를 함께 수정한다.
+문서 변경으로 데이터 계약·라벨·시스템 출력을 바꾸는 경우, 관련 `docs/09_*`, tests, 모델 버전 및 평가 결과를 함께 수정한다.
 
 ## ADR-006 (2026-11-24) — 계약 타입은 표준 라이브러리 dataclass + 자체 엄격 검증기
 - 결정: pydantic 없이 `@dataclass(frozen=True, kw_only=True)` + `src/yll/_record.py` 검증기. 같은 정의에서 JSON Schema(`schemas/`)를 생성한다.
 - 이유: ROS Humble(Python 3.10)과 Colab 양쪽에서 의존성 충돌 없이 import. bool≠int, 문자열 숫자·NaN 거부 같은 엄격성 필요. Codex 등 다른 구현과 언어 중립 계약 공유.
 - 결과: 필수 의존성은 PyYAML뿐. `python -m yll.schema --check`와 테스트가 스키마 파일 드리프트를 막는다.
 
-## ADR-007 (2026-11-24) — 데이터 계약 v1 확정 (docs/10 예시 대비 추가 사항)
+## ADR-007 (2026-11-24) — 데이터 계약 v1 확정 (docs/09 예시 대비 추가 사항)
 - 추가 필드: `VisionDetectionFrame.calibration_id/inference_started_ns/inference_finished_ns`(선택), `ScanFrameRef.ray_count`(선택), `FusedObject.decision`(선택), `EvaluationEvent.schema_version/time_domain`(필수).
 - 새 계약: `LidarCluster`, `FusionCandidate`, `FeatureLabel`, `CalibrationRecord`, 메모리 전용 `LaserScanSample`.
-- 불변식: 상태별 허용 거리 출처 표(docs/10 부록). 기본값이 `None`인 필드만 JSON에서 생략 가능.
+- 불변식: 상태별 허용 거리 출처 표(docs/09 부록). 기본값이 `None`인 필드만 JSON에서 생략 가능.
 - 이유: docs/06·08의 출력 계약과 공통 규칙(모든 시각에 `time_domain`, `schema_version` 보존)을 v1에 반영. 아직 v1 산출물이 없어 버전 증가 없이 확정.
 
 ## ADR-008 (2026-11-24) — 프로젝트명 YLL, 패키지 `yll`
@@ -50,7 +50,7 @@
 - 이유: 사용자 지시, GitHub 저장소 `Protocol314/YLL`과 이름 일치. 로컬 최상위 폴더 이름은 바꾸지 않았다.
 
 ## ADR-009 (2026-11-24) — YOLO26n 학습·추론은 Colab 우선, 결과는 manifest로 인계
-- 결정: GPU 작업은 `notebooks/YLL_colab_yolo26n_lidar.ipynb`에서 하고 `handoff_manifest.json`으로 돌려받는다(docs/24).
+- 결정: GPU 작업은 `notebooks/YLL_colab_yolo26n_lidar.ipynb`에서 하고 `handoff_manifest.json`으로 돌려받는다(docs/22).
 - 이유: 로컬 Python 3.14의 torch가 CPU 전용(2.15.0+cpu). Colab 작업은 Claude/Codex 밖에서도 진행될 수 있으므로 계약 변환을 `yll.vision.frame_from_arrays` 하나로 고정.
 - 결과: 노트북 산출물은 촬영 시각이 있을 때만 계약 JSONL이 된다. Colab 처리 시간은 실시간 지연으로 쓰지 않는다.
 
@@ -65,10 +65,10 @@
 ## ADR-011 (2026-11-24) — 최종 시연은 보드 단독, Pi 4B 측정 후 가속기 판단
 - 결정(사용자): 최종 시연은 노트북 없이 보드만으로 동작해야 한다. ADR-004(Pi 수집 + 노트북 YOLO)는 **개발 단계** 구성으로만 유지.
 - 순서: ① 보유한 Pi 4B 8GB에서 YOLO26n NCNN/ONNX(입력 320·640) CPU 추론을 측정 → ② 요구 갱신율에 못 미치면 가속기(Pi 5 + AI HAT, Jetson Orin Nano) 구매 검토. 측정 전 구매하지 않는다.
-- 런타임 후보: Ultralytics 가이드는 Pi에서 NCNN을 권장(docs/20 #28). x86 PC CPU에서는 ONNX Runtime이 NCNN보다 빨랐다(입력 320 추론 5.5 ms vs 13.8 ms, `results/summaries/bench/pc_cpu`). ARM에서의 순위는 Pi에서 직접 잰다.
+- 런타임 후보: Ultralytics 가이드는 Pi에서 NCNN을 권장(docs/19 #28). x86 PC CPU에서는 ONNX Runtime이 NCNN보다 빨랐다(입력 320 추론 5.5 ms vs 13.8 ms, `results/summaries/bench/pc_cpu`). ARM에서의 순위는 Pi에서 직접 잰다.
 - Pi 환경: Ubuntu 22.04 arm64 / Python 3.10용으로 `tools/pi/requirements-edge.txt` 고정(ultralytics 8.4.218, torch 2.14.1+cpu, ncnn 1.0.20261020, onnxruntime 1.23.2, numpy 2.2.6). PC에서 해석만 했고 Pi 설치는 미검증.
 - 발견: Ultralytics는 `.pt` 예측에서만 직사각형 letterbox(`rect`)를 쓴다. 고정 크기로 내보낸 모델과 비교하면 같은 이미지에서 신뢰도가 최대 0.18 달랐다. `rect=False`로 맞추면 PyTorch·ONNX·NCNN 검출이 일치(IoU 1.0, 신뢰도 차 0.0, 이미지 1장). 평가·Colab 추론도 `rect=False`로 통일.
-- 우노: 감지 경로에서 제외, 경고 출력 장치로만 선택(docs/25 §2).
+- 우노: 감지 경로에서 제외, 경고 출력 장치로만 선택(docs/23 §2).
 
 ## 변경 기록
 
@@ -82,4 +82,6 @@
 2026-11-24 | (제안) | 우노에 YOLO 배치 검토 -> 우노는 경고 출력 전용 권장 | YOLO26n 실측: 파라미터 2,572,280, 1.54 GFLOPs@320 vs 우노 32 KB 플래시/2 KB SRAM (docs/25) | 사용자 결정 대기 | Claude Code
 2026-11-24 | ADR-011 | 보드 배치 미정 -> 보드 단독(Pi 4B 측정 우선) | YOLO26n NCNN/ONNX 내보내기, PC CPU 형식 간 검출 일치, Pi 패키지 해석 | Pi 실측 없음 / NCNN 내보내기 중 ultralytics가 pnnx를 20260526으로 자동 조정 | Claude Code (사용자 결정)
 2026-11-24 | 문서 정리 | docs 27개 -> 24개: 09(Jev 비교) -> 08 마지막 절, 26(데이터셋 확보) -> 11 마지막 절, 23(실행 로드맵) 삭제 (CUDA 설치 명령 -> README, 개발 환경 -> PROJECT_STATUS, 하드웨어 구성 -> 25), 25의 장비표 -> Hardware-List.md | 사용자 요청(중복 문서 간소화), 링크 검사 | 위 변경 기록 속 "docs/23", "docs/26" 표기는 당시 기록으로 남김. 00–22 핵심 문서는 계약이라 유지 | Claude Code (사용자 요청)
+2026-11-24 | 번호 재정렬 | 빈 번호(09·23) 제거: 10→09 DATA_AND_INTERFACE_CONTRACTS, 11→10 DATASET_AND_LABELING, 12→11 EVALUATION_PLAN, 13→12 TESTING_AND_SIMULATION, 14→13 PERFORMANCE_DEPLOYMENT, 15→14 RISKS_SAFETY_LICENSE, 16→15 14_DAY_PLAN, 17→16 ENGINEERING_BACKLOG, 18→17 ACCEPTANCE_CRITERIA, 19→18 ALGORITHMS_PSEUDOCODE, 20→19 REFERENCES, 21→20 ADR_AND_CHANGELOG, 22→21 FINAL_REPORT_TEMPLATE, 24→22 COLAB_HANDOFF, 25→23 HARDWARE_BOM | 사용자 요청, git mv + 저장소 전체 참조 치환(40개 파일), 링크 검사 | **이 줄 위의 기록 속 docs 번호는 재정렬 전 번호다.** DOCUMENT_MANIFEST 원본 해시표도 원본 이름 유지 | Claude Code (사용자 요청)
+2026-11-24 | 구매 목록 | Hardware-List.md 부품 내용 -> 견적서(디바이스마트·아이씨뱅큐) 품목·금액으로 교체 | 견적서 원본은 개인정보 포함이라 `/하드웨어 견적/` .gitignore | 견적 Pi 단가 185,000원(상품 페이지 167,000원과 다름) | Claude Code (사용자 요청)
 ```

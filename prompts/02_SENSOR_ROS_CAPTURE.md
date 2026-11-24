@@ -2,7 +2,7 @@
 
 ## 구현 요청
 
-Phase 01 완료를 전제로 `docs/05_ROS2_TIMING_AND_QOS.md`, `docs/10_DATA_AND_INTERFACE_CONTRACTS.md`, `docs/13_TESTING_AND_SIMULATION.md`를 읽고:
+Phase 01 완료를 전제로 `docs/05_ROS2_TIMING_AND_QOS.md`, `docs/09_DATA_AND_INTERFACE_CONTRACTS.md`, `docs/12_TESTING_AND_SIMULATION.md`를 읽고:
 
 1. ROS 없이 작동하는 `ReplayAdapter`를 먼저 구현해 가짜 `LaserScan`과 이미지 detection 입력을 timestamp 기반으로 전달.
 2. 실제 장비 사용 가능한 경우에만 `rclpy`/ROS2 Humble 어댑터를 작성하여 `/scan`, `/camera/image_raw`, `/camera/camera_info`, `/tf_static`을 구독/기록하는 코드 추가.
