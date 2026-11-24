@@ -1,0 +1,100 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "ScanFrameRef",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scan_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frame_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stamp_first_ray_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "time_domain": {
+      "type": "string",
+      "enum": [
+        "ROS_TIME",
+        "SYSTEM_TIME",
+        "SIM_TIME"
+      ]
+    },
+    "angle_min_rad": {
+      "type": "number",
+      "minimum": -6.283185307179586,
+      "maximum": 6.283185307179586
+    },
+    "angle_increment_rad": {
+      "type": "number"
+    },
+    "time_increment_s": {
+      "type": "number",
+      "minimum": 0.0
+    },
+    "scan_time_s": {
+      "type": "number",
+      "minimum": 0.0
+    },
+    "range_min_m": {
+      "type": "number",
+      "minimum": 0.0
+    },
+    "range_max_m": {
+      "type": "number",
+      "exclusiveMinimum": 0.0
+    },
+    "ranges_ref": {
+      "type": "string",
+      "minLength": 1
+    },
+    "intensities_ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "ray_count": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 1
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "scan_id",
+    "frame_id",
+    "stamp_first_ray_ns",
+    "time_domain",
+    "angle_min_rad",
+    "angle_increment_rad",
+    "time_increment_s",
+    "scan_time_s",
+    "range_min_m",
+    "range_max_m",
+    "ranges_ref"
+  ]
+}

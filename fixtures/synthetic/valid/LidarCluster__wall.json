@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "session_id": "S001", "scan_id": "scan_000122", "cluster_id": "c003", "frame_id": "laser",
+  "stamp_ns": 1794890000150000000, "time_domain": "ROS_TIME", "timing_quality": true,
+  "ray_index_start": 220, "ray_index_end": 280, "valid_return_count": 61,
+  "bearing_start_rad": -0.38, "bearing_end_rad": 0.38,
+  "nearest_range_m": 3.95, "median_range_m": 4.0, "range_spread_m": 0.08,
+  "is_noise": false
+}

@@ -1,0 +1,115 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FusionCandidate",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "candidate_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stamp_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "time_domain": {
+      "type": "string",
+      "enum": [
+        "ROS_TIME",
+        "SYSTEM_TIME",
+        "SIM_TIME"
+      ]
+    },
+    "camera_detection_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lidar_cluster_ids": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "uniqueItems": true
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed_fused",
+        "lidar_only",
+        "camera_only",
+        "ambiguous",
+        "stale"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "NO_VALID_LIDAR_ASSOCIATION",
+          "LOW_VISUAL_CONFIDENCE",
+          "BACKGROUND_RETURN_SUSPECTED",
+          "TIME_SKEW_EXCEEDED",
+          "TF_UNAVAILABLE",
+          "EXPIRED",
+          "CALIBRATION_INVALID",
+          "VALID_LIDAR_OBSTACLE",
+          "UNKNOWN_CAUSE"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "pair_skew_ms": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "tf_available": {
+      "type": "boolean"
+    },
+    "calibration_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "candidate_id",
+    "stamp_ns",
+    "time_domain",
+    "camera_detection_id",
+    "lidar_cluster_ids",
+    "status",
+    "reason_codes",
+    "pair_skew_ms",
+    "tf_available",
+    "calibration_id"
+  ]
+}

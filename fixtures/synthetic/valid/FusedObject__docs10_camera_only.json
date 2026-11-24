@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "session_id": "S001", "object_id": "o017", "frame_id": "base_link",
+  "stamp_ns": 1794890000123456789, "time_domain": "ROS_TIME",
+  "camera_detection_id": "d001", "lidar_cluster_id": null,
+  "status": "camera_only", "reason_codes": ["NO_VALID_LIDAR_ASSOCIATION"],
+  "source_flags": ["CAMERA"], "class_name": "box",
+  "risk_score": 0.74, "score_is_calibrated": false,
+  "measured_range_m": null, "estimated_range_m": null,
+  "range_source": "UNKNOWN", "range_std_m": null,
+  "bearing_laser_rad": null,
+  "bearing_camera_rad": 0.14,
+  "observation_age_ms": 40, "pair_skew_ms": 18,
+  "calibration_id": "calib_001", "model_id": "fusion_mlp_v1",
+  "expires_at_ns": 1794890000323456789
+}

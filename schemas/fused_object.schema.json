@@ -1,0 +1,384 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FusedObject",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frame_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "stamp_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "time_domain": {
+      "type": "string",
+      "enum": [
+        "ROS_TIME",
+        "SYSTEM_TIME",
+        "SIM_TIME"
+      ]
+    },
+    "camera_detection_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "lidar_cluster_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "confirmed_fused",
+        "lidar_only",
+        "camera_only",
+        "ambiguous",
+        "stale"
+      ]
+    },
+    "reason_codes": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "NO_VALID_LIDAR_ASSOCIATION",
+          "LOW_VISUAL_CONFIDENCE",
+          "BACKGROUND_RETURN_SUSPECTED",
+          "TIME_SKEW_EXCEEDED",
+          "TF_UNAVAILABLE",
+          "EXPIRED",
+          "CALIBRATION_INVALID",
+          "VALID_LIDAR_OBSTACLE",
+          "UNKNOWN_CAUSE"
+        ]
+      },
+      "uniqueItems": true
+    },
+    "source_flags": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "enum": [
+          "CAMERA",
+          "LIDAR",
+          "TEMPORAL_HISTORY"
+        ]
+      },
+      "minItems": 1,
+      "uniqueItems": true
+    },
+    "class_name": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "risk_score": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "score_is_calibrated": {
+      "type": "boolean"
+    },
+    "measured_range_m": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "estimated_range_m": {
+      "anyOf": [
+        {
+          "type": "number",
+          "exclusiveMinimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "range_source": {
+      "type": "string",
+      "enum": [
+        "LIDAR_MEASURED",
+        "IMAGE_ESTIMATED",
+        "UNKNOWN"
+      ]
+    },
+    "range_std_m": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "bearing_laser_rad": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -3.141592653589793,
+          "maximum": 3.141592653589793
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "bearing_camera_rad": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": -3.141592653589793,
+          "maximum": 3.141592653589793
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "observation_age_ms": {
+      "type": "number",
+      "minimum": 0.0
+    },
+    "pair_skew_ms": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "calibration_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "model_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "expires_at_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "decision": {
+      "anyOf": [
+        {
+          "type": "string",
+          "enum": [
+            "WARNING",
+            "UNKNOWN",
+            "CLEAR_IN_TESTED_AREA"
+          ]
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "object_id",
+    "frame_id",
+    "stamp_ns",
+    "time_domain",
+    "camera_detection_id",
+    "lidar_cluster_id",
+    "status",
+    "reason_codes",
+    "source_flags",
+    "class_name",
+    "risk_score",
+    "score_is_calibrated",
+    "measured_range_m",
+    "estimated_range_m",
+    "range_source",
+    "range_std_m",
+    "bearing_laser_rad",
+    "bearing_camera_rad",
+    "observation_age_ms",
+    "pair_skew_ms",
+    "calibration_id",
+    "model_id",
+    "expires_at_ns"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "camera_only"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "measured_range_m": {
+            "type": "null"
+          },
+          "lidar_cluster_id": {
+            "type": "null"
+          },
+          "bearing_laser_rad": {
+            "type": "null"
+          },
+          "camera_detection_id": {
+            "type": "string"
+          },
+          "range_source": {
+            "not": {
+              "const": "LIDAR_MEASURED"
+            }
+          },
+          "reason_codes": {
+            "minItems": 1
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "range_source": {
+            "const": "UNKNOWN"
+          }
+        },
+        "required": [
+          "range_source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "measured_range_m": {
+            "type": "null"
+          },
+          "estimated_range_m": {
+            "type": "null"
+          },
+          "range_std_m": {
+            "type": "null"
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "range_source": {
+            "const": "LIDAR_MEASURED"
+          }
+        },
+        "required": [
+          "range_source"
+        ]
+      },
+      "then": {
+        "properties": {
+          "measured_range_m": {
+            "type": "number"
+          },
+          "estimated_range_m": {
+            "type": "null"
+          },
+          "lidar_cluster_id": {
+            "type": "string"
+          },
+          "bearing_laser_rad": {
+            "type": "number"
+          },
+          "status": {
+            "enum": [
+              "confirmed_fused",
+              "lidar_only"
+            ]
+          }
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "status": {
+            "const": "stale"
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "then": {
+        "properties": {
+          "range_source": {
+            "const": "UNKNOWN"
+          }
+        }
+      }
+    }
+  ]
+}

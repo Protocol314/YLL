@@ -1,0 +1,7 @@
+{
+  "sample_id": "S001-d001-scan_000122", "schema_version": 1,
+  "feature_order_version": "fusion_features_v1",
+  "features": {"yolo_conf": 0.82, "projected_hit_count": 0, "nearest_range_m": null, "age_ms": 40},
+  "masks": {"nearest_range_m": false, "image": true, "lidar_association": false},
+  "label": {"is_true_hazard": true, "is_valid_association": false, "blind_spot_type": "below_plane"}
+}

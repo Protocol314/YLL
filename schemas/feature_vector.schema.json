@@ -1,0 +1,99 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "FeatureVector",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "sample_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "feature_order_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "features": {
+      "type": "object",
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      }
+    },
+    "masks": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "boolean"
+      }
+    },
+    "label": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/FeatureLabel"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    }
+  },
+  "required": [
+    "schema_version",
+    "sample_id",
+    "feature_order_version",
+    "features",
+    "masks"
+  ],
+  "$defs": {
+    "FeatureLabel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "is_true_hazard": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "is_valid_association": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "blind_spot_type": {
+          "type": "string",
+          "enum": [
+            "below_plane",
+            "above_plane",
+            "intersects_plane",
+            "other_missing",
+            "unknown"
+          ]
+        }
+      },
+      "required": [
+        "is_true_hazard",
+        "is_valid_association",
+        "blind_spot_type"
+      ]
+    }
+  }
+}

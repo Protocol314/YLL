@@ -1,0 +1,16 @@
+{
+  "schema_version": 1,
+  "session_id": "S001", "object_id": "o018", "frame_id": "base_link",
+  "stamp_ns": 1794890000100000000, "time_domain": "ROS_TIME",
+  "camera_detection_id": null, "lidar_cluster_id": "c003",
+  "status": "lidar_only", "reason_codes": ["VALID_LIDAR_OBSTACLE"],
+  "source_flags": ["LIDAR"], "class_name": null,
+  "risk_score": null, "score_is_calibrated": false,
+  "measured_range_m": 4.0, "estimated_range_m": null,
+  "range_source": "LIDAR_MEASURED", "range_std_m": null,
+  "bearing_laser_rad": 0.0, "bearing_camera_rad": null,
+  "observation_age_ms": 22.0, "pair_skew_ms": null,
+  "calibration_id": null, "model_id": null,
+  "expires_at_ns": 1794890000300000000,
+  "decision": "WARNING"
+}

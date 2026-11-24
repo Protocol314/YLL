@@ -1,0 +1,63 @@
+# 21. Architecture Decision Records / 변경 이력
+
+## ADR-001 (2026-11-17) — 후기/의사결정 융합을 MVP로 선택
+- 맥락: 2인, 1–2주, 단일 2D LiDAR, 실시간 융합 검증.
+- 결정: YOLO26n 시각 검출 + 기하학적 대응 + 구조화 특징의 규칙/LR/MLP 후기 융합.
+- 이유: 데이터 수집과 학습 부담, 이해 가능성, 테스트 가능성.
+- 대안: end-to-end 영상+LaserScan 조기 융합, 대규모 BEV/Transformer는 2주 내 검증이 어렵고 실제 3D 깊이 정보가 부족.
+- 추후 검토: 1D CNN 또는 객체 mask, 거리 추정 별도 평가.
+
+## ADR-002 — 카메라 전용 객체 폐기 금지
+- 결정: `camera_only` / `range=null`을 1급 상태로 유지.
+- 이유: LiDAR 스캔 평면 밖에 있는 **주요 연구 대상**이기 때문.
+- 결과: 물리 거리와 가상 위험 정보를 별도 관리; 잘못된 거리 대응 테스트 필수.
+
+## ADR-003 — Jev는 필수 경로에서 제외
+- 결정: 로컬 tiny model을 핵심 경로로 사용, 원격 Jev는 사용자가 명시 허용한 경우만 shadow 비교.
+- 이유: 네트워크 의존성·지연·개인 영상 외부 전송·API 비용.
+- 결과: Jev가 없어도 전체 MVP 평가/시연 가능.
+
+## ADR-004 — Pi 수집 + 노트북 YOLO
+- 결정: 기존 Pi ROS2 환경 우선 유지. RTX 노트북에서 영상 추론/평가.
+- 이유: 초기 파인튜닝/추론 시간 단축과 개발기간 안정성.
+- 대안: Pi-only 최적화는 별도 논문 확장으로 보류.
+
+## ADR-005 — 학습과 시험은 세션 단위 분리
+- 결정: adjacent frames random split 금지, group-split.
+- 이유: 연속 프레임의 데이터 누수와 과장된 정확도 방지.
+
+## 변경 기록 템플릿
+
+```text
+날짜 | ADR ID | 기존 -> 변경 | 증거/테스트 | 장단점 | 승인/구현 담당
+```
+
+문서 변경으로 데이터 계약·라벨·시스템 출력을 바꾸는 경우, 관련 `docs/10_*`, tests, 모델 버전 및 평가 결과를 함께 수정한다.
+
+## ADR-006 (2026-11-24) — 계약 타입은 표준 라이브러리 dataclass + 자체 엄격 검증기
+- 결정: pydantic 없이 `@dataclass(frozen=True, kw_only=True)` + `src/yll/_record.py` 검증기. 같은 정의에서 JSON Schema(`schemas/`)를 생성한다.
+- 이유: ROS Humble(Python 3.10)과 Colab 양쪽에서 의존성 충돌 없이 import. bool≠int, 문자열 숫자·NaN 거부 같은 엄격성 필요. Codex 등 다른 구현과 언어 중립 계약 공유.
+- 결과: 필수 의존성은 PyYAML뿐. `python -m yll.schema --check`와 테스트가 스키마 파일 드리프트를 막는다.
+
+## ADR-007 (2026-11-24) — 데이터 계약 v1 확정 (docs/10 예시 대비 추가 사항)
+- 추가 필드: `VisionDetectionFrame.calibration_id/inference_started_ns/inference_finished_ns`(선택), `ScanFrameRef.ray_count`(선택), `FusedObject.decision`(선택), `EvaluationEvent.schema_version/time_domain`(필수).
+- 새 계약: `LidarCluster`, `FusionCandidate`, `FeatureLabel`, `CalibrationRecord`, 메모리 전용 `LaserScanSample`.
+- 불변식: 상태별 허용 거리 출처 표(docs/10 부록). 기본값이 `None`인 필드만 JSON에서 생략 가능.
+- 이유: docs/06·08의 출력 계약과 공통 규칙(모든 시각에 `time_domain`, `schema_version` 보존)을 v1에 반영. 아직 v1 산출물이 없어 버전 증가 없이 확정.
+
+## ADR-008 (2026-11-24) — 프로젝트명 YLL, 패키지 `yll`
+- 기존 -> 변경: `Vertical Blind-Spot Fusion` / `src/vertical_fusion` -> `YLL (YOLO–LiDAR–Lightweight AI)` / `src/yll`.
+- 이유: 사용자 지시, GitHub 저장소 `Protocol314/YLL`과 이름 일치. 로컬 최상위 폴더 이름은 바꾸지 않았다.
+
+## ADR-009 (2026-11-24) — YOLO26n 학습·추론은 Colab 우선, 결과는 manifest로 인계
+- 결정: GPU 작업은 `notebooks/YLL_colab_yolo26n_lidar.ipynb`에서 하고 `handoff_manifest.json`으로 돌려받는다(docs/24).
+- 이유: 로컬 Python 3.14의 torch가 CPU 전용(2.15.0+cpu). Colab 작업은 Claude/Codex 밖에서도 진행될 수 있으므로 계약 변환을 `yll.vision.frame_from_arrays` 하나로 고정.
+- 결과: 노트북 산출물은 촬영 시각이 있을 때만 계약 JSONL이 된다. Colab 처리 시간은 실시간 지연으로 쓰지 않는다.
+
+## 변경 기록
+
+```text
+2026-11-24 | ADR-006/007 | 코드 없음 -> PHASE 01 스캐폴드 | pytest 87 passed, ruff 통과 (Python 3.12.13, pytest 9.2.0, ruff 0.17.6, jsonschema 4.x) | 의존성 최소 / 검증기 자체 유지 필요 | Claude Code
+2026-11-24 | ADR-008 | vertical_fusion -> yll | 이름 변경 후 pytest 87 passed | 문서 경로 일괄 수정 | Claude Code (사용자 지시)
+2026-11-24 | ADR-009 | — -> Colab 노트북 + yll.vision 변환기 | pytest 92 passed, 노트북 코드 셀 구문 검사 통과(Colab 실행은 미검증) | Colab 환경 차이 위험 | Claude Code (사용자 지시)
+```

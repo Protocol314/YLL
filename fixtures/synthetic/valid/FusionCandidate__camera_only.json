@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "session_id": "S001", "candidate_id": "cand_001",
+  "stamp_ns": 1794890000123456789, "time_domain": "ROS_TIME",
+  "camera_detection_id": "d001", "lidar_cluster_ids": [],
+  "status": "camera_only",
+  "reason_codes": ["NO_VALID_LIDAR_ASSOCIATION", "BACKGROUND_RETURN_SUSPECTED"],
+  "pair_skew_ms": 18.0, "tf_available": true, "calibration_id": "calib_001"
+}

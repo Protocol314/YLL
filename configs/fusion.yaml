@@ -1,0 +1,20 @@
+# 융합 파이프라인 설정 v1
+# 아래 수치는 모두 "테스트 시작용 초깃값(TARGET)"이며 검증된 값이 아니다 (docs/05, docs/14).
+# 실측 지연·스큐 분포를 확인한 뒤 조정하고, 변경 시 docs/21에 근거를 남긴다.
+# 숫자는 소수점 표기를 쓴다 (YAML 1.1에서 1e-3 같은 표기는 문자열로 읽힌다).
+schema_version: 1
+
+time:
+  time_domain: ROS_TIME          # ROS_TIME | SYSTEM_TIME | SIM_TIME
+  max_pair_skew_ms: 50.0         # docs/05 초기값. 스캔 내부 광선 시차가 이보다 클 수 있음
+  max_observation_age_ms: 200.0  # TODO: 실측 capture→fusion 지연 분포 확인 후 결정
+  object_ttl_ms: 200.0           # docs/10 예시(expires_at = stamp + 200 ms)
+
+vision:
+  min_confidence: 0.20           # docs/06 예시값. 재현율/오탐 곡선으로 재결정
+
+range_estimation:
+  image_estimator_enabled: false # MVP 비활성. 독립 정답으로 검증하기 전 true 금지
+
+jev:
+  enabled: false                 # ADR-003. 사용자 명시 허용 전 true 금지

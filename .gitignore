@@ -1,0 +1,54 @@
+# --- 원본 녹화·민감 데이터 (git 제외, docs/13·docs/15) ---
+/data/
+*.bag
+*.db3
+*.mcap
+rosbag2_*/
+*.mp4
+*.avi
+*.mkv
+*.mov
+
+# --- 실험 결과: 요약만 버전 관리 ---
+/results/*
+!/results/summaries/
+
+# --- 루트에 생긴 임시 이미지 (예: ultralytics 예제 bus.jpg) ---
+/*.jpg
+/*.jpeg
+/*.png
+
+# --- 모델 가중치 (수십 MB+, 라이선스 별도 확인) ---
+*.pt
+*.pth
+*.onnx
+*.engine
+*.tflite
+/weights/
+/runs/
+
+# --- 비밀값 ---
+.env
+.env.*
+!.env.example
+*.key
+secrets/
+
+# --- Python / 도구 ---
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+
+# --- ROS 2 빌드 산출물 ---
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# --- 로컬 에이전트 설정 ---
+.claude/settings.local.json

@@ -1,0 +1,102 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "EvaluationEvent",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "event_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scenario": {
+      "type": "string",
+      "minLength": 1
+    },
+    "object_physical_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "ground_truth_hazard": {
+      "type": "boolean"
+    },
+    "true_distance_m": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "true_object_height_m": {
+      "anyOf": [
+        {
+          "type": "number",
+          "minimum": 0.0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "time_domain": {
+      "type": "string",
+      "enum": [
+        "ROS_TIME",
+        "SYSTEM_TIME",
+        "SIM_TIME"
+      ]
+    },
+    "first_visible_ns": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "first_alert_ns": {
+      "anyOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "alerted_in_window": {
+      "type": "boolean"
+    },
+    "evaluated_method": {
+      "type": "string",
+      "minLength": 1
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "event_id",
+    "scenario",
+    "object_physical_id",
+    "ground_truth_hazard",
+    "true_distance_m",
+    "true_object_height_m",
+    "time_domain",
+    "first_visible_ns",
+    "first_alert_ns",
+    "alerted_in_window",
+    "evaluated_method",
+    "notes"
+  ]
+}

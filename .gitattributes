@@ -1,0 +1,7 @@
+# Windows(Claude/Codex)·Linux(Pi)·Colab에서 같은 바이트를 유지한다 (스키마·fixture 해시 재현성).
+* text=auto eol=lf
+*.jpg binary
+*.jpeg binary
+*.png binary
+*.pt binary
+*.onnx binary

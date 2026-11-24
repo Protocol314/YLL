@@ -1,0 +1,24 @@
+{
+  "schema_version": 1,
+  "calibration_id": "calib_synthetic_v1",
+  "created_utc": "2026-11-24T00:00:00Z",
+  "source_frame": "laser",
+  "target_frame": "camera_optical_frame",
+  "image_size_px": [1280, 720],
+  "camera_matrix": [[600.0, 0.0, 640.0], [0.0, 600.0, 360.0], [0.0, 0.0, 1.0]],
+  "distortion_model": "plumb_bob",
+  "distortion_coeffs": [0.0, 0.0, 0.0, 0.0, 0.0],
+  "images_rectified": false,
+  "T_camera_laser": [
+    [0.0, -1.0, 0.0, 0.0],
+    [0.0, 0.0, -1.0, 0.1],
+    [1.0, 0.0, 0.0, 0.0],
+    [0.0, 0.0, 0.0, 1.0]
+  ],
+  "intrinsic_rms_px": null,
+  "extrinsic_heldout_residual_px": null,
+  "sample_count": null,
+  "is_synthetic": true,
+  "is_validated": false,
+  "notes": "synthetic: camera 0.10 m above the laser, optical axis = laser +x. Not measured."
+}

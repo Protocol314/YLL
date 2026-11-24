@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "session_id": "S001",
+  "frame_id": "cam_000123",
+  "camera_optical_frame": "camera_optical_frame",
+  "stamp_ns": 1794890000123456789,
+  "time_domain": "ROS_TIME",
+  "image_size_px": [1280, 720],
+  "model_id": "yolo26n-best-sha256-placeholder",
+  "detections": [
+    {"detection_id": "d001", "class_id": 0, "class_name": "box", "confidence": 0.82,
+     "bbox_xyxy_px": [220, 170, 290, 325], "track_id": null, "mask_id": null}
+  ]
+}

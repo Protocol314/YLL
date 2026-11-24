@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "session_id": "S001", "event_id": "E007", "scenario": "below_plane",
+  "object_physical_id": "T03", "ground_truth_hazard": true,
+  "true_distance_m": 1.5, "true_object_height_m": 0.12,
+  "time_domain": "ROS_TIME",
+  "first_visible_ns": 1794890000000000000,
+  "first_alert_ns": null,
+  "alerted_in_window": false,
+  "evaluated_method": "mlp_fusion",
+  "notes": "illustrative only; not a measured record"
+}
