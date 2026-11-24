@@ -21,7 +21,7 @@
 
 ## 보류 중
 
-- **구매 진행:** 국내 배송 구매 목록은 [`Hardware-List.md`](Hardware-List.md) (2026-11-24 확인). 카메라는 USB(UVC) U20CAM 후보, ESP32·우노 불필요. 처음 정한 아이씨뱅큐 LiDAR 링크는 "해외" 표시라 디바이스마트 KC 국내 재고로 교체를 권고했다.
+- **구매 진행:** 국내 배송 구매 목록은 [`Hardware-List.md`](Hardware-List.md) (2026-11-24 확인). 카메라는 USB(UVC) U20CAM 후보, ESP32·우노 불필요. LiDAR 구매처는 아이씨뱅큐("해외" 표시)에서 **디바이스마트 KC 국내 재고로 변경 확정**(2026-11-24, 사용자 결정).
 - **(2026-11-24 보류: 라즈베리파이 미준비)** Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/25 §6). PC 쪽 준비(내보내기·기준값·스크립트)는 끝났다.
 - **(같은 이유로 보류)** Pi에서 `bash tools/pi/inspect_ros_env.sh` 실행(읽기 전용) → `configs/hardware.yaml`·`configs/ros.yaml` TODO 채우기.
 - Pi가 준비되면 위 두 작업부터 재개한다. 보류 중에도 가속기 구매는 하지 않는다(ADR-011: 측정 전 구매 금지).
