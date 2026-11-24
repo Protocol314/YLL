@@ -17,6 +17,7 @@ uv pip install --python .venv -e ".[dev]"
 ```
 
 - 핵심 패키지 `src/yll`은 ROS 2·GPU 없이 동작한다(필수 의존성 PyYAML). Python 3.10(ROS Humble) 실행은 아직 검증하지 않았다.
+- 로컬 GPU로 YOLO26n을 돌리려면 CUDA torch를 먼저 설치한 뒤 `.[vision]`을 설치한다(명령: [docs/23 §5](docs/23_EXECUTION_ROADMAP.md)). 가중치(`*.pt`)는 git에 올리지 않는다.
 - YOLO26n 추론·학습은 Colab 노트북 [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](notebooks/YLL_colab_yolo26n_lidar.ipynb)에서 하고, 결과는 [docs/24](docs/24_COLAB_HANDOFF.md) 규칙대로 인계한다.
 - 계약 정본: `src/yll/types.py` → 생성된 `schemas/*.schema.json`. 계약 적합성 사례: `fixtures/synthetic/`.
 

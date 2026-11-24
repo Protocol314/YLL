@@ -5,7 +5,7 @@
 
 - 프로젝트명: YLL (YOLO–LiDAR–Lightweight AI), 패키지 `src/yll`
 - 소스 코드: **PHASE 01(스캐폴드·계약) 완료**, PHASE 02 미착수
-- YOLO26n 실제 가중치 검증: **미실행** (로컬 Python 3.14에 ultralytics 8.4.218 + torch 2.15.0+cpu 설치 확인, 추론은 안 돌림)
+- YOLO26n 로컬 GPU 동작: **확인** (`.venv` torch 2.14.1+cu126, RTX 4060, 예제 이미지 1장 추론·계약 변환). 현장 장애물 검출 성능은 **미측정**
 - Colab 노트북: 작성, 코드 셀 구문 검사만 통과. **Colab 실행 미검증**
 - LiDAR·카메라 실측 외부 보정: **미실행**
 - 실험 데이터 수집: **미실행**
@@ -24,4 +24,5 @@
 YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 | 결과 | 블로커
 2026-11-24 | Claude Code | PHASE 01 (CORE-001~003) | 첫 커밋 | .venv\Scripts\python.exe -m pytest -q | 92 passed (Windows, Python 3.12.13) | Python 3.10·Linux 미검증
 2026-11-24 | Claude Code | 이름 변경 YLL / Colab 노트북 / yll.vision 변환기 | 첫 커밋 | ruff check src tests | 통과 | Colab 실행 미검증
+2026-11-24 | Claude Code | 로컬 GPU 환경 (.venv: torch 2.14.1+cu126, ultralytics 8.4.218) | 39b2c53 이후 | torch.cuda.is_available(); YOLO26n bus.jpg 추론 | GPU 동작 확인(측정 아님) | 드라이버 556.12는 CUDA 13 빌드 불가
 ```

@@ -60,4 +60,5 @@
 2026-11-24 | ADR-006/007 | 코드 없음 -> PHASE 01 스캐폴드 | pytest 87 passed, ruff 통과 (Python 3.12.13, pytest 9.2.0, ruff 0.17.6, jsonschema 4.x) | 의존성 최소 / 검증기 자체 유지 필요 | Claude Code
 2026-11-24 | ADR-008 | vertical_fusion -> yll | 이름 변경 후 pytest 87 passed | 문서 경로 일괄 수정 | Claude Code (사용자 지시)
 2026-11-24 | ADR-009 | — -> Colab 노트북 + yll.vision 변환기 | pytest 92 passed, 노트북 코드 셀 구문 검사 통과(Colab 실행은 미검증) | Colab 환경 차이 위험 | Claude Code (사용자 지시)
+2026-11-24 | ADR-009 보완 | 로컬 GPU 없음 -> .venv에 torch 2.14.1+cu126 / torchvision 0.29.1+cu126 / ultralytics 8.4.218 | cuda:0 RTX 4060, YOLO26n 예제 1장 추론 | 드라이버 556.12(CUDA 12.5)에서 cu126 동작, cu130 불가 / 시스템 Python 3.14 환경은 그대로 | Claude Code (사용자 결정)
 ```

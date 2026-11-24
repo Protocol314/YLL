@@ -10,7 +10,10 @@
 | 소스 코드 | PHASE 01 스캐폴드 구현, 테스트 통과 | `pytest` 92 passed, `ruff check` 통과 (§5) |
 | 개발 PC | Windows 11 Pro 10.0.26300, RTX 4060 Laptop(드라이버 556.12), git 2.54 | 명령 출력으로 확인 |
 | Python | 기본 3.14.0. 프로젝트 `.venv`는 uv 관리형 CPython 3.12.13 | py 런처의 3.12 항목은 실행 파일 누락으로 깨져 있음 |
-| ultralytics | Python 3.14에 8.4.218 설치. **torch 2.15.0+cpu (CUDA 없음)** | `torch.cuda.is_available() == False` |
+| ultralytics (시스템) | Python 3.14에 8.4.218 + torch 2.15.0+cpu(CUDA 없음). 건드리지 않음 | `torch.cuda.is_available() == False` |
+| ultralytics (프로젝트 `.venv`) | 8.4.218 + **torch 2.14.1+cu126**, torchvision 0.29.1+cu126, cuDNN 9.10.2, numpy 2.5.4 | 2026-11-24 GPU 동작 확인(§5) |
+| GPU 드라이버 | 556.12 (CUDA 12.5 지원). cu126 빌드가 동작함을 확인. cu130(CUDA 13)은 이 드라이버로 불가 | `nvidia-smi`, §5 |
+| YOLO26n 가중치 | 루트 `yolo26n.pt`(gitignore), SHA256 `9b09cc8bf347f0fc8a5f7657480587f25db09b34bf33b0652110fb03a8ad4fef` | 사용자가 받아 둔 파일 |
 | ROS 2 | 노트북 미설치. Pi 4B 환경은 이 세션에서 접근하지 않음 | — |
 | 장비(C1·카메라) | 미연결·미확인 | `configs/hardware.yaml` TODO |
 | Python 3.10(ROS Humble) 실행 검증 | 미실행. ruff `target-version=py310`으로 문법만 제한 | — |
@@ -63,6 +66,18 @@ uv pip install --python .venv -e ".[dev]"
 
 Linux/Pi(Python 3.10)에서는 `python3 -m venv .venv && .venv/bin/pip install -e ".[dev]" && .venv/bin/pytest -q`가 같은 역할이다. **이 명령은 아직 실행하지 않았다.**
 
+로컬 GPU 추론 환경(선택, 약 수 GB 다운로드). CUDA torch를 **먼저** 설치해야 ultralytics가 CPU torch를 끌어오지 않는다:
+
+```powershell
+uv pip install --python .venv torch==2.14.1+cu126 torchvision==0.29.1+cu126 --index-url https://download.pytorch.org/whl/cu126
+uv pip install --python .venv -e ".[dev,vision]"
+.venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+```
+
+2026-11-24 확인 결과: `cuda_available=True`, `NVIDIA GeForce RTX 4060 Laptop GPU`, GPU/CPU 행렬곱 최대 오차 5.1e-05,
+YOLO26n이 `cuda:0`에서 ultralytics 예제 이미지 1장(`bus.jpg`)을 추론하고 `yll.vision.frame_from_arrays`로 계약 변환까지 통과.
+이것은 **동작 확인**이며 속도·정확도 측정이 아니다(이미지 1장, 첫 실행, 현장 장애물 아님).
+
 ## 6. 하드웨어 측 선행 작업 (병행 가능, 사람)
 
 1. Pi 기존 환경을 **바꾸지 않고** 기록: `checklists/00_ENVIRONMENT.md` 템플릿을 채운다.
@@ -76,4 +91,5 @@ Linux/Pi(Python 3.10)에서는 `python3 -m venv .venv && .venv/bin/pip install -
 - 수집 구성 H1/H2.
 - 노트북에서 ROS 2를 쓸지(Windows 네이티브 / WSL2+usbipd / 쓰지 않음).
 - 카메라 모델.
-- 로컬 GPU 추론이 필요한지: 지금 설치된 torch는 CPU 전용이다. 필요하면 프로젝트 `.venv`에 CUDA torch를 설치한다(수 GB 다운로드, 사용자 허락 필요).
+- ~~로컬 GPU 추론 여부~~ → 2026-11-24 사용자 결정으로 `.venv`에 CUDA torch 설치 완료(§1, §5). 학습은 계속 Colab 우선(ADR-009), 로컬 GPU는 추론·디버깅용.
+- GPU 드라이버 업데이트 여부: 556.12에서 cu126이 동작하므로 당장은 불필요. CUDA 13 빌드가 필요해지면 드라이버 업데이트 필요.
