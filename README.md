@@ -75,6 +75,7 @@ uv pip install --python .venv -e ".[dev]"
 | 착수 조사·실행 로드맵 | [23](docs/23_EXECUTION_ROADMAP.md) |
 | Colab 작업·인계 규칙 | [24](docs/24_COLAB_HANDOFF.md) |
 | 장비 목록·보드 배치(아두이노 가능성) | [25](docs/25_HARDWARE_BOM.md) |
+| YOLO 학습 데이터셋 구성·확보 방법 | [26](docs/26_DATASET_PLAN.md) |
 | 에이전트 작업 요청문·인수인계·독립 리뷰 | [`prompts/`](prompts/00_MASTER_START.md) |
 | 체크리스트 | [`checklists/`](checklists/00_ENVIRONMENT.md) |
 
