@@ -54,7 +54,7 @@
 - [ ] `EXT-002` 1D sector CNN, only if data size sufficient.
 - [ ] `EXT-003` Jev remote API shadow comparison (explicit opt-in, no blocking).
 - [ ] `EXT-004` Nav2 custom virtual hazard layer (never clear free-space from inferred rays).
-- [ ] `EXT-005` Pi-only optimized YOLO inference, documented accuracy/latency cost. — **ADR-011로 필수 경로로 승격(보드 단독).** 진행: NCNN/ONNX 내보내기, PC CPU 검출 일치·시간, Pi 패키지 해석·스크립트 준비. Pi 실측 없음 → 미완료.
+- [ ] `EXT-005` Pi-only optimized YOLO inference, documented accuracy/latency cost. — **ADR-011로 필수 경로로 승격(보드 단독).** 진행: NCNN/ONNX 내보내기, PC CPU 검출 일치·시간, Pi 패키지 해석·스크립트 준비. Pi 실측 없음 → 미완료. **2026-11-24 보류: 라즈베리파이 미준비.**
 
 ## 개발 로그 요구
 

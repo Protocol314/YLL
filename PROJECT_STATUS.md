@@ -16,9 +16,14 @@
 
 ## 다음 작업
 
-1. Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/25 §6).
-2. 하드웨어 측: Pi에서 `bash tools/pi/inspect_ros_env.sh` 실행(읽기 전용) → 결과로 `configs/hardware.yaml`·`configs/ros.yaml` TODO 채우기.
-3. PHASE 03 (`prompts/03_CALIBRATION_ASSOCIATION.md`): 투영·군집·대응 후보. 합성 보정으로 하드웨어 없이 가능.
+1. PHASE 03 (`prompts/03_CALIBRATION_ASSOCIATION.md`): 투영·군집·대응 후보. 합성 보정으로 하드웨어 없이 가능.
+2. Colab에서 YOLO26n 사전학습 추론 → `handoff_manifest.json` 인계 (docs/24).
+
+## 보류 중
+
+- **(2026-11-24 보류: 라즈베리파이 미준비)** Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/25 §6). PC 쪽 준비(내보내기·기준값·스크립트)는 끝났다.
+- **(같은 이유로 보류)** Pi에서 `bash tools/pi/inspect_ros_env.sh` 실행(읽기 전용) → `configs/hardware.yaml`·`configs/ros.yaml` TODO 채우기.
+- Pi가 준비되면 위 두 작업부터 재개한다. 보류 중에도 가속기 구매는 하지 않는다(ADR-011: 측정 전 구매 금지).
 3. Colab에서 YOLO26n 사전학습 추론 → `handoff_manifest.json` 인계 (docs/24).
 
 ## 작업 로그
