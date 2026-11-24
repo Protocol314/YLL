@@ -4,7 +4,7 @@ YOLO–LiDAR–Lightweight AI Convergence
 
 > 연구 주제: **단일 2D LiDAR의 수직 관측 사각지대 보완을 위한 YOLO 기반 카메라–LiDAR–경량 AI 센서 융합 장애물 탐지 시스템**  
 > 문서 패키지 **v1.0.0**(2026-11-17) + 구현 진행 중 · 언어: 한국어 · 대상: **Codex / Claude Code / 사람(Colab)**  
-> 저장소: <https://github.com/Protocol314/YLL> · 현재 상태: [`PROJECT_STATUS.md`](PROJECT_STATUS.md) · 실행 로드맵: [docs/23](docs/23_EXECUTION_ROADMAP.md)
+> 저장소: <https://github.com/Protocol314/YLL> · 현재 상태: [`PROJECT_STATUS.md`](PROJECT_STATUS.md) · 실행 로드맵: [docs/23](docs/23_EXECUTION_ROADMAP.md) · 구매 목록: [`Hardware-List.md`](Hardware-List.md)
 
 ## 설치·시험 (Windows에서 실제 실행해 통과한 명령)
 

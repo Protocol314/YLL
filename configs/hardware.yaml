@@ -15,8 +15,8 @@ lidar:
   mount_height_m: null           # TODO: 바닥~레이저 평면, 줄자 계측
 
 camera:
-  model: null                    # TODO
-  interface: null                # TODO: USB | CSI
+  model: null                    # TODO: 구매 후보 Innomaker U20CAM-1080P (Hardware-List.md). 수령 후 기록
+  interface: null                # TODO: USB (권장, Ubuntu 22.04 V4L2) | CSI (백업)
   resolution_px: null            # TODO: [width, height]
   fps: null                      # TODO
   horizontal_fov_deg: null       # TODO
