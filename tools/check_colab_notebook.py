@@ -4,7 +4,8 @@ Colab 실행을 대체하지 않는다. Colab과 다른 점(의도적):
 - Drive와 ``/content`` 대신 임시 폴더, pip 설치 생략(현재 venv).
 - 가중치는 다운로드하지 않고 로컬 파일을 복사.
 - ``IPython.display`` 대신 기록만, matplotlib Agg 백엔드.
-- 입력 세션은 이미지 1장 + **합성** 촬영 시각(실측 아님). 파인튜닝 셀(RUN_TRAIN=False)은 돌지 않는다.
+- 입력 세션은 이미지 1장 + **합성** 촬영 시각(실측 아님).
+- 파인튜닝 셀(RUN_TRAIN=False)은 돌지 않는다.
 
 사용 (저장소 루트, vision extra가 설치된 .venv)::
 
