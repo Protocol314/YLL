@@ -70,4 +70,6 @@
 2026-11-24 | ADR-009 | — -> Colab 노트북 + yll.vision 변환기 | pytest 92 passed, 노트북 코드 셀 구문 검사 통과(Colab 실행은 미검증) | Colab 환경 차이 위험 | Claude Code (사용자 지시)
 2026-11-24 | ADR-009 보완 | 로컬 GPU 없음 -> .venv에 torch 2.14.1+cu126 / torchvision 0.29.1+cu126 / ultralytics 8.4.218 | cuda:0 RTX 4060, YOLO26n 예제 1장 추론 | 드라이버 556.12(CUDA 12.5)에서 cu126 동작, cu130 불가 / 시스템 Python 3.14 환경은 그대로 | Claude Code (사용자 결정)
 2026-11-24 | ADR-010 | — -> 세션 기록·재생, LiDAR 광선 정규화, 시간 짝짓기, ROS 메시지 변환(덕 타이핑) | pytest 132 passed, mock 세션 CLI→재생 CLI 실행 | ROS·rosbag2·Pi 스크립트 미검증 | Claude Code
+2026-11-24 | ADR-009 보완 | 노트북 셀 ③ `!git`(실패해도 진행) -> subprocess check=True + 예전 clone 감지 + RESET_CLONE | 사용자 Colab 오류 보고, 로컬 셀 10/10 실행 | Colab 런타임 미검증 | Claude Code
+2026-11-24 | (제안) | 우노에 YOLO 배치 검토 -> 우노는 경고 출력 전용 권장 | YOLO26n 실측: 파라미터 2,572,280, 1.54 GFLOPs@320 vs 우노 32 KB 플래시/2 KB SRAM (docs/25) | 사용자 결정 대기 | Claude Code
 ```

@@ -6,6 +6,14 @@ YOLO26n 추론·학습과 LiDAR 연동 실험의 일부는 Google Colab에서, C
 - 노트북: [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](../notebooks/YLL_colab_yolo26n_lidar.ipynb)
 - Colab에서 열기: <https://colab.research.google.com/github/Protocol314/YLL/blob/main/notebooks/YLL_colab_yolo26n_lidar.ipynb>
 
+## 0. 검증 상태 (2026-11-24)
+
+- 로컬 실행 검증: `tools/check_colab_notebook.py`로 **코드 셀 10개 전부 순서대로 통과**했다(Windows, Python 3.12.13, torch 2.14.1+cu126). GitHub에서 새로 clone했고, 테스트 132개가 통과했고, GPU 추론 → 계약 JSONL → manifest → 합성 LiDAR 투영 데모까지 확인했다.
+- 셀 ③ 설치 명령(`pip install -e <repo>[dev]`)은 새 가상환경에서 실제 pip로 확인했다.
+- **미검증**: Colab 런타임 자체(Linux, Drive 마운트, Colab 기본 패키지와의 충돌), 파인튜닝 셀(`RUN_TRAIN=True`).
+- 셀 ③에서 `pyproject.toml ... not found`가 나면 `/content/YLL`이 예전 clone이다. `RESET_CLONE = True`로 한 번 실행한다.
+- 노트북을 고친 뒤에는 위 도구를 다시 돌린다.
+
 ## 1. Colab으로 가져가는 것
 
 | 항목 | 위치 |
