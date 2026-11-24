@@ -54,6 +54,14 @@
 - 이유: 로컬 Python 3.14의 torch가 CPU 전용(2.15.0+cpu). Colab 작업은 Claude/Codex 밖에서도 진행될 수 있으므로 계약 변환을 `yll.vision.frame_from_arrays` 하나로 고정.
 - 결과: 노트북 산출물은 촬영 시각이 있을 때만 계약 JSONL이 된다. Colab 처리 시간은 실시간 지연으로 쓰지 않는다.
 
+## ADR-010 (2026-11-24) — ROS 없는 세션 디렉터리 형식과 도착 시각 기준 재생
+- 결정: `session.json`(SessionManifest, 파일별 SHA256) + `scans.jsonl`(ScanFrameRef) + `scans.f32`(원본 ranges float32 LE) + `vision.jsonl` + 선택 `calibration.json`. 기존 세션 디렉터리는 덮어쓰지 않는다.
+- 원본 보존: LaserScan ranges는 float32이므로 float32로 손실 없이 저장. float32로 표현되지 않는 값은 기록 거부. NaN/±Inf도 그대로. 스캔별 `ranges_sha256`과 파일 SHA256을 재생 시 검증.
+- 재생 순서: 도착 시각(스캔 = 끝 광선 시각, 검출 = `inference_finished_ns`) 기준, LiDAR 시계로 환산. 센서별 촬영 시각 역행은 기록은 하되(`stamp_reversals`) 재생에서 거부.
+- 짝짓기: 촬영 시각을 덮는 스캔이 도착할 때까지 기다리고, `max_observation_age_ms`가 지나면 그 시각에 판정(EXPIRED). 처음 구현(도착 즉시 판정)은 덮는 스캔이 끝나기 전에 판정해 잘못된 TIME_SKEW_EXCEEDED가 나왔다(테스트로 발견).
+- 이유: rosbag2는 ROS 환경이 필요하고 Colab·Windows에서 읽기 어렵다. 같은 형식으로 mock·rosbag2·직접 수집을 모두 받는다.
+- 결과: `python -m yll.mock.session`, `python -m yll.capture.replay`. rosbag2 → 세션 변환(`tools/rosbag_to_session.py`)은 ROS 환경에서 미검증.
+
 ## 변경 기록
 
 ```text
@@ -61,4 +69,5 @@
 2026-11-24 | ADR-008 | vertical_fusion -> yll | 이름 변경 후 pytest 87 passed | 문서 경로 일괄 수정 | Claude Code (사용자 지시)
 2026-11-24 | ADR-009 | — -> Colab 노트북 + yll.vision 변환기 | pytest 92 passed, 노트북 코드 셀 구문 검사 통과(Colab 실행은 미검증) | Colab 환경 차이 위험 | Claude Code (사용자 지시)
 2026-11-24 | ADR-009 보완 | 로컬 GPU 없음 -> .venv에 torch 2.14.1+cu126 / torchvision 0.29.1+cu126 / ultralytics 8.4.218 | cuda:0 RTX 4060, YOLO26n 예제 1장 추론 | 드라이버 556.12(CUDA 12.5)에서 cu126 동작, cu130 불가 / 시스템 Python 3.14 환경은 그대로 | Claude Code (사용자 결정)
+2026-11-24 | ADR-010 | — -> 세션 기록·재생, LiDAR 광선 정규화, 시간 짝짓기, ROS 메시지 변환(덕 타이핑) | pytest 132 passed, mock 세션 CLI→재생 CLI 실행 | ROS·rosbag2·Pi 스크립트 미검증 | Claude Code
 ```

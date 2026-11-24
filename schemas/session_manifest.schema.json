@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "SessionManifest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "type": "integer",
+      "const": 1
+    },
+    "session_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "created_utc": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source": {
+      "type": "string",
+      "enum": [
+        "mock",
+        "rosbag2",
+        "live"
+      ]
+    },
+    "time_domain": {
+      "type": "string",
+      "enum": [
+        "ROS_TIME",
+        "SYSTEM_TIME",
+        "SIM_TIME"
+      ]
+    },
+    "scan_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "vision_frame_count": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "stamp_reversals": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "clock_offset_camera_minus_lidar_ns": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "calibration_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ]
+    },
+    "file_sha256": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "string"
+      }
+    },
+    "static_scene_only": {
+      "type": "boolean"
+    },
+    "notes": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "schema_version",
+    "session_id",
+    "created_utc",
+    "source",
+    "time_domain",
+    "scan_count",
+    "vision_frame_count",
+    "stamp_reversals",
+    "clock_offset_camera_minus_lidar_ns",
+    "calibration_id",
+    "file_sha256",
+    "static_scene_only",
+    "notes"
+  ]
+}

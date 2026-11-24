@@ -16,6 +16,10 @@ uv pip install --python .venv -e ".[dev]"
 .venv\Scripts\python.exe -m yll.schema --out schemas --check
 ```
 
+- 합성 세션을 만들어 재생 로그를 확인하는 명령(장비 불필요, 결과는 실측 아님):
+  `.venv\Scripts\python.exe -m yll.mock.session --out data\sessions\MOCK_S001` →
+  `.venv\Scripts\python.exe -m yll.capture.replay --session data\sessions\MOCK_S001 --out results\replay\MOCK_S001.jsonl`
+- 라즈베리파이: `tools/pi/inspect_ros_env.sh`(읽기 전용 환경 기록), `tools/pi/record_session.sh`(새 rosbag2 기록), `tools/rosbag_to_session.py`(세션 변환). 모두 **미검증**.
 - 핵심 패키지 `src/yll`은 ROS 2·GPU 없이 동작한다(필수 의존성 PyYAML). Python 3.10(ROS Humble) 실행은 아직 검증하지 않았다.
 - 로컬 GPU로 YOLO26n을 돌리려면 CUDA torch를 먼저 설치한 뒤 `.[vision]`을 설치한다(명령: [docs/23 §5](docs/23_EXECUTION_ROADMAP.md)). 가중치(`*.pt`)는 git에 올리지 않는다.
 - YOLO26n 추론·학습은 Colab 노트북 [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](notebooks/YLL_colab_yolo26n_lidar.ipynb)에서 하고, 결과는 [docs/24](docs/24_COLAB_HANDOFF.md) 규칙대로 인계한다.

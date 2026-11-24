@@ -135,4 +135,13 @@ reason_codes = NO_VALID_LIDAR_ASSOCIATION | LOW_VISUAL_CONFIDENCE |
 | `stale` | `UNKNOWN` | 선택 | 선택 | reason 필수, decision은 null/UNKNOWN |
 
 `UNKNOWN`이면 모든 거리 필드가 null이다. `CLEAR_IN_TESTED_AREA`는 `confirmed_fused`에만 허용한다.
+
+### 세션 기록 형식 (PHASE 02, ADR-010)
+
+- `ScanFrameRef.ranges_sha256`(선택): 원본 ranges float32 LE 바이트의 SHA256.
+- `SessionManifest`(`session.json`): `source`(mock|rosbag2|live), `scan_count`, `vision_frame_count`,
+  `stamp_reversals`, `clock_offset_camera_minus_lidar_ns`(모르면 null), `calibration_id`, `file_sha256`, `static_scene_only`.
+- `ranges_ref` 형식: `scans.f32#offset=<byte>&count=<n>` (세션 디렉터리 기준).
+- 재생 로그(`python -m yll.capture.replay`)의 `pair` 항목은 내부 진단 레코드 `PairDecision`(`src/yll/sync.py`)이다.
+  `pair_skew_ms`는 촬영 시각과 스캔 구간 [첫 광선, 끝 광선] 사이 최소 거리다.
 위반 사례는 `fixtures/synthetic/invalid_cases.json`에 있고, Python 검증과 JSON Schema가 모두 거부해야 한다.

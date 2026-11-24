@@ -7,9 +7,9 @@
 - [x] `CORE-001` 패키지 스캐폴드/pyproject or requirements/pytest/ruff — 의존: 없음 — 수락: `pytest` 실행, import 성공. — 증거: 2026-11-24, Windows/Python 3.12.13, `pytest -q` 92 passed, `ruff check` 통과, `tests/unit/test_no_ros_import.py`.
 - [x] `CORE-002` 모듈 공통 dataclass + serialization + schema_version — 의존: CORE-001 — 수락: JSON round trip/invalid input 검증. — 증거: `tests/unit/test_contracts.py`, `test_io.py`; `schemas/` 생성, `fixtures/synthetic/invalid_cases.json` 15건 거부.
 - [x] `CORE-003` fixture generator / mock sensor / deterministic seed — 의존: CORE-002 — 수락: ROS 없는 Linux/Windows Python에서 재생. — 증거: `tests/unit/test_mock.py` (Windows만 실행, Linux 미실행).
-- [ ] `CAP-001` `/scan` readonly ingestion / rosbag2 recording (optional adapter) — 의존: CORE-002 — 수락: source hash/order/values 유지.
-- [ ] `CAP-002` camera image + camera_info ingestion — 의존: CORE-002 — 수락: acquisition stamp 유지.
-- [ ] `SYNC-001` timestamp pairing / TTL / drop policy — 의존: CAP-001,CAP-002 — 수락: skew/drop simulation 테스트.
+- [ ] `CAP-001` `/scan` readonly ingestion / rosbag2 recording (optional adapter) — 의존: CORE-002 — 수락: source hash/order/values 유지. — 진행(2026-11-24): 오프라인 세션 기록·재생에서 원본 해시·순서·값 보존 확인(`tests/unit/test_session_replay.py`). rosbag2 변환·Pi 스크립트는 **장비 미접근으로 미검증** → 미완료.
+- [ ] `CAP-002` camera image + camera_info ingestion — 의존: CORE-002 — 수락: acquisition stamp 유지. — 진행: 검출 프레임(`VisionDetectionFrame`) 기록·재생만 구현. 이미지·camera_info 수집은 미구현.
+- [x] `SYNC-001` timestamp pairing / TTL / drop policy — 의존: CAP-001,CAP-002 — 수락: skew/drop simulation 테스트. — 증거: 2026-11-24, `tests/unit/test_sync.py`, `test_session_replay.py`(F01 카메라 dropout, F02 LiDAR dropout, F03 늦은 추론, F04 tf 없음), pytest 132 passed. 합성 입력 기준.
 
 ## Phase 2 — 공간 보정(P0)
 
@@ -22,7 +22,7 @@
 
 - [ ] `VIS-001` YOLO26n adapter with stub + real runtime — 의존: CORE-002 — 수락: original coords, weights hash, outputs.
 - [ ] `VIS-002` test on local obstacles; train only if needed — 의존: VIS-001 — 수락: independent test results.
-- [ ] `LID-001` valid scan rays + circular clustering — 의존: CAP-001 — 수락: NaN/Inf/range/angle boundary tests.
+- [ ] `LID-001` valid scan rays + circular clustering — 의존: CAP-001 — 수락: NaN/Inf/range/angle boundary tests. — 진행: 광선 유효성·각도·시각 품질 완료(`tests/unit/test_lidar_preprocess.py`). 원형 군집화는 PHASE 03.
 - [ ] `ASC-001` candidate association by projection/time/overlap — 의존: CAL-003,LID-001,VIS-001,SYNC-001 — 수락: background wall counterexample remains unconfirmed.
 
 ## Phase 4 — 융합(P0)

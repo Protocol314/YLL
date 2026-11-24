@@ -43,6 +43,14 @@ def test_fusion_config_rejects_bad_values(tmp_path, mutate):
         load_fusion_config(_write(tmp_path, data))
 
 
+def test_ros_config_keeps_qos_configurable():
+    from yll.config import QosReliability, load_ros_config
+
+    ros = load_ros_config(CONFIGS / "ros.yaml")
+    assert ros.scan.topic == "/scan"
+    assert ros.scan.qos.reliability is QosReliability.AUTO  # publisher QoS 확인 후 결정
+
+
 def test_hardware_yaml_parses_and_keeps_todos_null():
     hw = load_yaml(CONFIGS / "hardware.yaml")
     assert hw["lidar"]["model"] == "RPLIDAR C1"

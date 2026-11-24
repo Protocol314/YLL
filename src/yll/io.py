@@ -71,8 +71,10 @@ def read_json(path: str | Path, record_type: type[R]) -> R:
     return record_type.from_dict(data, path=str(path))
 
 
-def write_jsonl(path: str | Path, records: Iterable[Record], *, overwrite: bool = False) -> int:
-    """레코드를 한 줄씩 기록하고 줄 수를 반환한다."""
+def write_jsonl(
+    path: str | Path, records: Iterable[Record | dict[str, Any]], *, overwrite: bool = False
+) -> int:
+    """레코드(또는 JSON dict)를 한 줄씩 기록하고 줄 수를 반환한다."""
     count = 0
     with _open_for_write(Path(path), overwrite) as fh:
         for record in records:

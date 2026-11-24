@@ -80,6 +80,17 @@
           "type": "null"
         }
       ]
+    },
+    "ranges_sha256": {
+      "anyOf": [
+        {
+          "type": "string",
+          "minLength": 64
+        },
+        {
+          "type": "null"
+        }
+      ]
     }
   },
   "required": [

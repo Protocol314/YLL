@@ -10,6 +10,12 @@ time:
   max_observation_age_ms: 200.0  # TODO: 실측 capture→fusion 지연 분포 확인 후 결정
   object_ttl_ms: 200.0           # docs/10 예시(expires_at = stamp + 200 ms)
 
+lidar:
+  timing_span_tolerance_ratio: 1.05  # 초기값. 드라이버가 scan_time/(n-1)로 채우면 비율은 1.0
+
+sync:
+  scan_buffer_size: 5            # 초기값. 10 Hz 기준 약 0.5 s 분량
+
 vision:
   min_confidence: 0.20           # docs/06 예시값. 재현율/오탐 곡선으로 재결정
 

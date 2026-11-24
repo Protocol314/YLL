@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 import yaml
@@ -42,15 +43,75 @@ class JevConfig(Record):
 
 
 @dataclass(frozen=True, kw_only=True)
+class LidarConfig(Record):
+    #: (ray_count-1)*time_increment <= scan_time * ratio 이면 광선별 시각을 신뢰한다.
+    timing_span_tolerance_ratio: float = spec(minimum=1.0)
+
+
+@dataclass(frozen=True, kw_only=True)
+class SyncConfig(Record):
+    #: 카메라 프레임과 짝지을 후보로 보관하는 최근 스캔 수.
+    scan_buffer_size: int = spec(minimum=1)
+
+
+@dataclass(frozen=True, kw_only=True)
 class FusionConfig(Record):
     schema_version: int = spec(default=SCHEMA_VERSION, const=SCHEMA_VERSION)
     time: TimeConfig
+    lidar: LidarConfig
+    sync: SyncConfig
     vision: VisionConfig
     range_estimation: RangeEstimationConfig
     jev: JevConfig
 
     def config_hash(self) -> str:
         return sha256_text(canonical_json(self.to_dict()))
+
+
+class QosReliability(str, Enum):
+    AUTO = "auto"  # publisher QoS를 확인해 맞춘다
+    RELIABLE = "reliable"
+    BEST_EFFORT = "best_effort"
+
+
+class QosDurability(str, Enum):
+    VOLATILE = "volatile"
+    TRANSIENT_LOCAL = "transient_local"
+
+
+@dataclass(frozen=True, kw_only=True)
+class QosConfig(Record):
+    reliability: QosReliability
+    durability: QosDurability
+    history_depth: int = spec(minimum=1)
+
+
+@dataclass(frozen=True, kw_only=True)
+class ScanTopicConfig(Record):
+    topic: str = spec(minLength=1)
+    qos: QosConfig
+
+
+@dataclass(frozen=True, kw_only=True)
+class CameraTopicConfig(Record):
+    image_topic: str = spec(minLength=1)
+    info_topic: str = spec(minLength=1)
+    qos: QosConfig
+
+
+@dataclass(frozen=True, kw_only=True)
+class RosConfig(Record):
+    schema_version: int = spec(default=SCHEMA_VERSION, const=SCHEMA_VERSION)
+    scan: ScanTopicConfig
+    camera: CameraTopicConfig
+    tf_static_topic: str = spec(minLength=1)
+
+
+def load_ros_config(path: str | Path) -> RosConfig:
+    try:
+        return RosConfig.from_dict(load_yaml(path), path=str(path))
+    except SchemaValidationError as exc:
+        raise ConfigError(str(exc)) from exc
 
 
 def load_yaml(path: str | Path) -> object:

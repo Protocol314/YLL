@@ -11,10 +11,12 @@ from __future__ import annotations
 
 import math
 import random
+import struct
 from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..exceptions import TimeDomainError
+from ..lidar.preprocess import wrap_angle as _wrap
 from ..timebase import Clock
 from ..types import LaserScanSample, VisionDetection, VisionDetectionFrame
 
@@ -22,9 +24,9 @@ _C1_LIKE_RAYS = 500
 _TWO_PI = 2.0 * math.pi
 
 
-def _wrap(theta: float) -> float:
-    """[-π, π)로 정규화."""
-    return (theta + math.pi) % _TWO_PI - math.pi
+def _f32(x: float) -> float:
+    """실제 LaserScan.ranges처럼 float32로 반올림 (기록·재생 왕복이 손실 없게)."""
+    return struct.unpack("<f", struct.pack("<f", x))[0]
 
 
 @dataclass(frozen=True)
@@ -108,7 +110,7 @@ class MockLidar:
                 r = math.nan
             elif math.isfinite(r):
                 r += noise
-            ranges.append(r)
+            ranges.append(_f32(r))
         sample = LaserScanSample(
             session_id=self.session_id,
             scan_id=f"scan_{self._seq:06d}",

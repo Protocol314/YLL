@@ -1,0 +1,18 @@
+{
+  "schema_version": 1,
+  "session_id": "MOCK_S001",
+  "created_utc": "2026-11-24T00:00:00+00:00",
+  "source": "mock",
+  "time_domain": "SIM_TIME",
+  "scan_count": 20,
+  "vision_frame_count": 60,
+  "stamp_reversals": 0,
+  "clock_offset_camera_minus_lidar_ns": 0,
+  "calibration_id": "calib_synthetic_v1",
+  "file_sha256": {
+    "scans.jsonl": "0000000000000000000000000000000000000000000000000000000000000000",
+    "scans.f32": "1111111111111111111111111111111111111111111111111111111111111111"
+  },
+  "static_scene_only": false,
+  "notes": "illustrative manifest; hashes are placeholders, not a real session"
+}

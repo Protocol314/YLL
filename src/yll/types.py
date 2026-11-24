@@ -91,6 +91,21 @@ class DistortionModel(str, Enum):
     EQUIDISTANT = "equidistant"  # fisheye k1 k2 k3 k4
 
 
+class SessionSource(str, Enum):
+    MOCK = "mock"  # 합성 (실측 아님)
+    ROSBAG2 = "rosbag2"  # rosbag2 기록에서 변환
+    LIVE = "live"  # 장비 직접 수집
+
+
+def _parse_utc(text: str) -> datetime | None:
+    """시간대가 있는 ISO-8601이면 datetime, 아니면 None."""
+    try:
+        value = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return value if value.tzinfo is not None else None
+
+
 _DISTORTION_LENGTH = {
     DistortionModel.PLUMB_BOB: 5,
     DistortionModel.RATIONAL_POLYNOMIAL: 8,
@@ -205,6 +220,8 @@ class ScanFrameRef(Record):
     ranges_ref: str = spec(minLength=1)
     intensities_ref: str | None = None
     ray_count: int | None = spec(default=None, minimum=1)
+    #: 원본 ranges(float32 little-endian 바이트)의 SHA256. 재생 시 원본 불변 검증에 쓴다.
+    ranges_sha256: str | None = spec(default=None, minLength=64)
 
     def _validate(self) -> None:
         if self.angle_increment_rad == 0.0:
@@ -262,7 +279,12 @@ class LaserScanSample:
     def ray_count(self) -> int:
         return len(self.ranges_m)
 
-    def to_ref(self, ranges_ref: str, intensities_ref: str | None = None) -> ScanFrameRef:
+    def to_ref(
+        self,
+        ranges_ref: str,
+        intensities_ref: str | None = None,
+        ranges_sha256: str | None = None,
+    ) -> ScanFrameRef:
         return ScanFrameRef(
             session_id=self.session_id,
             scan_id=self.scan_id,
@@ -278,6 +300,7 @@ class LaserScanSample:
             ranges_ref=ranges_ref,
             intensities_ref=intensities_ref,
             ray_count=self.ray_count,
+            ranges_sha256=ranges_sha256,
         )
 
 
@@ -624,12 +647,8 @@ class CalibrationRecord(Record):
     notes: str = ""
 
     def _validate(self) -> None:
-        try:
-            created = datetime.fromisoformat(self.created_utc.replace("Z", "+00:00"))
-        except ValueError:
-            self._fail(f"created_utc must be ISO-8601, got {self.created_utc!r}")
-        if created.tzinfo is None:
-            self._fail("created_utc must include a UTC offset")
+        if _parse_utc(self.created_utc) is None:
+            self._fail(f"created_utc must be ISO-8601 with UTC offset, got {self.created_utc!r}")
 
         width, height = self.image_size_px
         if width <= 0 or height <= 0:
@@ -673,6 +692,44 @@ class CalibrationRecord(Record):
         return hashlib.sha256(canonical_json(payload).encode("utf-8")).hexdigest()
 
 
+# --------------------------------------------------------------------------- 8. Session
+
+
+@dataclass(frozen=True, kw_only=True)
+class SessionManifest(Record):
+    """기록 세션 디렉터리의 ``session.json`` (docs/10 부록, ADR-010).
+
+    - ``clock_offset_camera_minus_lidar_ns``: 카메라 시계 − LiDAR 시계. 같은 호스트면 0,
+      모르면 ``None``(이 경우 시간 정합을 신뢰하지 않는다).
+    - ``stamp_reversals``: 기록 중 센서별 촬영 시각이 거꾸로 간 횟수. 원본은 그대로 기록하고
+      재생 단계가 명시적으로 거부한다.
+    - ``static_scene_only``: 광선별 시각 없이 스캔 대표 시각을 쓰는 간략 모드 허용 여부(docs/05).
+    """
+
+    schema_version: int = _version_field()
+    session_id: str = spec(minLength=1)
+    created_utc: str = spec(minLength=1)
+    source: SessionSource
+    time_domain: TimeDomain
+    scan_count: int = spec(minimum=0)
+    vision_frame_count: int = spec(minimum=0)
+    stamp_reversals: int = spec(minimum=0)
+    clock_offset_camera_minus_lidar_ns: int | None
+    calibration_id: str | None
+    file_sha256: dict[str, str]
+    static_scene_only: bool
+    notes: str = ""
+
+    def _validate(self) -> None:
+        if _parse_utc(self.created_utc) is None:
+            self._fail(f"created_utc must be ISO-8601 with UTC offset, got {self.created_utc!r}")
+        for name, digest in self.file_sha256.items():
+            if "/" in name or "\\" in name or name.startswith("."):
+                self._fail(f"file_sha256 keys must be plain file names, got {name!r}")
+            if len(digest) != 64:
+                self._fail(f"file_sha256[{name!r}] is not a SHA256 hex digest")
+
+
 #: JSON Schema로 내보내는 최상위 계약 레코드.
 CONTRACT_RECORDS: tuple[type[Record], ...] = (
     VisionDetectionFrame,
@@ -683,4 +740,5 @@ CONTRACT_RECORDS: tuple[type[Record], ...] = (
     FeatureVector,
     EvaluationEvent,
     CalibrationRecord,
+    SessionManifest,
 )

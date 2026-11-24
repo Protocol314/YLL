@@ -1,0 +1,15 @@
+# ROS 2 입력 설정 (장비 연결 후 rclpy 어댑터와 tools/pi 스크립트가 사용).
+# QoS는 하드코딩하지 않는다. reliability: auto 는 'ros2 topic info -v'로 확인한 publisher 값을 따른다는 뜻이다.
+# 실제 값은 tools/pi/inspect_ros_env.sh 출력으로 확인한 뒤 바꾼다 (docs/05).
+schema_version: 1
+
+scan:
+  topic: /scan
+  qos: {reliability: auto, durability: volatile, history_depth: 10}
+
+camera:
+  image_topic: /camera/image_raw     # TODO: 실제 카메라 드라이버 토픽 이름 확인
+  info_topic: /camera/camera_info
+  qos: {reliability: auto, durability: volatile, history_depth: 5}
+
+tf_static_topic: /tf_static
