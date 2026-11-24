@@ -23,7 +23,7 @@
 
 | 갈래 | 내용 | 담당 | 상태 |
 |---|---|---|---|
-| A. YOLO26n 장애물 검출기 | `notebooks/YLL_colab_train_obstacles.ipynb`: Open Images 일부(기본 2클래스 obstacle·person)로 사전학습 → Pi용 NCNN/ONNX → `training_manifest.json` 인계 (docs/22) | 사람(Colab 실행) | **노트북 준비됨**, 로컬 1 epoch 검증만 |
+| A. YOLO26n 장애물 검출기 | `notebooks/YLL_colab_train_obstacles.ipynb`: Open Images 일부(**2클래스 obstacle·person 확정**, ADR-012)로 사전학습 → Pi용 NCNN/ONNX → `training_manifest.json` 인계 (docs/22) | 사람(Colab 실행) | **Colab에서 실행 시작**(2026-11-24, GPU 런타임). 기본 설정 약 7,169장·2.2 GB |
 | B. 경량 판단 모델 | PHASE 03(투영·군집·대응) → 05(규칙 B0–B3) → 06(특징·LR/MLP). 배송 전에는 **합성 세션으로 파이프라인·사전학습**, 실제 세션이 오면 재학습. 공개 이미지로는 학습 불가(LiDAR+카메라 동시 특징 필요) | 에이전트 | 미착수 |
 | C. 통합 대시보드 | 카메라 영상 + YOLO 박스, LiDAR 점(극좌표), 융합 상태·각도 섹터 위험, 진단을 한 화면에. 지금은 재생 세션으로 만들고, 장비가 오면 ROS 2 실시간 입력으로 바꾼다 | 에이전트 | 미착수 |
 | D. 장비 도착 후 | Pi에 Ubuntu 22.04 + ROS 2 Humble, `rplidar_ros` C1, USB 카메라(`v4l2_camera`) → ROS 어댑터 → 대시보드 실시간, Pi YOLO 측정(보류 항목), 첫 보정·촬영 | 함께 | 배송 대기 |

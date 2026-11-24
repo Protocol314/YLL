@@ -70,10 +70,10 @@
 - 발견: Ultralytics는 `.pt` 예측에서만 직사각형 letterbox(`rect`)를 쓴다. 고정 크기로 내보낸 모델과 비교하면 같은 이미지에서 신뢰도가 최대 0.18 달랐다. `rect=False`로 맞추면 PyTorch·ONNX·NCNN 검출이 일치(IoU 1.0, 신뢰도 차 0.0, 이미지 1장). 평가·Colab 추론도 `rect=False`로 통일.
 - 우노: 감지 경로에서 제외, 경고 출력 장치로만 선택(docs/23 §2).
 
-## ADR-012 (2026-11-24, 제안) — 배송 대기 중 YOLO 사전학습은 Open Images 부분집합, 기본 2클래스
-- 결정(제안): 장비가 오기 전 YOLO26n을 Open Images V7 일부로 사전학습한다. 기본 출력 클래스는 `obstacle`·`person` 2개(`configs/datasets/openimages_obstacles.yaml`). 낮은/매달린 구분은 이미지 클래스가 아니라 LiDAR·기하·판단 모델이 맡는다.
+## ADR-012 (2026-11-24, 확정) — 배송 대기 중 YOLO 사전학습은 Open Images 부분집합, 2클래스
+- 결정(사용자 확정, 1단계 공개 데이터 사전학습): 장비가 오기 전 YOLO26n을 Open Images V7 일부로 사전학습한다. 기본 출력 클래스는 `obstacle`·`person` 2개(`configs/datasets/openimages_obstacles.yaml`). 낮은/매달린 구분은 이미지 클래스가 아니라 LiDAR·기하·판단 모델이 맡는다.
 - 이유: 공개 사진으로 "레이저 평면 아래/위"를 라벨할 수 없다(docs/10). 후보 검출기는 놓치지 않는 것이 중요하고 오탐은 융합이 거른다.
-- 대안: docs/10의 4클래스안(obstacle_low/obstacle/obstacle_overhang/person). 직접 촬영 데이터로 라벨할 때 다시 판단한다.
+- 대안: docs/10의 4클래스안(obstacle_low/obstacle/obstacle_overhang/person). 직접 촬영 데이터로 라벨할 때 다시 판단한다. 직접 촬영 박스는 `obstacle`로 라벨하고 실측 높이·`blind_spot_type`은 ObjectGT에 남기므로, 나중에 4클래스 라벨을 재라벨링 없이 만들 수 있다. 비교는 YOLO mAP가 아니라 장애물 클래스를 합친 사각지대 유형별 미탐률로 한다.
 - 결과: 공개 데이터 점수는 우리 장면 성능이 아니다. 직접 촬영 시험 세트에서 개선이 없으면 공개 데이터를 섞지 않는다.
 
 ## 변경 기록
@@ -91,4 +91,5 @@
 2026-11-24 | 번호 재정렬 | 빈 번호(09·23) 제거: 10→09 DATA_AND_INTERFACE_CONTRACTS, 11→10 DATASET_AND_LABELING, 12→11 EVALUATION_PLAN, 13→12 TESTING_AND_SIMULATION, 14→13 PERFORMANCE_DEPLOYMENT, 15→14 RISKS_SAFETY_LICENSE, 16→15 14_DAY_PLAN, 17→16 ENGINEERING_BACKLOG, 18→17 ACCEPTANCE_CRITERIA, 19→18 ALGORITHMS_PSEUDOCODE, 20→19 REFERENCES, 21→20 ADR_AND_CHANGELOG, 22→21 FINAL_REPORT_TEMPLATE, 24→22 COLAB_HANDOFF, 25→23 HARDWARE_BOM | 사용자 요청, git mv + 저장소 전체 참조 치환(40개 파일), 링크 검사 | **이 줄 위의 기록 속 docs 번호는 재정렬 전 번호다.** DOCUMENT_MANIFEST 원본 해시표도 원본 이름 유지 | Claude Code (사용자 요청)
 2026-11-24 | 구매 목록 | Hardware-List.md 부품 내용 -> 견적서(디바이스마트·아이씨뱅큐) 품목·금액으로 교체 | 견적서 원본은 개인정보 포함이라 `/하드웨어 견적/` .gitignore | 견적 Pi 단가 185,000원(상품 페이지 167,000원과 다름) | Claude Code (사용자 요청)
 2026-11-24 | ADR-012(제안) | — -> Open Images 장애물 부분집합 구성기 + Colab 학습 노트북 | 단위 테스트 9개, 실제 dry-run, 클래스당 2장 다운로드 + 1 epoch, 노트북 로컬 9/9 | 끝난 학습 재실행 시 Ultralytics가 coco8로 학습하던 문제 → 체크포인트 epoch=-1이면 재학습 안 함 | Claude Code (사용자 요청: 배송 대기 1주 계획)
+2026-11-24 | ADR-012 확정 | 제안 -> 확정 (1단계 공개 데이터 사전학습 2클래스) | 기본 설정 dry-run: 이미지 7,169장(학습 6,058 / 검증 1,111), 약 2.2 GB 추정 | Box 이미지 244장으로 적음 → 필요하면 train 분할 추가 | 사용자 결정
 ```
