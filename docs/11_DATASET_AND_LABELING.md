@@ -63,8 +63,38 @@ test_or_train_split, annotation_version, annotator_id
 - 파일 해시(SHA256), 원본 보존, 공개·배포 시 개인정보 비식별 및 라이선스 확인.
 - 동기화 기록이 불확실하면 융합 시험에 무조건 포함하지 않고 품질 플래그 표시.
 
-## 외부 공개 자료의 역할
+## YOLO 학습 데이터 확보 방법 (2026-11-24 조사)
 
-- KITTI: 카메라/3D LiDAR 정합·투영의 **오프라인 검증 참고**; C1 단일 평면 실측 데이터와 동일하지 않음.
-- RoadObstacle21/분할 데이터셋: **영상 탐지 모델/미지 객체 평가 참고**; 실제 C1 동기화 데이터 제공 여부 별도 확인.
-- COCO 사전학습: 일반 객체 검출 초기 가중치; 낮은/매달린 장애물의 실제 탐지 성능은 현장 평가 필요.
+> 구 `docs/26_DATASET_PLAN.md`를 여기로 합쳤다.
+
+**결론:** 일반 사람·장애물 데이터셋만으로는 부족하다. 공개 데이터는 **보조**이고, 핵심은 **실제 리그로 직접 찍은 이미지**다. YOLO는 정확한 분류기가 아니라 레이저 평면 밖 장애물을 놓치지 않는 **후보 검출기**다(오탐은 융합·경량 판단이 거른다). 융합 학습·평가용 데이터(위 "데이터의 두 층"의 2번)는 공개 데이터로 대체할 수 없다. 단일 평면 2D LiDAR + 카메라 공개 데이터셋은 찾지 못했다.
+
+일반 데이터셋만으로 부족한 이유:
+- 로컬 `yolo26n.pt`(COCO 80 클래스)에는 person·chair·suitcase·backpack·book·bench 등은 있지만 **box·stairs가 없다**(2026-11-24 확인). 실험의 중심 표적인 낮은 상자를 학습한 적이 없다.
+- 공개 사진은 대부분 사람 눈높이다. 이 리그는 로봇 높이에서 바닥 쪽을 본다.
+- 레이저 평면 아래(상자·책·신발·케이블·문턱)와 위(테이블 상판·선반·매달린 물체) 장면이 일반 데이터셋에는 드물다.
+
+### 권장 순서
+
+| 순서 | 데이터 | 확보 방법 | 비고 |
+|---|---|---|---|
+| ① | 사전학습 모델 진단 | 실제 리그로 20~30개 장면을 찍어 `yolo26n.pt`로 미탐·오탐 기록 | 학습 범위의 근거 (docs/06) |
+| ② | **직접 촬영 이미지 (핵심)** | 최종 카메라·장착 높이로 표적 촬영 → 0.5~1초 간격 프레임 추출 → CVAT/Label Studio/Roboflow Annotate로 YOLO 형식 라벨 | 장애물 없는 배경 이미지 0~10% 포함(오탐 감소). 사람이 나온 영상은 외부 서비스에 올리기 전 비식별·동의 확인(docs/15) |
+| ③ | Open Images V7 일부 | FiftyOne으로 필요한 클래스만, 클래스당 수백~수천 장 | 확인한 클래스: Box, Stairs, Toy, Footwear, Chair, Table, Stool, Shelf, Bookcase, Cabinetry, Waste container, Cart, Ladder, Person, Suitcase, Backpack, Book, Door |
+| ④ | COCO | 이미 사전학습에 사용됨 | person·chair 등은 ①로 확인 후 추가 불필요할 수 있음 |
+| ⑤ | Roboflow Universe 실내·로봇청소기 데이터 | 페이지에서 YOLO 형식 내보내기 | 예: MYDATA_ROBOTVACUUM(케이블·양말, 32장). 품질·라이선스 데이터셋별 확인 |
+
+③~⑤를 섞었으면 **직접 촬영 데이터만으로 만든 시험 세트**에서 성능이 오르는지 확인한다. 오르지 않으면 섞지 않는다. 분할은 위 "학습·검증·시험 분할" 규칙을 그대로 따른다.
+
+### 클래스 제안 (결정 필요)
+
+`obstacle_low`(바닥의 낮은 물체), `obstacle`(그 밖의 바닥 장애물), `obstacle_overhang`(바닥에 닿지 않고 위에 있는 물체), `person`. 클래스는 형상 구분일 뿐 높이·거리가 아니다(높이는 ObjectGT 실측). docs/06 초안(`box_low`, `obstacle_medium`, `unknown_visual`)과 이름이 다르므로, ① 결과로 확정할 때 docs/06과 docs/21(ADR)을 함께 고친다.
+
+### 양·라이선스·용량
+
+- Ultralytics 권장치는 클래스당 이미지 1,500장 이상, 라벨 10,000개 이상이다(YOLOv5 문서 기준). 2인·2주에는 어렵다. **직접 촬영 클래스당 수백 장 + 공개 데이터 보충**을 목표로 하고, 한계를 보고서에 적는다.
+- Open Images: 라벨 CC BY 4.0, 이미지 CC BY 2.0. 전체는 수백 GB라 필요한 클래스만 받는다. Objects365(학습 이미지 약 174만 장)는 데이터셋 약관을 확인하지 못했다. Ultralytics YAML의 AGPL은 코드에만 해당한다. Roboflow는 데이터셋마다 다르다.
+- 수 GB 이상 다운로드는 사용자 확인 후 진행한다(AGENTS 불변식 9). 데이터는 git에 올리지 않고(`/data/`), 출처·버전·라이선스·SHA256과 클래스 매핑표(예: Open Images `Box` → `obstacle_low`)를 manifest로 남긴다.
+- KITTI(카메라 + 3D LiDAR)는 투영 검증 참고용일 뿐 C1 단일 평면 데이터와 다르다. RoadObstacle21 등 도로 데이터는 장면이 달라 미지 객체 평가 참고용으로만 본다.
+
+출처: [Open Images V7](https://docs.ultralytics.com/datasets/detect/open-images-v7), [FiftyOne 로더](https://docs.voxel51.com/dataset_zoo/datasets/open_images_v7.html), [Open Images 라이선스](https://www.github.com/openimages/dataset/blob/main/READMEV2.md), [Objects365](https://docs.ultralytics.com/datasets/detect/objects365), [Ultralytics 학습 팁](https://docs.ultralytics.com/yolov5/tutorials/tips_for_best_training_results), [MYDATA_ROBOTVACUUM](https://universe.roboflow.com/nurbanu/mydata_robotvacuum), [Mendeley 실내 로봇 데이터](https://data.mendeley.com/datasets/nnph98d3kc), [YOLIC](https://arxiv.org/pdf/2307.06689), [얇은 장애물](https://arxiv.org/pdf/1708.04006).

@@ -29,7 +29,7 @@
 20. **Vats, V.; Nizam, M. B.; Davis, J. (2024).** *VaLID: Verification as Late Integration of Detections for LiDAR-Camera Fusion.* <https://arxiv.org/html/2409.15529v1> — 작은 MLP의 후기 판단 참고. 단, **이 연구는 LiDAR 검출을 검증하는 방식이므로 없는 LiDAR 객체를 자동 복원하지 않음**. `PREPRINT`.
 21. **Abaza, B. F.; Staicu, A.-A.; Doicin, C. V. (2026).** *Lightweight Semantic-Aware Route Planning on Edge Hardware for Indoor Mobile Robots: Monocular Camera–2D LiDAR Fusion with Penalty-Weighted Nav2 Route Server Replanning.* Sensors 26(7), 2232. <https://doi.org/10.3390/s26072232>. 2D LiDAR+YOLO26n 각도 섹터 결합 사례. `PRIMARY PAPER`.
 
-## 착수 조사 추가 출처 (2026-11-24 확인, docs/23)
+## 착수 조사 추가 출처 (2026-11-24 확인)
 
 22. **Ultralytics.** YOLO26 Available Now (community). <https://community.ultralytics.com/t/yolo26-available-now/1746> — ultralytics 8.4.0 이상 필요. `FACT`(공식 커뮤니티 공지).
 23. **Ultralytics.** Meet Ultralytics YOLO26. <https://www.ultralytics.com/blog/meet-ultralytics-yolo26-a-better-faster-smaller-yolo-model> — 2026-01-14 공개. 성능 수치는 `VENDOR CLAIM`.

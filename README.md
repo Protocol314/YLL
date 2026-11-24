@@ -4,7 +4,7 @@ YOLO–LiDAR–Lightweight AI Convergence
 
 > 연구 주제: **단일 2D LiDAR의 수직 관측 사각지대 보완을 위한 YOLO 기반 카메라–LiDAR–경량 AI 센서 융합 장애물 탐지 시스템**  
 > 문서 패키지 **v1.0.0**(2026-11-17) + 구현 진행 중 · 언어: 한국어 · 대상: **Codex / Claude Code / 사람(Colab)**  
-> 저장소: <https://github.com/Protocol314/YLL> · 현재 상태: [`PROJECT_STATUS.md`](PROJECT_STATUS.md) · 실행 로드맵: [docs/23](docs/23_EXECUTION_ROADMAP.md) · 구매 목록: [`Hardware-List.md`](Hardware-List.md)
+> 저장소: <https://github.com/Protocol314/YLL> · 현재 상태·다음 작업: [`PROJECT_STATUS.md`](PROJECT_STATUS.md) · 구매 목록: [`Hardware-List.md`](Hardware-List.md)
 
 ## 설치·시험 (Windows에서 실제 실행해 통과한 명령)
 
@@ -22,7 +22,15 @@ uv pip install --python .venv -e ".[dev]"
 - 라즈베리파이: `tools/pi/inspect_ros_env.sh`(읽기 전용 환경 기록), `tools/pi/record_session.sh`(새 rosbag2 기록), `tools/rosbag_to_session.py`(세션 변환). 모두 **미검증**.
 - 보드 단독 추론(ADR-011): PC에서 `tools/export_edge_models.py`로 NCNN/ONNX를 만들고, Pi에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh`로 잰다. 절차: [docs/25 §6](docs/25_HARDWARE_BOM.md). Pi 실측은 아직 없다.
 - 핵심 패키지 `src/yll`은 ROS 2·GPU 없이 동작한다(필수 의존성 PyYAML). Python 3.10(ROS Humble) 실행은 아직 검증하지 않았다.
-- 로컬 GPU로 YOLO26n을 돌리려면 CUDA torch를 먼저 설치한 뒤 `.[vision]`을 설치한다(명령: [docs/23 §5](docs/23_EXECUTION_ROADMAP.md)). 가중치(`*.pt`)는 git에 올리지 않는다.
+- 로컬 GPU로 YOLO26n을 돌리려면 CUDA torch를 **먼저** 설치한 뒤 `.[vision]`을 설치한다(순서를 바꾸면 ultralytics가 CPU torch를 받아 온다). 수 GB 다운로드다. 가중치(`*.pt`)는 git에 올리지 않는다.
+
+  ```powershell
+  uv pip install --python .venv torch==2.14.1+cu126 torchvision==0.29.1+cu126 --index-url https://download.pytorch.org/whl/cu126
+  uv pip install --python .venv -e ".[dev,vision]"
+  .venv\Scripts\python.exe -c "import torch; print(torch.__version__, torch.cuda.is_available(), torch.cuda.get_device_name(0))"
+  ```
+
+  2026-11-24 확인: RTX 4060 Laptop, 드라이버 556.12(CUDA 12.5까지)에서 cu126 빌드가 동작했다. CUDA 13(cu130) 빌드는 이 드라이버로 쓸 수 없다. 이 확인은 예제 이미지 1장 추론으로 한 동작 확인이며 성능 측정이 아니다.
 - YOLO26n 추론·학습은 Colab 노트북 [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](notebooks/YLL_colab_yolo26n_lidar.ipynb)에서 하고, 결과는 [docs/24](docs/24_COLAB_HANDOFF.md) 규칙대로 인계한다.
 - 계약 정본: `src/yll/types.py` → 생성된 `schemas/*.schema.json`. 계약 적합성 사례: `fixtures/synthetic/`.
 
@@ -63,19 +71,17 @@ uv pip install --python .venv -e ".[dev]"
 | 전체 흐름 및 ROS 2 노드 | [03](docs/03_SYSTEM_ARCHITECTURE.md), [05](docs/05_ROS2_TIMING_AND_QOS.md) |
 | 센서 장착·캘리브레이션 | [04](docs/04_CALIBRATION_GEOMETRY.md) |
 | YOLO·LiDAR 입력 파이프라인 | [06](docs/06_YOLO26_PIPELINE.md), [07](docs/07_LIDAR_ASSOCIATION.md) |
-| 구조화된 융합·경량 AI | [08](docs/08_LIGHTWEIGHT_FUSION_AI.md), [09](docs/09_JEV_OPTIONAL_COMPARISON.md) |
+| 구조화된 융합·경량 AI (선택: Jev 비교 포함) | [08](docs/08_LIGHTWEIGHT_FUSION_AI.md) |
 | 메시지·데이터 계약 | [10](docs/10_DATA_AND_INTERFACE_CONTRACTS.md) |
-| 데이터셋·실험·평가 | [11](docs/11_DATASET_AND_LABELING.md), [12](docs/12_EVALUATION_PLAN.md) |
+| 데이터셋(YOLO 학습 데이터 확보 방법 포함)·실험·평가 | [11](docs/11_DATASET_AND_LABELING.md), [12](docs/12_EVALUATION_PLAN.md) |
 | 테스트·성능·안전 | [13](docs/13_TESTING_AND_SIMULATION.md), [14](docs/14_PERFORMANCE_DEPLOYMENT.md), [15](docs/15_RISKS_SAFETY_LICENSE.md) |
 | 일정·이슈·인수기준 | [16](docs/16_14_DAY_PLAN.md), [17](docs/17_ENGINEERING_BACKLOG.md), [18](docs/18_ACCEPTANCE_CRITERIA.md) |
 | 구현용 수식·의사코드 | [19](docs/19_ALGORITHMS_PSEUDOCODE.md) |
 | 연구 출처 | [20](docs/20_REFERENCES.md) |
 | 결정 기록·변경 관리 | [21](docs/21_ADR_AND_CHANGELOG.md) |
 | 연구 보고서 템플릿 | [22](docs/22_FINAL_REPORT_TEMPLATE.md) |
-| 착수 조사·실행 로드맵 | [23](docs/23_EXECUTION_ROADMAP.md) |
 | Colab 작업·인계 규칙 | [24](docs/24_COLAB_HANDOFF.md) |
 | 장비 목록·보드 배치(아두이노 가능성) | [25](docs/25_HARDWARE_BOM.md) |
-| YOLO 학습 데이터셋 구성·확보 방법 | [26](docs/26_DATASET_PLAN.md) |
 | 에이전트 작업 요청문·인수인계·독립 리뷰 | [`prompts/`](prompts/00_MASTER_START.md) |
 | 체크리스트 | [`checklists/`](checklists/00_ENVIRONMENT.md) |
 

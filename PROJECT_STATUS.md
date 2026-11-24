@@ -7,7 +7,8 @@
 - 소스 코드: **PHASE 01 완료**, **PHASE 02 오프라인 경로 완료**(세션 기록·재생, 광선 정규화, 시간 짝짓기). ROS 2/rosbag2/Pi 스크립트는 미검증
 - YOLO26n 로컬 GPU 동작: **확인** (`.venv` torch 2.14.1+cu126, RTX 4060, 예제 이미지 1장 추론·계약 변환). 현장 장애물 검출 성능은 **미측정**
 - Colab 노트북: 로컬에서 코드 셀 10개 순서 실행 통과(`tools/check_colab_notebook.py`). **Colab 런타임·파인튜닝 셀 미검증**
-- 하드웨어 목록·보드 배치: docs/25. 아두이노 우노는 YOLO 추론 불가(메모리 수십~수천 배 부족), 경고 출력 장치로만 권장
+- 하드웨어: 구매 목록은 [`Hardware-List.md`](Hardware-List.md), 보드 배치 판단은 docs/25. 우노·ESP32는 쓰지 않는다(우노는 YOLO 추론 불가, 경고는 Pi GPIO 부저)
+- 개발 PC: Windows 11, RTX 4060 Laptop(드라이버 556.12). 프로젝트 `.venv`는 uv 관리형 CPython 3.12.13이다(py 런처의 3.12 항목은 깨져 있음). 시스템 Python 3.14(torch CPU 전용)는 건드리지 않는다. Python 3.10(ROS Humble) 실행은 미검증
 - **보드 단독 결정(ADR-011)**: YOLO26n NCNN/ONNX 내보내기와 PC CPU 검출 일치 확인 완료. **Pi 4B 실측 없음** (docs/25 §6 절차)
 - LiDAR·카메라 실측 외부 보정: **미실행**
 - 실험 데이터 수집: **미실행**
@@ -25,7 +26,6 @@
 - **(2026-11-24 보류: 라즈베리파이 미준비)** Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/25 §6). PC 쪽 준비(내보내기·기준값·스크립트)는 끝났다.
 - **(같은 이유로 보류)** Pi에서 `bash tools/pi/inspect_ros_env.sh` 실행(읽기 전용) → `configs/hardware.yaml`·`configs/ros.yaml` TODO 채우기.
 - Pi가 준비되면 위 두 작업부터 재개한다. 보류 중에도 가속기 구매는 하지 않는다(ADR-011: 측정 전 구매 금지).
-3. Colab에서 YOLO26n 사전학습 추론 → `handoff_manifest.json` 인계 (docs/24).
 
 ## 작업 로그
 
@@ -37,4 +37,5 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-11-24 | Claude Code | PHASE 02 (SYNC-001, CAP-001·LID-001 일부) | 이 커밋 | .venv\Scripts\python.exe -m pytest -q | 132 passed, mock→replay CLI 실행 | ROS·rosbag2·Pi 미검증
 2026-11-24 | Claude Code | Colab 노트북 셀 ③ 수정 + 로컬 전체 실행 검증, docs/25 장비 목록 | 이 커밋 | tools/check_colab_notebook.py | 코드 셀 10/10 통과 | Colab 런타임 미검증
 2026-11-24 | Claude Code | ADR-011 보드 단독: NCNN/ONNX 내보내기, bench 도구, Pi 스크립트 | 이 커밋 | tools/bench_yolo.py (PC CPU) | 형식 간 검출 일치(이미지 1장) | Pi 실측 없음
+2026-11-24 | Claude Code | 문서 정리: docs/09→08, docs/26→11 병합, docs/23 삭제(내용은 README·PROJECT_STATUS로), docs/25 장비표→Hardware-List.md | 이 커밋 | pytest -q, 링크 검사 | 문서 27→24개 | —
 ```

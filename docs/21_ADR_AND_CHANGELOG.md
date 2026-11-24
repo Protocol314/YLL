@@ -81,4 +81,5 @@
 2026-11-24 | ADR-009 보완 | 노트북 셀 ③ `!git`(실패해도 진행) -> subprocess check=True + 예전 clone 감지 + RESET_CLONE | 사용자 Colab 오류 보고, 로컬 셀 10/10 실행 | Colab 런타임 미검증 | Claude Code
 2026-11-24 | (제안) | 우노에 YOLO 배치 검토 -> 우노는 경고 출력 전용 권장 | YOLO26n 실측: 파라미터 2,572,280, 1.54 GFLOPs@320 vs 우노 32 KB 플래시/2 KB SRAM (docs/25) | 사용자 결정 대기 | Claude Code
 2026-11-24 | ADR-011 | 보드 배치 미정 -> 보드 단독(Pi 4B 측정 우선) | YOLO26n NCNN/ONNX 내보내기, PC CPU 형식 간 검출 일치, Pi 패키지 해석 | Pi 실측 없음 / NCNN 내보내기 중 ultralytics가 pnnx를 20260526으로 자동 조정 | Claude Code (사용자 결정)
+2026-11-24 | 문서 정리 | docs 27개 -> 24개: 09(Jev 비교) -> 08 마지막 절, 26(데이터셋 확보) -> 11 마지막 절, 23(실행 로드맵) 삭제 (CUDA 설치 명령 -> README, 개발 환경 -> PROJECT_STATUS, 하드웨어 구성 -> 25), 25의 장비표 -> Hardware-List.md | 사용자 요청(중복 문서 간소화), 링크 검사 | 위 변경 기록 속 "docs/23", "docs/26" 표기는 당시 기록으로 남김. 00–22 핵심 문서는 계약이라 유지 | Claude Code (사용자 요청)
 ```

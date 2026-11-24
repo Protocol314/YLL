@@ -3,7 +3,7 @@
 # 기존 작업공간·launch·설정·서비스를 바꾸지 않는다. 출력 파일만 새로 만든다.
 # 사용: source /opt/ros/humble/setup.bash  (드라이버는 평소처럼 다른 터미널에서 실행 중)
 #       bash tools/pi/inspect_ros_env.sh [출력_디렉터리]
-# 상태: 미검증 (장비 미접근 상태에서 작성, docs/23)
+# 상태: 미검증 (장비 미접근 상태에서 작성, PROJECT_STATUS 보류 항목)
 set -u
 
 OUT_DIR="${1:-data/env_logs}"

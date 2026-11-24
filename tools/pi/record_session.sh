@@ -4,7 +4,7 @@
 #       bash tools/pi/record_session.sh <SESSION_ID> [출력_루트] [초]
 #       TOPICS="/scan /camera/image_raw /camera/camera_info /tf_static" 로 토픽 변경 가능
 # 이후 노트북/Pi에서: python3 tools/rosbag_to_session.py --bag <출력>/bag --session-id <ID> --out <세션_디렉터리>
-# 상태: 미검증 (장비 미접근 상태에서 작성, docs/23)
+# 상태: 미검증 (장비 미접근 상태에서 작성, PROJECT_STATUS 보류 항목)
 set -eu
 
 SESSION_ID="${1:?usage: record_session.sh <SESSION_ID> [OUT_ROOT] [SECONDS]}"
