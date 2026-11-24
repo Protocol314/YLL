@@ -3,8 +3,9 @@
 YOLO26n 추론·학습과 LiDAR 연동 실험의 일부는 Google Colab에서, Claude/Codex가 아닌 사람이 직접 진행할 수 있다.
 이 문서는 Colab 작업이 저장소 계약을 깨지 않고 다시 돌아오게 하는 규칙이다.
 
-- 노트북: [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](../notebooks/YLL_colab_yolo26n_lidar.ipynb)
-- Colab에서 열기: <https://colab.research.google.com/github/Protocol314/YLL/blob/main/notebooks/YLL_colab_yolo26n_lidar.ipynb>
+- 추론·LiDAR 실험 노트북: [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](../notebooks/YLL_colab_yolo26n_lidar.ipynb) — [Colab에서 열기](https://colab.research.google.com/github/Protocol314/YLL/blob/main/notebooks/YLL_colab_yolo26n_lidar.ipynb)
+- **학습 노트북**: [`notebooks/YLL_colab_train_obstacles.ipynb`](../notebooks/YLL_colab_train_obstacles.ipynb) — [Colab에서 열기](https://colab.research.google.com/github/Protocol314/YLL/blob/main/notebooks/YLL_colab_train_obstacles.ipynb). Open Images 일부로 YOLO26n 장애물 검출기를 사전학습하고(데이터셋은 Drive zip 캐시, 끊기면 이어서 학습), Pi용 NCNN/ONNX와 `training_manifest.json`을 만든다. 장비가 오면 `CUSTOM_DATA_YAML`·`BASE_WEIGHTS`로 직접 촬영 데이터 2단계 학습.
+  - 로컬 검증(2026-11-24): 셀 9개 순서 실행 통과(validation 분할, 클래스당 2장, 1 epoch, imgsz 160). 실제 Colab 런타임과 장시간 학습은 미검증.
 
 ## 0. 검증 상태 (2026-11-24)
 

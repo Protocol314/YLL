@@ -17,8 +17,18 @@
 
 ## 다음 작업
 
-1. PHASE 03 (`prompts/03_CALIBRATION_ASSOCIATION.md`): 투영·군집·대응 후보. 합성 보정으로 하드웨어 없이 가능.
-2. Colab에서 YOLO26n 사전학습 추론 → `handoff_manifest.json` 인계 (docs/22).
+### 배송 대기 1주 계획 (2026-11-24 수립)
+
+자금 마련·구매·배송까지 약 1주. 그동안 하드웨어 없이 세 갈래를 진행하고, 장비가 오면 곧바로 Pi + ROS 2 실시간 대시보드로 잇는다.
+
+| 갈래 | 내용 | 담당 | 상태 |
+|---|---|---|---|
+| A. YOLO26n 장애물 검출기 | `notebooks/YLL_colab_train_obstacles.ipynb`: Open Images 일부(기본 2클래스 obstacle·person)로 사전학습 → Pi용 NCNN/ONNX → `training_manifest.json` 인계 (docs/22) | 사람(Colab 실행) | **노트북 준비됨**, 로컬 1 epoch 검증만 |
+| B. 경량 판단 모델 | PHASE 03(투영·군집·대응) → 05(규칙 B0–B3) → 06(특징·LR/MLP). 배송 전에는 **합성 세션으로 파이프라인·사전학습**, 실제 세션이 오면 재학습. 공개 이미지로는 학습 불가(LiDAR+카메라 동시 특징 필요) | 에이전트 | 미착수 |
+| C. 통합 대시보드 | 카메라 영상 + YOLO 박스, LiDAR 점(극좌표), 융합 상태·각도 섹터 위험, 진단을 한 화면에. 지금은 재생 세션으로 만들고, 장비가 오면 ROS 2 실시간 입력으로 바꾼다 | 에이전트 | 미착수 |
+| D. 장비 도착 후 | Pi에 Ubuntu 22.04 + ROS 2 Humble, `rplidar_ros` C1, USB 카메라(`v4l2_camera`) → ROS 어댑터 → 대시보드 실시간, Pi YOLO 측정(보류 항목), 첫 보정·촬영 | 함께 | 배송 대기 |
+
+순서(안): 오늘 A 시작 → B(PHASE 03 → 05 → 06) → C(재생 모드) → 장비 도착 시 D. 판단 모델의 실제 성능은 실제 세션 전에는 주장하지 않는다.
 
 ## 보류 중
 
@@ -39,4 +49,5 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-11-24 | Claude Code | ADR-011 보드 단독: NCNN/ONNX 내보내기, bench 도구, Pi 스크립트 | 이 커밋 | tools/bench_yolo.py (PC CPU) | 형식 간 검출 일치(이미지 1장) | Pi 실측 없음
 2026-11-24 | Claude Code | 문서 정리: docs/09→08, docs/26→11 병합, docs/23 삭제(내용은 README·PROJECT_STATUS로), docs/25 장비표→Hardware-List.md | 이 커밋 | pytest -q, 링크 검사 | 문서 27→24개 | —
 2026-11-24 | Claude Code | docs 번호 재정렬(00–23 연속, 대응표는 docs/20 변경 기록), Hardware-List를 견적서 품목으로 교체, 견적서 원본 .gitignore | 이 커밋 | pytest -q, ruff, 링크 검사 | 위 줄까지의 docs 번호는 재정렬 전 번호 | —
+2026-11-24 | Claude Code | 갈래 A: Open Images 장애물 부분집합 구성기(yll.datasets.openimages) + Colab 학습 노트북 | 이 커밋 | pytest -q (141 passed), 실제 Open Images dry-run(validation), 클래스당 2장 실다운로드 + 로컬 1 epoch, 노트북 셀 9/9 로컬 실행 | 끝난 학습 재실행 시 coco8로 학습되던 버그 수정 | Colab 런타임 미검증
 ```

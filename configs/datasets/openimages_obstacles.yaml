@@ -1,0 +1,52 @@
+# Open Images V7 일부 → YOLO 장애물 데이터셋 (docs/10 "YOLO 학습 데이터 확보" ③)
+# 공개 데이터는 보조다. 핵심은 실제 리그로 찍은 이미지이고, 시험은 그 직접 촬영 세트로 한다.
+# 사용: python -m yll.datasets.openimages --config configs/datasets/openimages_obstacles.yaml --out <폴더>
+schema_version: 1
+
+# 출력 클래스 (YOLO 클래스 번호 순서). 클래스는 형상 구분이지 높이·거리가 아니다.
+# 기본은 후보 검출기용 2클래스(obstacle, person). 높이 관계는 LiDAR·기하가 판단한다.
+# docs/10의 4클래스안(obstacle_low/obstacle/obstacle_overhang/person)으로 바꾸려면
+# names와 class_map을 함께 고치고 docs/06·docs/20(ADR)에 기록한다.
+names: [obstacle, person]
+
+# Open Images 표시 이름 → 출력 클래스. 이름은 실제 클래스 목록과 정확히 같아야 한다(2026-11-24 확인).
+class_map:
+  Box: obstacle
+  Toy: obstacle
+  Footwear: obstacle
+  Boot: obstacle
+  Sandal: obstacle
+  Book: obstacle
+  Chair: obstacle
+  Stool: obstacle
+  Table: obstacle
+  Coffee table: obstacle
+  Desk: obstacle
+  Shelf: obstacle
+  Bookcase: obstacle
+  Cabinetry: obstacle
+  Waste container: obstacle
+  Cart: obstacle
+  Ladder: obstacle
+  Suitcase: obstacle
+  Backpack: obstacle
+  Stairs: obstacle
+  Houseplant: obstacle
+  Flowerpot: obstacle
+  Plastic bag: obstacle
+  Bottle: obstacle
+  Tin can: obstacle
+  Bench: obstacle
+  Bicycle: obstacle
+  Dog: obstacle
+  Cat: obstacle
+  Person: person
+
+# validation(주석 25 MB) + test(77 MB)가 기본. train은 주석 CSV만 2.26 GB라 필요할 때만 추가한다.
+splits: [validation, test]
+max_images_per_class: 400       # 원본 클래스별 최대 이미지 수 (이미지 1장 약 0.3 MB)
+background_fraction: 0.05       # 장애물 없는 배경 이미지 비율 (오탐 감소, docs/10)
+val_fraction: 0.15              # 이미지 ID 해시로 고정 분할 (다시 만들어도 같은 분할)
+seed: 42
+exclude_group_of: true          # 여러 물체를 한 박스로 묶은 주석이 있는 이미지는 뺀다 (개별 물체 미라벨)
+exclude_depiction: true         # 그림·사진 속 물체 주석이 있는 이미지는 뺀다 (포스터 오탐 방지)

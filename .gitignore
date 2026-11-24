@@ -1,5 +1,6 @@
-# --- 원본 녹화·민감 데이터 (git 제외, docs/13·docs/15) ---
+# --- 원본 녹화·민감 데이터 (git 제외, docs/12·docs/14) ---
 /data/
+/datasets/
 *.bag
 *.db3
 *.mcap

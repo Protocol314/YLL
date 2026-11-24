@@ -84,6 +84,8 @@ test_or_train_split, annotation_version, annotator_id
 | ④ | COCO | 이미 사전학습에 사용됨 | person·chair 등은 ①로 확인 후 추가 불필요할 수 있음 |
 | ⑤ | Roboflow Universe 실내·로봇청소기 데이터 | 페이지에서 YOLO 형식 내보내기 | 예: MYDATA_ROBOTVACUUM(케이블·양말, 32장). 품질·라이선스 데이터셋별 확인 |
 
+③은 구현되어 있다: `python -m yll.datasets.openimages --config configs/datasets/openimages_obstacles.yaml --out <폴더> [--dry-run]` (묶음·그림 속 주석 이미지 제외, 배경 5%, ID 해시 분할, manifest·SHA256 기록). Colab에서는 `notebooks/YLL_colab_train_obstacles.ipynb`가 이를 부른다. 2026-11-24 validation 분할만으로 dry-run한 결과 장애물 이미지 3,323장(박스 obstacle 6,611·person 2,105)이 나왔다.
+
 ③~⑤를 섞었으면 **직접 촬영 데이터만으로 만든 시험 세트**에서 성능이 오르는지 확인한다. 오르지 않으면 섞지 않는다. 분할은 위 "학습·검증·시험 분할" 규칙을 그대로 따른다.
 
 ### 클래스 제안 (결정 필요)
