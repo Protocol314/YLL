@@ -1,0 +1,69 @@
+# 합성 장면의 개발용 조건. 실제 센서·안전 임계값이 아니다.
+seed: 42
+groups: 12
+train_fraction: 0.6
+validation_fraction: 0.2
+epochs: 200
+learning_rate: 0.05
+l2: 0.001
+weights: weights/colab_yolo26n/best.pt
+weights_sha256: 304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07
+device: cpu
+imgsz: 640
+confidence: 0.20
+detector_nms_iou: 0.70
+detector_max_detections: 300
+truth_match_iou: 0.50
+class_vocabulary: [obstacle, person]
+cluster_max_gap_m: 0.25
+cluster_min_size: 2
+max_ray_skew_ms: 50.0
+max_observation_age_ms: 200.0
+near_range_m: 1.0             # 합성 규칙 시험값; 현장 안전 기준이 아님
+timing_span_tolerance_ratio: 1.05
+lidar_height_m: 0.25
+camera_height_m: 0.35
+object_center_y_m: 0.10
+object_near_x_m: 2.0
+object_width_m: 0.80
+object_depth_m: 0.40
+position_jitter_m: 0.03
+distance_jitter_m: 0.08
+width_jitter_m: 0.03
+wall_x_m: 4.0
+robot_min_z_m: 0.0
+robot_max_z_m: 0.50
+robot_max_x_m: 3.50
+robot_half_width_m: 0.50
+ray_count: 500
+scan_time_s: 0.10
+range_min_m: 0.05
+range_max_m: 12.0
+range_noise_std_m: 0.005
+dropout_probability: 0.0
+image_width_px: 640
+image_height_px: 480
+focal_x_px: 500.0
+focal_y_px: 500.0
+wall_rgb: [180, 180, 180]
+floor_rgb: [100, 100, 100]
+object_palette:
+  - [165, 110, 75]
+  - [170, 120, 80]
+  - [155, 100, 70]
+  - [180, 130, 85]
+  - [150, 110, 80]
+  - [185, 125, 95]
+  - [160, 120, 100]
+  - [175, 105, 80]
+  - [150, 95, 75]
+  - [190, 135, 100]
+  - [170, 105, 65]
+  - [155, 115, 85]
+# 각 그룹에서 같은 네 가지 높이를 사용. 전부 같은 합성 직육면체 렌더러이므로
+# 그룹 분리는 실제 신물체/신환경 일반화의 증거가 아니다.
+scenarios:
+  - {name: low, min_z_m: 0.0, max_z_m: 0.20}
+  - {name: intersects_plane, min_z_m: 0.0, max_z_m: 0.60}
+  - {name: overhang_hazard, min_z_m: 0.30, max_z_m: 0.60}
+  - {name: overhang_clear, min_z_m: 0.60, max_z_m: 0.90}

@@ -1,0 +1,365 @@
+{
+  "data_provenance": "fully synthetic shared-renderer RGB/LiDAR; real YOLO weights; not real performance",
+  "split_policy": "grouped by session and synthetic palette/template family before YOLO inference",
+  "limitations": [
+    "all splits use one simple cuboid renderer and related color palettes",
+    "candidate metrics exclude missed and unmatched objects",
+    "test split was observed during development and is not a blind test",
+    "no real camera or lidar acquisition and no real scene calibration",
+    "no direct YOLO confidence as ground truth; scores cannot change safety policy"
+  ],
+  "detector": {
+    "weights": "weights\\colab_yolo26n\\best.pt",
+    "weights_sha256": "304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07",
+    "imgsz": 640,
+    "confidence": 0.2,
+    "nms_iou": 0.7,
+    "max_detections": 300,
+    "augment": false,
+    "rect": false,
+    "device": "cpu",
+    "numpy_input": "BGR uint8 HWC",
+    "class_names": {
+      "0": "obstacle",
+      "1": "person"
+    }
+  },
+  "ground_truth_match_iou": 0.5,
+  "environment": {
+    "git_commit": "91fe49f1c4fdf62067fe490e050b4a1513f9c252",
+    "git_dirty": true,
+    "python": "3.12.13",
+    "torch": "2.14.1+cu126",
+    "ultralytics": "8.4.218",
+    "numpy": "2.5.4",
+    "pillow": "13.0.0"
+  },
+  "source_sha256": {
+    "src/yll/__init__.py": "52d3e7626b2ae21fa1ebbea2004a20a4e4c09b49eee6d404a6e527e8af7a0844",
+    "src/yll/_record.py": "da35bb37ba7922199d76d1ff56b6194124e3616781a9c5ab51dcfe133045461f",
+    "src/yll/association.py": "a1fbde9184d998041abbde6f472a37af88bbc13d7d8673f404bfc3b9811ce277",
+    "src/yll/capture/__init__.py": "359716578f752d35fbc731d8fdc35c4dc357e5c655eea1c3d98d065a33a34b6c",
+    "src/yll/capture/replay.py": "d3e61f5d9eacc6a8bf48dc702a7454f75b66f31002ea509ca4606dbc0f11e3bc",
+    "src/yll/capture/ros_convert.py": "d59298f146369ddb17225652049c09952521261247d2c107d20e9721a19a1023",
+    "src/yll/capture/session.py": "61d3e12743ba2a1b04ebcadcc8a63511b0a8d742e9b50436195cf1e7d1ad3b7d",
+    "src/yll/colab_guard.py": "b65d9e9a1d7e4e11a2b3d7f97ed01b4214194a50109ca1bb076654611ffc4b97",
+    "src/yll/config.py": "53d2f94d20ec2a039f41b408fc362e6a595b74665f541fa31444b28378283174",
+    "src/yll/datasets/__init__.py": "a0272c8eda6f3181da34556251bbfd7e7983c56959530f18c09088aa591705d1",
+    "src/yll/datasets/openimages.py": "5985562be09052d227869ff06dd9837f2397a61836ba0df1c0d780820dcc785e",
+    "src/yll/exceptions.py": "924732f5fb348e70c7599b8014b9c81ffb56c608e472d254879f6dfcc8e801ac",
+    "src/yll/feature_extractor.py": "6f7b0c6a0fe2f99bc622c29ebc39d03db668a4f4943bd85b32bf71b5501a217e",
+    "src/yll/geometry.py": "b3e73e36f3f65f18432d91bb1c58840f65a2c879b97590aadb50e8fc619ec9f6",
+    "src/yll/hybrid_adapter.py": "6071591baa969927a87a9dce327632216167033f0e361f18e4fa82bb1c5d9f42",
+    "src/yll/io.py": "232f199bd379aa1c331a8d6d3ce5e15cadb44924cda3f7e54cfbf74d49ea7f18",
+    "src/yll/lidar/__init__.py": "2c1649e25562199815319c974c52c39be6d089ca99ca48181c07d3a6f1a36530",
+    "src/yll/lidar/preprocess.py": "5ccc161980d913fddf83ac59071a32cd3ca1374de7d9fc40c1545f1b7f53b451",
+    "src/yll/mock/__init__.py": "e6b3ca43068f56e17857de9499c44eab8c4bb41f2cea549127233b6df75bb92e",
+    "src/yll/mock/clock.py": "480ba213d414ce8947cf7e3251f28214590697227cd63d355a7cb38a93359878",
+    "src/yll/mock/sensors.py": "b36e9673accb0b0e7accfaf9777962bae40d0312c77944eefab63b546524f2d1",
+    "src/yll/mock/session.py": "b91096a7eaf4edc08b1f18fb97e975742ccb2c0d789d648b8466337502e707c1",
+    "src/yll/rules.py": "a0b58f5a17dc27fa69e5b2c1d05e6560add5e3c0c4ed40d51dc97e7a23a0326a",
+    "src/yll/schema.py": "c6c2e53ce219120da0bf68f5c2eecfe99b986bda6a0e41f9296ffbfce3f4aac1",
+    "src/yll/sync.py": "e6dd2ba28bd5eda868b7fcbb1b9b09027b753a2fa2d3c301339ee05676d90bb4",
+    "src/yll/synthetic_scene.py": "cd289675b486581edb699c135679e0fe30e82ab010381de1483deba5fe9c80e6",
+    "src/yll/synthetic_training.py": "2cd23d741067caadd1216e590b597540bc67c1b9e6e819bc14e27c1259d8b458",
+    "src/yll/timebase.py": "5da49e53506e94dca5398a9ca3b2bfb706562e4b6cf269a95eaf7e1425a488c8",
+    "src/yll/training.py": "1c48e932b9ab110f6baa7ff6009e26f69fbaf31be1185801975738b3ba3c8b15",
+    "src/yll/types.py": "eccc20e6581e8479930d0aea333189ff09e0e53c0ee9f73ce498fc2ff514d010",
+    "src/yll/vision/__init__.py": "92fc3881e23f5be45ae9228edf731da124b857dd7c0728bd741211638226eb21",
+    "src/yll/vision/convert.py": "eb57a6223455fee619a70af2095bd62d71564404bfa0d2771efe4c1929bad8d5",
+    "src/yll/yolo_synthetic_experiment.py": "74bc87956e1dd90fdcf80ce5a3c66c1816424e313afd476460c24689b77efef4"
+  },
+  "scene_ids_by_split": {
+    "train": [
+      "scene_002_000",
+      "scene_002_001",
+      "scene_002_002",
+      "scene_002_003",
+      "scene_005_000",
+      "scene_005_001",
+      "scene_005_002",
+      "scene_005_003",
+      "scene_006_000",
+      "scene_006_001",
+      "scene_006_002",
+      "scene_006_003",
+      "scene_007_000",
+      "scene_007_001",
+      "scene_007_002",
+      "scene_007_003",
+      "scene_008_000",
+      "scene_008_001",
+      "scene_008_002",
+      "scene_008_003",
+      "scene_009_000",
+      "scene_009_001",
+      "scene_009_002",
+      "scene_009_003",
+      "scene_011_000",
+      "scene_011_001",
+      "scene_011_002",
+      "scene_011_003"
+    ],
+    "validation": [
+      "scene_003_000",
+      "scene_003_001",
+      "scene_003_002",
+      "scene_003_003",
+      "scene_004_000",
+      "scene_004_001",
+      "scene_004_002",
+      "scene_004_003"
+    ],
+    "test": [
+      "scene_000_000",
+      "scene_000_001",
+      "scene_000_002",
+      "scene_000_003",
+      "scene_001_000",
+      "scene_001_001",
+      "scene_001_002",
+      "scene_001_003",
+      "scene_010_000",
+      "scene_010_001",
+      "scene_010_002",
+      "scene_010_003"
+    ]
+  },
+  "counts_by_split": {
+    "train": {
+      "ambiguous_detections": 0,
+      "ambiguous_ground_truth": 0,
+      "detections": 21,
+      "ground_truth_objects": 28,
+      "hazard_gt": 21,
+      "labeled_candidates": 21,
+      "matched_ground_truth": 21,
+      "missed_ground_truth": 7,
+      "nonhazard_gt": 7,
+      "scenes": 28,
+      "unmatched_detections": 0
+    },
+    "validation": {
+      "ambiguous_detections": 0,
+      "ambiguous_ground_truth": 0,
+      "detections": 6,
+      "ground_truth_objects": 8,
+      "hazard_gt": 6,
+      "labeled_candidates": 6,
+      "matched_ground_truth": 6,
+      "missed_ground_truth": 2,
+      "nonhazard_gt": 2,
+      "scenes": 8,
+      "unmatched_detections": 0
+    },
+    "test": {
+      "ambiguous_detections": 0,
+      "ambiguous_ground_truth": 0,
+      "detections": 10,
+      "ground_truth_objects": 12,
+      "hazard_gt": 9,
+      "labeled_candidates": 10,
+      "matched_ground_truth": 10,
+      "missed_ground_truth": 2,
+      "nonhazard_gt": 3,
+      "scenes": 12,
+      "unmatched_detections": 0
+    }
+  },
+  "scenes_jsonl_sha256": "824d4f670fc1812e83302529f67229434f4a117e8cb36b0469c3ea382f9f115e",
+  "config": {
+    "seed": 42,
+    "groups": 12,
+    "train_fraction": 0.6,
+    "validation_fraction": 0.2,
+    "epochs": 200,
+    "learning_rate": 0.05,
+    "l2": 0.001,
+    "weights": "weights/colab_yolo26n/best.pt",
+    "weights_sha256": "304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07",
+    "device": "cpu",
+    "imgsz": 640,
+    "confidence": 0.2,
+    "detector_nms_iou": 0.7,
+    "detector_max_detections": 300,
+    "truth_match_iou": 0.5,
+    "class_vocabulary": [
+      "obstacle",
+      "person"
+    ],
+    "cluster_max_gap_m": 0.25,
+    "cluster_min_size": 2,
+    "max_ray_skew_ms": 50.0,
+    "max_observation_age_ms": 200.0,
+    "near_range_m": 1.0,
+    "timing_span_tolerance_ratio": 1.05,
+    "lidar_height_m": 0.25,
+    "camera_height_m": 0.35,
+    "object_center_y_m": 0.1,
+    "object_near_x_m": 2.0,
+    "object_width_m": 0.8,
+    "object_depth_m": 0.4,
+    "position_jitter_m": 0.03,
+    "distance_jitter_m": 0.08,
+    "width_jitter_m": 0.03,
+    "wall_x_m": 4.0,
+    "robot_min_z_m": 0.0,
+    "robot_max_z_m": 0.5,
+    "robot_max_x_m": 3.5,
+    "robot_half_width_m": 0.5,
+    "ray_count": 500,
+    "scan_time_s": 0.1,
+    "range_min_m": 0.05,
+    "range_max_m": 12.0,
+    "range_noise_std_m": 0.005,
+    "dropout_probability": 0.0,
+    "image_width_px": 640,
+    "image_height_px": 480,
+    "focal_x_px": 500.0,
+    "focal_y_px": 500.0,
+    "wall_rgb": [
+      180,
+      180,
+      180
+    ],
+    "floor_rgb": [
+      100,
+      100,
+      100
+    ],
+    "object_palette": [
+      [
+        165,
+        110,
+        75
+      ],
+      [
+        170,
+        120,
+        80
+      ],
+      [
+        155,
+        100,
+        70
+      ],
+      [
+        180,
+        130,
+        85
+      ],
+      [
+        150,
+        110,
+        80
+      ],
+      [
+        185,
+        125,
+        95
+      ],
+      [
+        160,
+        120,
+        100
+      ],
+      [
+        175,
+        105,
+        80
+      ],
+      [
+        150,
+        95,
+        75
+      ],
+      [
+        190,
+        135,
+        100
+      ],
+      [
+        170,
+        105,
+        65
+      ],
+      [
+        155,
+        115,
+        85
+      ]
+    ],
+    "scenarios": [
+      {
+        "name": "low",
+        "min_z_m": 0.0,
+        "max_z_m": 0.2
+      },
+      {
+        "name": "intersects_plane",
+        "min_z_m": 0.0,
+        "max_z_m": 0.6
+      },
+      {
+        "name": "overhang_hazard",
+        "min_z_m": 0.3,
+        "max_z_m": 0.6
+      },
+      {
+        "name": "overhang_clear",
+        "min_z_m": 0.6,
+        "max_z_m": 0.9
+      }
+    ]
+  },
+  "training": {
+    "status": "trained_on_matched_synthetic_candidates_only",
+    "model_file": "model.json",
+    "model_sha256": "438ffb443348181e1ceaf310a6593ebc5acb81f83abf6199e319ae312c83f6e3",
+    "candidate_metrics": {
+      "train": {
+        "tp": 14,
+        "fp": 0,
+        "tn": 7,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "validation": {
+        "tp": 4,
+        "fp": 0,
+        "tn": 2,
+        "fn": 0,
+        "precision": 1.0,
+        "recall": 1.0,
+        "f1": 1.0
+      },
+      "test": {
+        "tp": 5,
+        "fp": 0,
+        "tn": 3,
+        "fn": 2,
+        "precision": 1.0,
+        "recall": 0.7142857142857143,
+        "f1": 0.8333333333333333
+      }
+    },
+    "baseline_rule_counts_on_same_matched_candidates": {
+      "train": {
+        "fp": 7,
+        "tp": 14
+      },
+      "validation": {
+        "fp": 2,
+        "tp": 4
+      },
+      "test": {
+        "fp": 3,
+        "tp": 7
+      }
+    },
+    "decisions_jsonl_sha256": "e43768bed4b5bc9d076b8d3802ada71320f785f233f6ab766554b8d251d6381b",
+    "threshold": 0.9197895570372744
+  }
+}

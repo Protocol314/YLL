@@ -1,0 +1,123 @@
+{
+  "created_utc": "2026-11-26T16:15:24+00:00",
+  "model": "best.pt",
+  "model_sha256": "304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07",
+  "imgsz": 320,
+  "image": "bus.jpg",
+  "conf_threshold": 0.2,
+  "runs": 10,
+  "warmup": 3,
+  "device": "cpu",
+  "letterbox": "square (rect=False) for every format",
+  "host": {
+    "platform": "Windows-11-10.0.26300-SP0",
+    "machine": "AMD64",
+    "cpu": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+    "cpu_count": 16,
+    "python": "3.12.13",
+    "ultralytics": "8.4.218"
+  },
+  "ms": {
+    "preprocess": {
+      "p50": 0.396,
+      "p95": 0.594,
+      "p99": 0.594,
+      "min": 0.374,
+      "max": 0.594
+    },
+    "inference": {
+      "p50": 13.125,
+      "p95": 31.384,
+      "p99": 31.384,
+      "min": 10.616,
+      "max": 31.384
+    },
+    "postprocess": {
+      "p50": 0.519,
+      "p95": 0.606,
+      "p99": 0.606,
+      "min": 0.455,
+      "max": 0.606
+    },
+    "wall": {
+      "p50": 18.022,
+      "p95": 37.032,
+      "p99": 37.032,
+      "min": 15.463,
+      "max": 37.032
+    }
+  },
+  "detections": [
+    {
+      "cls": 0,
+      "conf": 0.6261,
+      "xyxy": [
+        667.04,
+        816.85,
+        740.88,
+        873.76
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.5486,
+      "xyxy": [
+        174.49,
+        852.57,
+        232.63,
+        897.71
+      ]
+    },
+    {
+      "cls": 1,
+      "conf": 0.4749,
+      "xyxy": [
+        669.7,
+        307.63,
+        810.0,
+        885.81
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.3733,
+      "xyxy": [
+        18.4,
+        233.2,
+        810.0,
+        874.82
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.2687,
+      "xyxy": [
+        240.54,
+        823.86,
+        293.1,
+        858.84
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.2371,
+      "xyxy": [
+        55.26,
+        864.91,
+        109.53,
+        899.93
+      ]
+    },
+    {
+      "cls": 0,
+      "conf": 0.2293,
+      "xyxy": [
+        1.32,
+        842.57,
+        34.56,
+        870.72
+      ]
+    }
+  ],
+  "scope": "single image, CPU, this device only; not an accuracy or real-time claim"
+}

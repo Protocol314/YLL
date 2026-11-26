@@ -1,0 +1,33 @@
+{
+  "kind": "separate_validation_after_runtime_recovery",
+  "created_utc": "2026-11-26T15:43:12.437398+00:00",
+  "best_path": "/content/drive/MyDrive/YLL/runs/yolo26n_oi_obstacles_v1/weights/best.pt",
+  "best_sha256": "304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07",
+  "data_yaml": "/content/datasets/oi_obstacles/data.yaml",
+  "evaluation_settings": {
+    "split": "val",
+    "imgsz": 640,
+    "rect": false
+  },
+  "evaluation_environment": {
+    "python": "3.13.16",
+    "torch": "2.14.1+cu130",
+    "ultralytics": "8.4.219",
+    "gpu": "Tesla T4"
+  },
+  "metrics": {
+    "overall": {
+      "metrics/precision(B)": 0.559,
+      "metrics/recall(B)": 0.45,
+      "metrics/mAP50(B)": 0.4321,
+      "metrics/mAP50-95(B)": 0.2883,
+      "fitness": 0.2883
+    },
+    "map50_95_per_class": {
+      "obstacle": 0.3863,
+      "person": 0.1904
+    },
+    "scope": "Open Images val split of this subset; not the project's own-scene performance"
+  },
+  "note": "Evaluation after runtime recovery. This environment is not claimed to be the original training environment. Dataset identity should be checked against the original dataset manifest."
+}

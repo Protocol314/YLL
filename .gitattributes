@@ -5,3 +5,8 @@
 *.png binary
 *.pt binary
 *.onnx binary
+
+# 이 실험 기록들은 Windows에서 생성한 원본 바이트 자체를 증거로 보존한다.
+/results/summaries/bench/colab_20261127/*.json -text whitespace=cr-at-eol
+/results/summaries/yolo_synthetic/diagnostics_20261127/diverse_prerun_20261127.json -text whitespace=cr-at-eol
+/results/summaries/yolo_synthetic/diagnostics_20261127/miss_v1/result.json -text whitespace=cr-at-eol

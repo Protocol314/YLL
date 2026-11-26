@@ -1,0 +1,36 @@
+{
+  "created_utc": "2026-11-26T15:44:36+00:00",
+  "source_weights": "best.pt",
+  "source_sha256": "304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07",
+  "ultralytics": "8.4.219",
+  "python": "3.13.16",
+  "host": "Linux-6.6.159+-x86_64-with-glibc2.39",
+  "precision": "FP32 (default export)",
+  "outputs": [
+    {
+      "format": "ncnn",
+      "imgsz": 320,
+      "path": "best_320_ncnn_model",
+      "sha256": "cae25acf7bd3e4cc6638cca0a2218530880dde5009b2f92b6152f69a95c43872"
+    },
+    {
+      "format": "onnx",
+      "imgsz": 320,
+      "path": "best_320.onnx",
+      "sha256": "5c33227d3d45a6a8ab5a1ea6f62963bd9ee23a2e2c1793273c29af4fbc090e04"
+    },
+    {
+      "format": "ncnn",
+      "imgsz": 640,
+      "path": "best_640_ncnn_model",
+      "sha256": "ba24c21bdd6808b2bcd16a097d93fbd2a434e69c4790a1495c57fdeed18ba047"
+    },
+    {
+      "format": "onnx",
+      "imgsz": 640,
+      "path": "best_640.onnx",
+      "sha256": "386bcea52d937015dbd5923fb664182ea09927dbb908e1919d446092943dc19c"
+    }
+  ],
+  "license_note": "Ultralytics YOLO is AGPL-3.0 (docs/14)"
+}

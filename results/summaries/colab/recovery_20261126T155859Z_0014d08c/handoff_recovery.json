@@ -1,0 +1,33 @@
+{
+  "kind": "yll_recovery_handoff",
+  "created_utc": "2026-11-26T15:58:59.969329+00:00",
+  "best_weights": {
+    "path_on_drive": "/content/drive/MyDrive/YLL/runs/yolo26n_oi_obstacles_v1/weights/best.pt",
+    "sha256": "304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07"
+  },
+  "evaluation": {
+    "record": "evaluation_manifest.json",
+    "sha256": "afadd6d55d7d08b076791403803f00ecd55391139bef73955021b1a53c56a862"
+  },
+  "export": {
+    "directory_on_drive": "/content/drive/MyDrive/YLL/edge/export_recovery_20261126T154412Z_833db5dd",
+    "record": "export_manifest.json",
+    "sha256": "3de6279ec87980a0318e0df752d5ba52893f8f258bc800abbbd11387b6dec5ec",
+    "artifacts_checked": 4
+  },
+  "training_evidence": {
+    "args.yaml": {
+      "original_path": "/content/drive/MyDrive/YLL/runs/yolo26n_oi_obstacles_v1/args.yaml",
+      "sha256": "0c24fd2765bae8c4d0edc917efe367f4cc74a5f3b04d41d02deb2315dd1691ad"
+    },
+    "results.csv": {
+      "original_path": "/content/drive/MyDrive/YLL/runs/yolo26n_oi_obstacles_v1/results.csv",
+      "sha256": "cbc7a1e3f3a073f5774be5d269d236e7fb94d84971ec866881863df17b0dfedf"
+    }
+  },
+  "limitations": [
+    "평가 및 변환 환경을 원래 학습 환경으로 간주하지 않음",
+    "평가 데이터셋과 원래 학습 데이터셋의 동일성은 별도 확인 필요",
+    "직접 촬영 장면의 성능, Pi 지연 및 융합 성능은 미검증"
+  ]
+}

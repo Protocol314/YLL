@@ -1,0 +1,152 @@
+seed: 216
+appearance_seed: 842
+groups: 9
+train_fraction: 0.6
+validation_fraction: 0.2
+epochs: 200
+learning_rate: 0.05
+l2: 0.001
+weights: weights/colab_yolo26n/best.pt
+weights_sha256: 304d4f3a824702a398f703d65f02e50853c1ceb46295aa3d46ca3ac2109f2a07
+device: cpu
+imgsz: 640
+confidence: 0.2
+detector_nms_iou: 0.7
+detector_max_detections: 300
+truth_match_iou: 0.5
+class_vocabulary:
+- obstacle
+- person
+cluster_max_gap_m: 0.25
+cluster_min_size: 2
+max_ray_skew_ms: 50.0
+max_observation_age_ms: 200.0
+near_range_m: 1.0
+timing_span_tolerance_ratio: 1.05
+lidar_height_m: 0.25
+camera_height_m: 0.35
+object_center_y_m: 0.05
+object_near_x_m: 2.0
+object_width_m: 0.8
+object_depth_m: 0.4
+position_jitter_m: 0.22
+distance_jitter_m: 0.3
+width_jitter_m: 0.15
+wall_x_m: 4.0
+robot_min_z_m: 0.0
+robot_max_z_m: 0.5
+robot_max_x_m: 3.5
+robot_half_width_m: 0.5
+ray_count: 500
+scan_time_s: 0.1
+range_min_m: 0.05
+range_max_m: 12.0
+range_noise_std_m: 0.005
+dropout_probability: 0.02
+image_width_px: 640
+image_height_px: 480
+focal_x_px: 500.0
+focal_y_px: 500.0
+wall_rgb:
+- 180
+- 180
+- 180
+floor_rgb:
+- 100
+- 100
+- 100
+object_palette:
+- - 165
+  - 110
+  - 75
+- - 170
+  - 120
+  - 80
+- - 155
+  - 100
+  - 70
+- - 180
+  - 130
+  - 85
+- - 150
+  - 110
+  - 80
+- - 185
+  - 125
+  - 95
+- - 160
+  - 120
+  - 100
+- - 175
+  - 105
+  - 80
+- - 150
+  - 95
+  - 75
+illumination_range:
+- 0.8
+- 1.2
+texture_spacing_range_px:
+- 12
+- 24
+pattern_spacing_range_px:
+- 48
+- 96
+texture_contrast: 0.2
+pattern_contrast: 0.1
+appearance_families:
+- name: solid_flat
+  split: test
+  object_texture: solid
+  background_pattern: flat
+- name: solid_wall
+  split: test
+  object_texture: solid
+  background_pattern: wall_lines
+- name: solid_floor
+  split: train
+  object_texture: solid
+  background_pattern: floor_tiles
+- name: vertical_flat
+  split: train
+  object_texture: vertical_stripes
+  background_pattern: flat
+- name: vertical_wall
+  split: train
+  object_texture: vertical_stripes
+  background_pattern: wall_lines
+- name: checker_flat
+  split: train
+  object_texture: checker
+  background_pattern: flat
+- name: speckle_flat
+  split: train
+  object_texture: speckle
+  background_pattern: flat
+- name: horizontal_wall
+  split: validation
+  object_texture: horizontal_stripes
+  background_pattern: wall_lines
+- name: checker_floor
+  split: validation
+  object_texture: checker
+  background_pattern: floor_tiles
+scenarios:
+- name: low
+  min_z_m: 0.0
+  max_z_m: 0.2
+- name: intersects_plane
+  min_z_m: 0.0
+  max_z_m: 0.6
+- name: near_plane
+  min_z_m: 0.0
+  max_z_m: 0.38
+- name: overhang_hazard
+  min_z_m: 0.3
+  max_z_m: 0.55
+- name: overhang_clear
+  min_z_m: 0.6
+  max_z_m: 0.9
+- name: clearance
+  min_z_m: 0.52
+  max_z_m: 0.75

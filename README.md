@@ -33,6 +33,8 @@ uv pip install --python .venv -e ".[dev]"
   2026-11-24 확인: RTX 4060 Laptop, 드라이버 556.12(CUDA 12.5까지)에서 cu126 빌드가 동작했다. CUDA 13(cu130) 빌드는 이 드라이버로 쓸 수 없다. 이 확인은 예제 이미지 1장 추론으로 한 동작 확인이며 성능 측정이 아니다.
 - YOLO26n 추론은 [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](notebooks/YLL_colab_yolo26n_lidar.ipynb), 장애물 학습은 [`notebooks/YLL_colab_train_obstacles.ipynb`](notebooks/YLL_colab_train_obstacles.ipynb)(Open Images 일부, `python -m yll.datasets.openimages`)에서 하고, 결과는 [docs/22](docs/22_COLAB_HANDOFF.md) 규칙대로 인계한다.
 - 합성 LiDAR·영상 대응과 경량 판단 모델 학습은 [docs/24](docs/24_SYNTHETIC_FUSION_TRAINING.md) 및 [`notebooks/YLL_colab_synthetic_fusion_train.ipynb`](notebooks/YLL_colab_synthetic_fusion_train.ipynb)를 참고한다. 합성 시험은 실제 장비의 성능 검증이 아니다.
+- 학습된 YOLO로 도식 이미지를 실제 추론하고 같은 가상 장면의 LiDAR와 연결하는 시험은 [docs/25](docs/25_YOLO_SYNTHETIC_EXPERIMENT.md)를 참고한다. 이 경로와 위 노트북의 모의 검출기 경로는 다르다.
+- 합성 YOLO 미검출 진단과 외관·배경·위치 등을 다양화한 재학습 시험은 [docs/26](docs/26_SYNTHETIC_MISS_AND_DIVERSITY.md)에 기록했다.
 - 계약 정본: `src/yll/types.py` → 생성된 `schemas/*.schema.json`. 계약 적합성 사례: `fixtures/synthetic/`.
 
 ## 문서 패키지 안내
@@ -83,6 +85,9 @@ uv pip install --python .venv -e ".[dev]"
 | 연구 보고서 템플릿 | [21](docs/21_FINAL_REPORT_TEMPLATE.md) |
 | Colab 작업·인계 규칙 | [22](docs/22_COLAB_HANDOFF.md) |
 | 장비 목록·보드 배치(아두이노 가능성) | [23](docs/23_HARDWARE_BOM.md) |
+| 모의 센서 기반 경량 모델 학습 | [24](docs/24_SYNTHETIC_FUSION_TRAINING.md) |
+| 실제 YOLO와 합성 RGB·LiDAR 연결 | [25](docs/25_YOLO_SYNTHETIC_EXPERIMENT.md) |
+| 합성 YOLO 미검출 진단·다양화 시험 | [26](docs/26_SYNTHETIC_MISS_AND_DIVERSITY.md) |
 | 에이전트 작업 요청문·인수인계·독립 리뷰 | [`prompts/`](prompts/00_MASTER_START.md) |
 | 체크리스트 | [`checklists/`](checklists/00_ENVIRONMENT.md) |
 
@@ -110,7 +115,7 @@ uv pip install --python .venv -e ".[dev]"
 └── results/                  # 실험 결과 (요약만 버전 관리)
 ```
 
-현재 구현된 것: `src/yll/`(계약 타입·직렬화·설정·시간·mock·YOLO 결과 변환기), `configs/`, `schemas/`, `fixtures/synthetic/`, `tests/unit/`, `notebooks/`. 그 외 디렉터리는 해당 단계에서 생성한다. 이 저장소가 완료된 제품이나 실행 가능한 ROS 노드를 포함한다고 주장하지 않는다.
+현재 구현된 것: `src/yll/`의 계약·기록/재생·시간 정합·광선 투영·군집/대응 후보·보수적 규칙·특징 추출·합성 장면 생성·경량 모델 학습 경로와 `configs/`, `schemas/`, `fixtures/synthetic/`, `tests/unit/`, `notebooks/`. 실제 센서 보정·수집, 학습된 대응 신뢰도 모델, 전체 B0–B4 평가와 ROS 실시간 노드는 아직 검증하거나 구현하지 않았다. 현재 단계와 증거는 [PROJECT_STATUS](PROJECT_STATUS.md)를 참조한다.
 
 ## 검증 표시 규칙
 

@@ -13,6 +13,8 @@ rosbag2_*/
 # --- 실험 결과: 요약만 버전 관리 ---
 /results/*
 !/results/summaries/
+# 합성 판단 모델의 가중치는 로컬에 보관한다. 합성 장면·판단 로그는 재현을 위해 추적할 수 있다.
+/results/summaries/yolo_synthetic/**/model.json
 
 # --- 루트에 생긴 임시 이미지 (예: ultralytics 예제 bus.jpg) ---
 /*.jpg
