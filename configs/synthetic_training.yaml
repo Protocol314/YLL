@@ -1,0 +1,36 @@
+# 합성 파이프라인 시험값. 실제 장치의 안전 기준이나 성능 측정값이 아니다.
+seed: 42
+sessions: 12
+frames_per_session: 4
+ray_count: 500
+scan_time_s: 0.1
+timing_span_tolerance_ratio: 1.05
+cluster_max_gap_m: 0.25
+cluster_min_size: 2
+max_ray_skew_ms: 50.0
+max_observation_age_ms: 200.0
+wall_distance_m: 4.0
+wall_half_angle_rad: 0.35
+object_min_distance_m: 1.0
+object_max_distance_m: 3.0
+object_width_m: 0.35
+lidar_height_m: 0.25
+camera_height_m: 0.35
+robot_min_height_m: 0.0
+robot_max_height_m: 0.5
+robot_max_distance_m: 3.5
+detector_confidence_min: 0.55
+detector_confidence_max: 0.95
+range_noise_std_m: 0.005
+train_fraction: 0.6
+validation_fraction: 0.2
+epochs: 200
+learning_rate: 0.05
+l2: 0.001
+class_vocabulary: [obstacle]
+# 각 객체의 수직 구간. 양성/음성 라벨은 위 로봇 점유 범위와 교차하여 산출한다.
+scenarios:
+  - {name: low, min_z_m: 0.0, max_z_m: 0.15}
+  - {name: intersects_plane, min_z_m: 0.0, max_z_m: 0.45}
+  - {name: overhang_hazard, min_z_m: 0.3, max_z_m: 0.6}
+  - {name: overhang_clear, min_z_m: 0.8, max_z_m: 1.0}

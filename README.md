@@ -32,6 +32,7 @@ uv pip install --python .venv -e ".[dev]"
 
   2026-11-24 확인: RTX 4060 Laptop, 드라이버 556.12(CUDA 12.5까지)에서 cu126 빌드가 동작했다. CUDA 13(cu130) 빌드는 이 드라이버로 쓸 수 없다. 이 확인은 예제 이미지 1장 추론으로 한 동작 확인이며 성능 측정이 아니다.
 - YOLO26n 추론은 [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](notebooks/YLL_colab_yolo26n_lidar.ipynb), 장애물 학습은 [`notebooks/YLL_colab_train_obstacles.ipynb`](notebooks/YLL_colab_train_obstacles.ipynb)(Open Images 일부, `python -m yll.datasets.openimages`)에서 하고, 결과는 [docs/22](docs/22_COLAB_HANDOFF.md) 규칙대로 인계한다.
+- 합성 LiDAR·영상 대응과 경량 판단 모델 학습은 [docs/24](docs/24_SYNTHETIC_FUSION_TRAINING.md) 및 [`notebooks/YLL_colab_synthetic_fusion_train.ipynb`](notebooks/YLL_colab_synthetic_fusion_train.ipynb)를 참고한다. 합성 시험은 실제 장비의 성능 검증이 아니다.
 - 계약 정본: `src/yll/types.py` → 생성된 `schemas/*.schema.json`. 계약 적합성 사례: `fixtures/synthetic/`.
 
 ## 문서 패키지 안내

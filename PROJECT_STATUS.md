@@ -24,7 +24,7 @@
 | 갈래 | 내용 | 담당 | 상태 |
 |---|---|---|---|
 | A. YOLO26n 장애물 검출기 | `notebooks/YLL_colab_train_obstacles.ipynb`: Open Images 일부(**2클래스 obstacle·person 확정**, ADR-012)로 사전학습 → Pi용 NCNN/ONNX → `training_manifest.json` 인계 (docs/22) | 사람(Colab 실행) | **Colab에서 실행 시작**(2026-11-24, GPU 런타임). 기본 설정 약 7,169장·2.2 GB |
-| B. 경량 판단 모델 | PHASE 03(투영·군집·대응) → 05(규칙 B0–B3) → 06(특징·LR/MLP). 배송 전에는 **합성 세션으로 파이프라인·사전학습**, 실제 세션이 오면 재학습. 공개 이미지로는 학습 불가(LiDAR+카메라 동시 특징 필요) | 에이전트 | 미착수 |
+| B. 경량 판단 모델 | PHASE 03(투영·군집·대응) → 05(규칙 B0–B3) → 06(특징·LR/MLP). 배송 전에는 **합성 세션으로 파이프라인·사전학습**, 실제 세션이 오면 재학습. 공개 이미지로는 학습 불가(LiDAR+카메라 동시 특징 필요) | 에이전트 | 합성 광선 군집·보수적 대응·특징·로지스틱 회귀 학습 경로 구현. PHASE 03/05/06 전체 수락은 미통과; 상세 [docs/24](docs/24_SYNTHETIC_FUSION_TRAINING.md) |
 | C. 통합 대시보드 | 카메라 영상 + YOLO 박스, LiDAR 점(극좌표), 융합 상태·각도 섹터 위험, 진단을 한 화면에. 지금은 재생 세션으로 만들고, 장비가 오면 ROS 2 실시간 입력으로 바꾼다 | 에이전트 | 미착수 |
 | D. 장비 도착 후 | Pi에 Ubuntu 22.04 + ROS 2 Humble, `rplidar_ros` C1, USB 카메라(`v4l2_camera`) → ROS 어댑터 → 대시보드 실시간, Pi YOLO 측정(보류 항목), 첫 보정·촬영 | 함께 | 배송 대기 |
 
@@ -50,4 +50,6 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-11-24 | Claude Code | 문서 정리: docs/09→08, docs/26→11 병합, docs/23 삭제(내용은 README·PROJECT_STATUS로), docs/25 장비표→Hardware-List.md | 이 커밋 | pytest -q, 링크 검사 | 문서 27→24개 | —
 2026-11-24 | Claude Code | docs 번호 재정렬(00–23 연속, 대응표는 docs/20 변경 기록), Hardware-List를 견적서 품목으로 교체, 견적서 원본 .gitignore | 이 커밋 | pytest -q, ruff, 링크 검사 | 위 줄까지의 docs 번호는 재정렬 전 번호 | —
 2026-11-24 | Claude Code | 갈래 A: Open Images 장애물 부분집합 구성기(yll.datasets.openimages) + Colab 학습 노트북 | 이 커밋 | pytest -q (141 passed), 실제 Open Images dry-run(validation), 클래스당 2장 실다운로드 + 로컬 1 epoch, 노트북 셀 9/9 로컬 실행 | 끝난 학습 재실행 시 coco8로 학습되던 버그 수정 | Colab 런타임 미검증
+2026-11-26 | Codex | PHASE 03 일부 및 Colab 학습 인계 보호 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q; .venv\Scripts\ruff.exe check src tests; .venv\Scripts\python.exe -m yll.schema --out schemas --check | 152 passed, Ruff·스키마 검사 통과; 합성 광선 영상 투영 및 캐시·학습 기록 일치 검사 추가 | 당시 실제 Colab 및 하드웨어 미검증; 군집·대응·시간 게이트·camera-only 출력·판단 모델 미구현
+2026-11-26 | Codex | PHASE 03·05·06 합성 경로 일부 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q; .venv\Scripts\ruff.exe check src tests; .venv\Scripts\python.exe -m yll.schema --out schemas --check; .venv\Scripts\python.exe -m yll.synthetic_training --config configs/synthetic_training.yaml --out results/synthetic/model-v2.json | 177 passed, Ruff·스키마 통과; 합성 48개 예제로 모델 학습·산출물 생성 | 같은 장면 템플릿 반복; 실제 Colab·센서·보정·성능 미검증; B0–B3 비교·섹터 출력 등 수락 기준 미완료
 ```

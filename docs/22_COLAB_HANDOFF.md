@@ -4,8 +4,11 @@ YOLO26n 추론·학습과 LiDAR 연동 실험의 일부는 Google Colab에서, C
 이 문서는 Colab 작업이 저장소 계약을 깨지 않고 다시 돌아오게 하는 규칙이다.
 
 - 추론·LiDAR 실험 노트북: [`notebooks/YLL_colab_yolo26n_lidar.ipynb`](../notebooks/YLL_colab_yolo26n_lidar.ipynb) — [Colab에서 열기](https://colab.research.google.com/github/Protocol314/YLL/blob/main/notebooks/YLL_colab_yolo26n_lidar.ipynb)
+- 합성 융합 판단 모델 노트북: [`notebooks/YLL_colab_synthetic_fusion_train.ipynb`](../notebooks/YLL_colab_synthetic_fusion_train.ipynb) — [Colab에서 열기](https://colab.research.google.com/github/Protocol314/YLL/blob/main/notebooks/YLL_colab_synthetic_fusion_train.ipynb). 실행·한계는 [docs/24](24_SYNTHETIC_FUSION_TRAINING.md).
 - **학습 노트북**: [`notebooks/YLL_colab_train_obstacles.ipynb`](../notebooks/YLL_colab_train_obstacles.ipynb) — [Colab에서 열기](https://colab.research.google.com/github/Protocol314/YLL/blob/main/notebooks/YLL_colab_train_obstacles.ipynb). Open Images 일부로 YOLO26n 장애물 검출기를 사전학습하고(데이터셋은 Drive zip 캐시, 끊기면 이어서 학습), Pi용 NCNN/ONNX와 `training_manifest.json`을 만든다. 장비가 오면 `CUSTOM_DATA_YAML`·`BASE_WEIGHTS`로 직접 촬영 데이터 2단계 학습.
   - 로컬 검증(2026-11-24): 셀 9개 순서 실행 통과(validation 분할, 클래스당 2장, 1 epoch, imgsz 160). 실제 Colab 런타임과 장시간 학습은 미검증.
+  - 2026-11-26 변경: 캐시 설정과 학습 실행의 기록된 지문을 확인한다. 수정 후 노트북 전체와 Colab 실행은 미검증이며, 새 `yll.colab_guard` 모듈이 같은 저장소 개정판에 있어야 한다.
+  - 이미 진행 중인 이전 노트북 실행은 그대로 유지하고 로그·가중치를 보존한다. 새 노트북은 식별 기록이 없는 기존 `RUN_NAME`의 재개를 차단한다. 새 실행에는 새 이름을 사용한다. 사용자 지정 `data.yaml` 해시만으로 이미지·라벨의 변경이나 세션 분할 누수를 확인할 수 없다.
 
 ## 0. 검증 상태 (2026-11-24)
 
