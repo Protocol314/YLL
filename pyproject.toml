@@ -23,6 +23,10 @@ dev = [
 vision = [
   "ultralytics>=8.4.0",
 ]
+dashboard = [
+  "numpy>=1.24",
+  "Pillow>=9.0",
+]
 # 이후 단계에서 근거와 함께 추가하고 docs/20에 기록한다:
 #   geometry: numpy (PHASE 03)
 #   ml:       scikit-learn (PHASE 06)
@@ -30,6 +34,9 @@ vision = [
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"yll.dashboard" = ["web/*.html", "web/*.css", "web/*.js"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

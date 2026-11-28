@@ -35,6 +35,7 @@ uv pip install --python .venv -e ".[dev]"
 - 합성 LiDAR·영상 대응과 경량 판단 모델 학습은 [docs/24](docs/24_SYNTHETIC_FUSION_TRAINING.md) 및 [`notebooks/YLL_colab_synthetic_fusion_train.ipynb`](notebooks/YLL_colab_synthetic_fusion_train.ipynb)를 참고한다. 합성 시험은 실제 장비의 성능 검증이 아니다.
 - 학습된 YOLO로 도식 이미지를 실제 추론하고 같은 가상 장면의 LiDAR와 연결하는 시험은 [docs/25](docs/25_YOLO_SYNTHETIC_EXPERIMENT.md)를 참고한다. 이 경로와 위 노트북의 모의 검출기 경로는 다르다.
 - 합성 YOLO 미검출 진단과 외관·배경·위치 등을 다양화한 재학습 시험은 [docs/26](docs/26_SYNTHETIC_MISS_AND_DIVERSITY.md)에 기록했다.
+- 합성 기록 통합 대시보드: 프로젝트 루트에서 `.venv\Scripts\python.exe -m yll.dashboard.server`를 실행한다. 브라우저가 자동으로 열리며 `Ctrl+C`로 종료한다. NumPy와 Pillow가 없다면 `uv pip install --python .venv -e ".[dashboard]"`로 설치한다. 기록 출처·조작법·한계는 [docs/27](docs/27_SYNTHETIC_DASHBOARD.md)을 참조한다.
 - 계약 정본: `src/yll/types.py` → 생성된 `schemas/*.schema.json`. 계약 적합성 사례: `fixtures/synthetic/`.
 
 ## 문서 패키지 안내
@@ -88,6 +89,7 @@ uv pip install --python .venv -e ".[dev]"
 | 모의 센서 기반 경량 모델 학습 | [24](docs/24_SYNTHETIC_FUSION_TRAINING.md) |
 | 실제 YOLO와 합성 RGB·LiDAR 연결 | [25](docs/25_YOLO_SYNTHETIC_EXPERIMENT.md) |
 | 합성 YOLO 미검출 진단·다양화 시험 | [26](docs/26_SYNTHETIC_MISS_AND_DIVERSITY.md) |
+| 합성 장면 통합 대시보드 | [27](docs/27_SYNTHETIC_DASHBOARD.md) |
 | 에이전트 작업 요청문·인수인계·독립 리뷰 | [`prompts/`](prompts/00_MASTER_START.md) |
 | 체크리스트 | [`checklists/`](checklists/00_ENVIRONMENT.md) |
 

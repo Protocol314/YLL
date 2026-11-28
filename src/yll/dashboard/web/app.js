@@ -1,0 +1,128 @@
+"use strict";
+
+const $ = (id) => document.getElementById(id);
+const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
+const state = { session: null, frame: null, timer: null, request: 0, index: 0, busy: false };
+const labels = { camera_only: "영상 단독", lidar_only: "LiDAR 단독", confirmed_fused: "융합", ambiguous: "대응 불확실", stale: "오래된 관측", WARNING: "경고", UNKNOWN: "판단 미확정", CLEAR_IN_TESTED_AREA: "검사 영역 내 특이사항 없음" };
+const reasonLabels = { NO_VALID_LIDAR_ASSOCIATION: "유효한 LiDAR 대응 없음", BACKGROUND_AMBIGUITY: "배경 반사 가능성", STALE: "관측 시각 경과", MISSING_TRANSFORM: "변환 정보 없음" };
+const safeText = (value, fallback = "—") => value === null || value === undefined || value === "" ? fallback : String(value);
+const finite = (value) => typeof value === "number" && Number.isFinite(value);
+function setText(id, value) { $(id).textContent = safeText(value); }
+function node(tag, text, cls) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; }
+function showError(message) { const el = $("notice"); el.textContent = message; el.classList.add("error"); }
+async function getJson(path) {
+  const response = await fetch(path, { headers: { "X-YLL-Token": token }, cache: "no-store" });
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  return response.json();
+}
+function setEnabled(enabled) { for (const id of ["play", "previous", "next", "timeline"]) $(id).disabled = !enabled; }
+function stop() { if (state.timer) clearInterval(state.timer); state.timer = null; $("play-icon").textContent = "▶"; $("play-label").textContent = "재생"; $("play").setAttribute("aria-label", "재생"); }
+function timestamp(value) { return value === null || value === undefined ? "미제공" : `${String(value)} ns`; }
+function displayRange(object) {
+  if (finite(object.measured_range_m)) return [`${object.measured_range_m.toFixed(2)} m`, "합성 LiDAR 관측 거리"];
+  if (finite(object.estimated_range_m)) return [`${object.estimated_range_m.toFixed(2)} m`, "추정 거리"];
+  return ["거리 미확정", "출처: UNKNOWN"];
+}
+function renderObjects(frame) {
+  const objects = Array.isArray(frame.fusion?.objects) ? frame.fusion.objects : [];
+  const body = $("objects-body"); body.replaceChildren();
+  setText("object-count", `${objects.length}개`);
+  if (!objects.length) { const tr = node("tr"); const td = node("td", "이 장면에 표시할 융합 객체가 없습니다."); td.colSpan = 4; tr.append(td); body.append(tr); return; }
+  for (const object of objects) {
+    const tr = node("tr"), who = node("td"), decision = node("td"), distance = node("td", undefined, "range"), reason = node("td", undefined, "reason");
+    who.append(node("span", safeText(object.class_name, "객체"), "object-name"), node("span", labels[object.status] || safeText(object.status), "state"));
+    const verdict = object.decision === "UNKNOWN" ? "판단 미확정" : (labels[object.decision] || safeText(object.decision));
+    decision.textContent = verdict;
+    const [rangeText, source] = displayRange(object); distance.append(document.createTextNode(rangeText), node("small", source));
+    const reasons = Array.isArray(object.reason_codes) ? object.reason_codes.map((value) => reasonLabels[value] || String(value)) : [];
+    const age = finite(object.observation_age_ms) ? `관측 경과 ${object.observation_age_ms.toFixed(1)} ms` : "";
+    reason.textContent = [...reasons, age].filter(Boolean).join(" · ") || "—";
+    tr.append(who, decision, distance, reason); body.append(tr);
+  }
+}
+function renderCamera(camera) {
+  const wrap = $("camera-wrap"), img = $("camera-image"), svg = $("boxes"); svg.replaceChildren();
+  const width = camera?.width, height = camera?.height;
+  const uri = camera?.image_data_uri;
+  if (typeof uri !== "string" || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(uri) || !finite(width) || !finite(height) || width <= 0 || height <= 0) {
+    img.removeAttribute("src"); wrap.classList.remove("has-image"); return;
+  }
+  img.src = uri; wrap.classList.add("has-image");
+  svg.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  const detections = Array.isArray(camera.detections) ? camera.detections : [];
+  for (const detection of detections) {
+    const box = detection.bbox_xyxy_px;
+    if (!Array.isArray(box) || box.length !== 4 || !box.every(finite)) continue;
+    const [x1,y1,x2,y2] = box;
+    if (x2 <= x1 || y2 <= y1) continue;
+    const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
+    for (const [key, value] of Object.entries({ x: x1, y: y1, width: x2-x1, height: y2-y1, fill: "none", stroke: "#ffffff", "stroke-width": Math.max(2, width/350) })) rect.setAttribute(key, value);
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title"); title.textContent = `${safeText(detection.class_name, "객체")} ${finite(detection.confidence) ? Math.round(detection.confidence*100)+"%" : ""}`; rect.append(title); svg.append(rect);
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text"); text.setAttribute("x", String(x1+3)); text.setAttribute("y", String(Math.max(14,y1-5))); text.setAttribute("font-size", String(Math.max(14,width/48))); text.setAttribute("font-weight", "bold"); text.setAttribute("fill", "#fff"); text.setAttribute("paint-order", "stroke"); text.setAttribute("stroke", "#000"); text.setAttribute("stroke-width", "3"); text.textContent = `${safeText(detection.class_name, "객체")} ${finite(detection.confidence) ? Math.round(detection.confidence*100)+"%" : ""}`; svg.append(text);
+  }
+  setText("camera-model", camera.model_id || "모델 정보 미제공"); setText("detection-count", `검출 ${detections.length}개`);
+}
+function renderLidar(lidar) {
+  const canvas = $("lidar-plot"), bounds = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+  if (!bounds.width || !bounds.height) return;
+  canvas.width = Math.round(bounds.width*ratio); canvas.height = Math.round(bounds.height*ratio);
+  const ctx = canvas.getContext("2d"); ctx.scale(ratio,ratio);
+  const w = bounds.width, h = bounds.height, cx = w/2, cy = h/2, radius = Math.max(1,Math.min(w,h)*0.39);
+  ctx.strokeStyle = "#3d3d3d"; ctx.lineWidth = 1;
+  for (let i=1;i<=4;i++) { ctx.beginPath(); ctx.arc(cx,cy,radius*i/4,0,Math.PI*2); ctx.stroke(); }
+  ctx.beginPath(); ctx.moveTo(cx-radius,cy); ctx.lineTo(cx+radius,cy); ctx.moveTo(cx,cy-radius); ctx.lineTo(cx,cy+radius); ctx.stroke();
+  const max = finite(lidar?.range_max_m) && lidar.range_max_m>0 ? lidar.range_max_m : null;
+  if (max && Array.isArray(lidar.rays)) {
+    ctx.fillStyle = "#f0f0f0";
+    for (const ray of lidar.rays) { if (!ray.valid || !finite(ray.range_m) || !finite(ray.angle_rad) || ray.range_m < 0 || ray.range_m > max) continue; const r=radius*ray.range_m/max, x=cx-Math.sin(ray.angle_rad)*r, y=cy-Math.cos(ray.angle_rad)*r; ctx.beginPath(); ctx.arc(x,y,2.1,0,Math.PI*2); ctx.fill(); }
+    ctx.fillStyle="#aaa"; ctx.font="12px Arial"; ctx.fillText(`${max.toFixed(1)} m`,cx+7,cy-radius+12);
+  }
+  ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(cx,cy,3.5,0,Math.PI*2); ctx.fill();
+  setText("lidar-count", `유효 ${safeText(lidar?.valid_count)} / 전체 ${safeText(lidar?.ray_count)}`);
+}
+function render(frame) {
+  state.frame = frame; state.index = frame.index;
+  $("timeline").value = String(frame.index); setText("position", `${frame.index+1} / ${frame.frame_count}`);
+  renderCamera(frame.camera); renderLidar(frame.lidar); renderObjects(frame);
+  const summary = frame.summary || {};
+  setText("metric-fused", summary.fused_count); setText("metric-camera", summary.camera_only_count); setText("metric-lidar", summary.lidar_only_count);
+  setText("metric-risk", `${safeText(summary.warning_count)} / ${safeText(summary.hold_count)}`);
+  setText("quick-fused", summary.fused_count); setText("quick-camera", summary.camera_only_count);
+  setText("quick-lidar", summary.lidar_only_count);
+  setText("quick-risk", `${safeText(summary.warning_count)} / ${safeText(summary.hold_count)}`);
+  setText("diag-scene", `${safeText(frame.scene_id)} / ${safeText(frame.session_id)}`);
+  setText("diag-camera", timestamp(frame.timestamps?.camera_capture_ns));
+  setText("diag-scan", `${timestamp(frame.timestamps?.scan_first_ray_ns)} / ${timestamp(frame.timestamps?.scan_end_ns)}`);
+  setText("diag-domain", frame.timestamps?.time_domain);
+  setText("diag-calibration", `${safeText(frame.calibration_id)} / ${frame.calibration_validated === true ? "검증됨" : frame.calibration_validated === false ? "미검증" : "검증 여부 미제공"}`);
+  setText("diag-split", frame.split);
+}
+async function loadFrame(index) {
+  if (!state.session) return;
+  const bounded = Math.max(0,Math.min(state.session.frame_count-1,Number(index) || 0));
+  const request = ++state.request;
+  state.busy = true;
+  try { const frame = await getJson(`/api/frame?index=${encodeURIComponent(bounded)}`); if (request !== state.request) return; render(frame); }
+  catch (_) { if (request === state.request) { stop(); showError("장면을 불러오지 못했습니다. 로컬 재생 서버 상태를 확인해 주세요."); } }
+  finally { if (request === state.request) state.busy = false; }
+}
+$("play").addEventListener("click", () => {
+  if (state.timer) { stop(); return; }
+  $("play-icon").textContent="Ⅱ"; $("play-label").textContent="일시정지"; $("play").setAttribute("aria-label","일시정지");
+  state.timer=setInterval(() => { if (!state.busy) loadFrame((state.index+1)%state.session.frame_count); },500);
+});
+$("previous").addEventListener("click", () => { stop(); loadFrame(state.index-1); });
+$("next").addEventListener("click", () => { stop(); loadFrame(state.index+1); });
+$("timeline").addEventListener("input", (event) => { stop(); loadFrame(event.target.value); });
+window.addEventListener("resize", () => { if (state.frame) renderLidar(state.frame.lidar); });
+async function start() {
+  try {
+    if (!token) throw new Error("missing token");
+    const session = await getJson("/api/session");
+    if (!Number.isInteger(session.frame_count) || session.frame_count < 1) throw new Error("empty session");
+    state.session = session; $("timeline").max = String(session.frame_count-1); setEnabled(true);
+    $("notice").textContent = `${safeText(session.source_label, "합성 재생")} · ${session.frame_count}개 장면. ${safeText(session.scenes_note, "실제 센서나 실시간 추론 결과가 아닙니다.")}`;
+    await loadFrame(0);
+  } catch (_) { setEnabled(false); showError("재생 정보를 불러오지 못했습니다. 로컬 재생 서버를 다시 실행해 주세요."); }
+}
+start();

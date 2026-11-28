@@ -1,0 +1,116 @@
+"""로컬 합성 재생 HTTP 경계의 읽기 전용 동작 검사."""
+
+from __future__ import annotations
+
+import http.client
+import io
+import json
+import threading
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from yll.dashboard import server as dashboard
+
+
+class DummyReplay:
+    def session(self) -> dict[str, int]:
+        return {"frame_count": 2}
+
+    def snapshot(self, index: int) -> dict[str, object]:
+        if index not in (0, 1):
+            raise IndexError(index)
+        return {"index": index, "range_m": None, "range_source": "UNKNOWN"}
+
+
+@pytest.fixture
+def http_server(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> SimpleNamespace:
+    monkeypatch.setattr(dashboard, "WEB_DIR", tmp_path)
+    for name in ("index.html", "styles.css", "app.js"):
+        (tmp_path / name).write_text(name, encoding="utf-8")
+    return SimpleNamespace(
+        server_address=("127.0.0.1", 8765),
+        server_port=8765,
+        provider=DummyReplay(),
+        provider_lock=threading.Lock(),
+        token="test-token",
+    )
+
+
+class MemorySocket:
+    def __init__(self, request: bytes) -> None:
+        self.request = request
+        self.response = bytearray()
+
+    def makefile(self, mode: str, *args: object, **kwargs: object) -> io.BytesIO:
+        return io.BytesIO(self.request)
+
+    def sendall(self, data: bytes) -> None:
+        self.response.extend(data)
+
+
+def get(
+    server: SimpleNamespace,
+    path: str,
+    headers: dict[str, str] | None = None,
+    method: str = "GET",
+) -> tuple[int, http.client.HTTPMessage, bytes]:
+    values = {"Host": f"127.0.0.1:{server.server_port}", **(headers or {})}
+    header_lines = "".join(f"{key}: {value}\r\n" for key, value in values.items())
+    request = f"{method} {path} HTTP/1.0\r\n{header_lines}\r\n".encode("latin-1")
+    sock = MemorySocket(request)
+    dashboard.DashboardHandler(sock, ("127.0.0.1", 1234), server)
+    result_socket = MemorySocket(bytes(sock.response))
+    response = http.client.HTTPResponse(result_socket)
+    response.begin()
+    return response.status, response.headers, response.read()
+
+
+def test_static_allowlist_and_security_headers(http_server: SimpleNamespace) -> None:
+    for path in ("/", "/index.html", "/styles.css", "/app.js"):
+        status, headers, _ = get(http_server, path)
+        assert status == 200
+        assert headers["Cache-Control"] == "no-store"
+        assert headers["X-Content-Type-Options"] == "nosniff"
+        assert "default-src 'self'" in headers["Content-Security-Policy"]
+        assert "frame-ancestors 'none'" in headers["Content-Security-Policy"]
+        assert headers["Referrer-Policy"] == "no-referrer"
+    for path in ("/.git/config", "/../server.py", "/%2e%2e/server.py", "/api/unknown"):
+        assert get(http_server, path)[0] == 404
+
+
+def test_api_requires_token_and_authorized_frame(http_server: SimpleNamespace) -> None:
+    for token in (None, "wrong", "é", "a" * 129):
+        headers = {} if token is None else {"X-YLL-Token": token}
+        assert get(http_server, "/api/session", headers)[0] == 403
+    headers = {"X-YLL-Token": http_server.token}
+    status, _, body = get(http_server, "/api/session", headers)
+    assert status == 200
+    assert json.loads(body) == {"frame_count": 2}
+    status, _, body = get(http_server, "/api/frame?index=1", headers)
+    assert status == 200
+    assert json.loads(body) == {"index": 1, "range_m": None, "range_source": "UNKNOWN"}
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "/api/frame",
+        "/api/frame?index=",
+        "/api/frame?index=-1",
+        "/api/frame?index=1.0",
+        "/api/frame?index=2",
+        "/api/frame?index=1234567",
+        "/api/frame?index=0&index=1",
+        "/api/frame?index=0&extra=1",
+        "/api/session?index=0",
+    ],
+)
+def test_invalid_queries_are_rejected(http_server: SimpleNamespace, path: str) -> None:
+    assert get(http_server, path, {"X-YLL-Token": http_server.token})[0] == 400
+
+
+def test_host_and_write_methods_are_rejected(http_server: SimpleNamespace) -> None:
+    assert get(http_server, "/", {"Host": "attacker.example"})[0] == 403
+    assert get(http_server, "/api/session", method="POST")[0] in (400, 403, 404, 405, 501)
