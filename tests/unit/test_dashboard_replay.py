@@ -122,6 +122,44 @@ def test_selectable_fixture_shows_near_warning_and_unobserved_rear_sector() -> N
     assert provider.verification_snapshot() == frame
 
 
+def test_low_obstacle_retains_camera_warning_without_lidar_match() -> None:
+    provider = ReplayProvider()
+    scene_id = "below-plane-obstacle"
+    assert scene_id in {item["id"] for item in provider.session()["verification_scenes"]}
+    frame = provider.verification_snapshot(scene_id)
+    assert frame["scene_id"] == scene_id
+    assert frame["data_kind"] == "synthetic_verification"
+    assert frame["camera"]["model_id"] is None
+    assert frame["camera"]["detection_source"] == "synthetic_fixture"
+    detection, = frame["camera"]["detections"]
+    candidate, = [
+        item for item in frame["fusion"]["candidates"] if item["camera_detection_id"] is not None
+    ]
+    assert candidate["status"] == "camera_only"
+    assert candidate["lidar_cluster_ids"] == []
+    assert candidate["camera_detection_id"] == detection["detection_id"]
+    warning, = [item for item in frame["fusion"]["objects"] if item["decision"] == "WARNING"]
+    assert warning["status"] == "camera_only"
+    assert warning["camera_detection_id"] == detection["detection_id"]
+    assert warning["range_source"] == "UNKNOWN"
+    assert warning["measured_range_m"] is None
+    assert warning["estimated_range_m"] is None
+    assert warning["bearing_laser_rad"] is None
+
+    # LiDAR의 수평 정면 광선은 낮은 상자 위를 지나 배경 벽에 도달한다.
+    front_ray = min(frame["lidar"]["rays"], key=lambda ray: abs(ray["angle_rad"]))
+    assert front_ray["range_m"] == pytest.approx(4.0)
+    assert any(
+        item["status"] == "lidar_only" and item["measured_range_m"] >= 4.0
+        for item in frame["fusion"]["objects"]
+    )
+    risk = frame["risk_sectors"]
+    assert risk["unlocated_warning_ids"] == [warning["object_id"]]
+    assert not any(sector["warning_ids"] for sector in risk["sectors"])
+    with pytest.raises(KeyError):
+        provider.verification_snapshot("unknown")
+
+
 def test_replay_refuses_tampered_recording(tmp_path) -> None:
     (tmp_path / "audit.json").write_text(
         json.dumps({"scenes_jsonl_sha256": hashlib.sha256(b"original").hexdigest()}),

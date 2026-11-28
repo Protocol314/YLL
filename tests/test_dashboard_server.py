@@ -23,8 +23,10 @@ class DummyReplay:
             raise IndexError(index)
         return {"index": index, "range_m": None, "range_source": "UNKNOWN"}
 
-    def verification_snapshot(self) -> dict[str, str]:
-        return {"data_kind": "synthetic_verification", "scene_id": "near-obstacle-08m"}
+    def verification_snapshot(self, scene_id: str = "near-obstacle-08m") -> dict[str, str]:
+        if scene_id not in {"near-obstacle-08m", "below-plane-obstacle"}:
+            raise KeyError(scene_id)
+        return {"data_kind": "synthetic_verification", "scene_id": scene_id}
 
 
 @pytest.fixture
@@ -88,6 +90,7 @@ def test_api_requires_token_and_authorized_frame(http_server: SimpleNamespace) -
         headers = {} if token is None else {"X-YLL-Token": token}
         assert get(http_server, "/api/session", headers)[0] == 403
         assert get(http_server, "/api/verification", headers)[0] == 403
+        assert get(http_server, "/api/verification?scene=below-plane-obstacle", headers)[0] == 403
     headers = {"X-YLL-Token": http_server.token}
     status, _, body = get(http_server, "/api/session", headers)
     assert status == 200
@@ -101,6 +104,9 @@ def test_api_requires_token_and_authorized_frame(http_server: SimpleNamespace) -
         "data_kind": "synthetic_verification",
         "scene_id": "near-obstacle-08m",
     }
+    status, _, body = get(http_server, "/api/verification?scene=below-plane-obstacle", headers)
+    assert status == 200
+    assert json.loads(body)["scene_id"] == "below-plane-obstacle"
 
 
 @pytest.mark.parametrize(
@@ -116,6 +122,9 @@ def test_api_requires_token_and_authorized_frame(http_server: SimpleNamespace) -
         "/api/frame?index=0&extra=1",
         "/api/session?index=0",
         "/api/verification?index=0",
+        "/api/verification?scene=",
+        "/api/verification?scene=unknown",
+        "/api/verification?scene=below-plane-obstacle&scene=near-obstacle-08m",
     ],
 )
 def test_invalid_queries_are_rejected(http_server: SimpleNamespace, path: str) -> None:

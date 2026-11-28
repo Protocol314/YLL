@@ -2,7 +2,7 @@
 
 const $ = (id) => document.getElementById(id);
 const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
-const state = { session: null, frame: null, timer: null, request: 0, index: 0, busy: false, verification: false };
+const state = { session: null, frame: null, timer: null, request: 0, index: 0, busy: false, verificationId: null };
 const labels = { camera_only: "영상 단독", lidar_only: "LiDAR 단독", confirmed_fused: "융합", ambiguous: "대응 불확실", stale: "오래된 관측", WARNING: "경고", UNKNOWN: "판단 미확정", CLEAR_IN_TESTED_AREA: "검사 영역 내 특이사항 없음" };
 const reasonLabels = { NO_VALID_LIDAR_ASSOCIATION: "유효한 LiDAR 대응 없음", BACKGROUND_AMBIGUITY: "배경 반사 가능성", STALE: "관측 시각 경과", MISSING_TRANSFORM: "변환 정보 없음", VALID_LIDAR_OBSTACLE: "유효한 LiDAR 근거리 장애물" };
 const safeText = (value, fallback = "—") => value === null || value === undefined || value === "" ? fallback : String(value);
@@ -39,6 +39,9 @@ function renderObjects(frame) {
     const verdict = object.decision === "UNKNOWN" ? "판단 미확정" : (labels[object.decision] || safeText(object.decision));
     decision.textContent = verdict;
     const [rangeText, source] = displayRange(object); distance.append(document.createTextNode(rangeText), node("small", source));
+    if (object.status === "camera_only" && !finite(object.bearing_laser_rad)) {
+      distance.append(node("small", "LiDAR 방향 미확정"));
+    }
     const reasons = Array.isArray(object.reason_codes) ? object.reason_codes.map((value) => reasonLabels[value] || String(value)) : [];
     const age = finite(object.observation_age_ms) ? `관측 경과 ${object.observation_age_ms.toFixed(1)} ms` : "";
     reason.textContent = [...reasons, age].filter(Boolean).join(" · ") || "—";
@@ -47,10 +50,15 @@ function renderObjects(frame) {
 }
 function renderCamera(camera, verification) {
   const wrap = $("camera-wrap"), img = $("camera-image"), svg = $("boxes"); svg.replaceChildren();
-  img.alt = verification ? "0.8 m 장애물이 있는 검증용 합성 영상" : "합성 카메라 장면과 YOLO 검출 영역";
-  const detections = !verification && Array.isArray(camera?.detections) ? camera.detections : [];
+  const fixtureBoxes = verification && camera?.detection_source === "synthetic_fixture";
+  img.alt = fixtureBoxes ? "LiDAR 스캔 평면 아래의 낮은 장애물과 모의 박스"
+    : verification ? "0.8 m 장애물이 있는 검증용 합성 영상" : "합성 카메라 장면과 YOLO 검출 영역";
+  const detections = (!verification || fixtureBoxes) && Array.isArray(camera?.detections)
+    ? camera.detections : [];
   setText("camera-model", verification ? "YOLO 추론 미실행" : camera?.model_id || "모델 정보 미제공");
-  setText("detection-count", verification ? "검증용 합성 영상" : `검출 ${detections.length}개`);
+  const detectionSummary = fixtureBoxes ? `모의 박스 ${detections.length}개`
+    : verification ? "검증용 합성 영상" : `검출 ${detections.length}개`;
+  setText("detection-count", detectionSummary);
   const width = camera?.width, height = camera?.height;
   const uri = camera?.image_data_uri;
   if (typeof uri !== "string" || !/^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(uri) || !finite(width) || !finite(height) || width <= 0 || height <= 0) {
@@ -65,8 +73,14 @@ function renderCamera(camera, verification) {
     if (x2 <= x1 || y2 <= y1) continue;
     const rect = document.createElementNS("http://www.w3.org/2000/svg", "rect");
     for (const [key, value] of Object.entries({ x: x1, y: y1, width: x2-x1, height: y2-y1, fill: "none", stroke: "#ffffff", "stroke-width": Math.max(2, width/350) })) rect.setAttribute(key, value);
-    const title = document.createElementNS("http://www.w3.org/2000/svg", "title"); title.textContent = `${safeText(detection.class_name, "객체")} ${finite(detection.confidence) ? Math.round(detection.confidence*100)+"%" : ""}`; rect.append(title); svg.append(rect);
-    const text = document.createElementNS("http://www.w3.org/2000/svg", "text"); text.setAttribute("x", String(x1+3)); text.setAttribute("y", String(Math.max(14,y1-5))); text.setAttribute("font-size", String(Math.max(14,width/48))); text.setAttribute("font-weight", "bold"); text.setAttribute("fill", "#fff"); text.setAttribute("paint-order", "stroke"); text.setAttribute("stroke", "#000"); text.setAttribute("stroke-width", "3"); text.textContent = `${safeText(detection.class_name, "객체")} ${finite(detection.confidence) ? Math.round(detection.confidence*100)+"%" : ""}`; svg.append(text);
+    if (fixtureBoxes) {
+      rect.setAttribute("class", "fixture-box");
+      rect.setAttribute("stroke-dasharray", "8 4");
+    }
+    const label = fixtureBoxes ? "모의 박스"
+      : `${safeText(detection.class_name, "객체")} ${finite(detection.confidence) ? Math.round(detection.confidence*100)+"%" : ""}`;
+    const title = document.createElementNS("http://www.w3.org/2000/svg", "title"); title.textContent = label; rect.append(title); svg.append(rect);
+    const text = document.createElementNS("http://www.w3.org/2000/svg", "text"); text.setAttribute("x", String(x1+3)); text.setAttribute("y", String(Math.max(14,y1-5))); text.setAttribute("font-size", String(Math.max(14,width/48))); text.setAttribute("font-weight", "bold"); text.setAttribute("fill", "#fff"); text.setAttribute("paint-order", "stroke"); text.setAttribute("stroke", "#000"); text.setAttribute("stroke-width", "3"); text.textContent = label; svg.append(text);
   }
 }
 function renderLidar(lidar) {
@@ -157,16 +171,21 @@ const isVerification = (frame) => frame?.data_kind === "synthetic_verification";
 
 function render(frame) {
   const verification = isVerification(frame);
+  const fixtureBoxes = verification && frame.camera?.detection_source === "synthetic_fixture";
   state.frame = frame;
   if (!verification) {
     state.index = frame.index;
     $("timeline").value = String(frame.index);
   }
-  const verificationLabel = state.session.verification_scene?.label;
+  const verificationLabel = $("scene-select").selectedOptions[0]?.textContent;
   setText("scene-source", verification ? verificationLabel : "합성 장면 재생");
-  setText("scene-description", verification ? "근거리 LiDAR 경고와 무반사 구간을 확인합니다." : "저장된 YOLO 검출과 규칙 기반 융합 결과를 표시합니다.");
-  setText("camera-detector-heading", verification ? "· 검증용" : "+ YOLO");
-  setText("decision-source", verification ? "합성 LiDAR 규칙 판단" : "기록된 규칙 기반 판단");
+  const sceneDescription = fixtureBoxes ? "LiDAR 스캔 평면 아래 장애물의 영상 경고를 확인합니다."
+    : verification ? "근거리 LiDAR 경고와 무반사 구간을 확인합니다."
+    : "저장된 YOLO 검출과 규칙 기반 융합 결과를 표시합니다.";
+  setText("scene-description", sceneDescription);
+  setText("camera-detector-heading", fixtureBoxes ? "· 모의 박스" : verification ? "· 검증용" : "+ YOLO");
+  setText("decision-source", fixtureBoxes ? "합성 영상·LiDAR 규칙 판단"
+    : verification ? "합성 LiDAR 규칙 판단" : "기록된 규칙 기반 판단");
   setText("position", verification ? "검증 장면" : `${frame.index + 1} / ${frame.frame_count}`);
   setText("control-note", verification ? "정적 합성 장면" : "0.5초 간격 재생");
   showNotice(verification
@@ -190,34 +209,39 @@ function render(frame) {
 async function loadScene(index) {
   if (!state.session) return;
   const bounded = Math.max(0, Math.min(state.session.frame_count - 1, Number(index) || 0));
-  const verification = state.verification;
-  const path = verification ? "/api/verification" : `/api/frame?index=${bounded}`;
+  const verificationId = state.verificationId;
+  const path = verificationId
+    ? `/api/verification?${new URLSearchParams({ scene: verificationId })}`
+    : `/api/frame?index=${bounded}`;
   const request = ++state.request;
   state.busy = true;
   try {
     const frame = await getJson(path);
     if (request !== state.request) return;
-    if (isVerification(frame) !== verification) throw new Error("unexpected scene");
+    if (isVerification(frame) !== Boolean(verificationId)
+        || (verificationId ? frame.scene_id !== verificationId : frame.index !== bounded)) {
+      throw new Error("unexpected scene");
+    }
     render(frame);
   } catch (_) {
     if (request !== state.request) return;
     stop();
-    state.verification = isVerification(state.frame);
-    $("scene-select").value = state.verification ? state.session.verification_scene.id : "archive";
+    state.verificationId = isVerification(state.frame) ? state.frame.scene_id : null;
+    $("scene-select").value = state.verificationId ?? "archive";
     const context = state.frame ? " 이전 장면을 표시합니다." : " 로컬 재생 서버 상태를 확인해 주세요.";
     showError(`장면을 불러오지 못했습니다.${context}`);
   } finally {
     if (request === state.request) {
       state.busy = false;
-      setEnabled(!state.verification);
+      setEnabled(!state.verificationId);
     }
   }
 }
 $("scene-select").addEventListener("change", (event) => {
   stop();
-  state.verification = event.target.value === state.session.verification_scene?.id;
+  state.verificationId = event.target.value === "archive" ? null : event.target.value;
   setEnabled(false);
-  showNotice(state.verification ? "검증용 합성 장면을 불러오는 중입니다." : "합성 재생 기록으로 돌아가는 중입니다.");
+  showNotice(state.verificationId ? "검증용 합성 장면을 불러오는 중입니다." : "합성 재생 기록으로 돌아가는 중입니다.");
   loadScene(state.index);
 });
 $("play").addEventListener("click", () => {
@@ -238,8 +262,10 @@ async function start() {
     $("timeline").max = String(session.frame_count - 1);
     const picker = $("scene-select");
     picker.options[0].textContent = `합성 재생 기록 · ${session.frame_count}개 장면`;
-    const verification = session.verification_scene;
-    if (verification?.id && verification.label) {
+    const verificationScenes = Array.isArray(session.verification_scenes)
+      ? session.verification_scenes : [session.verification_scene];
+    for (const verification of verificationScenes) {
+      if (!verification?.id || !verification.label) continue;
       const option = node("option", verification.label);
       option.value = verification.id;
       picker.append(option);

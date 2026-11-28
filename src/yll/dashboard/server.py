@@ -101,8 +101,15 @@ class DashboardHandler(BaseHTTPRequestHandler):
             with self.server.provider_lock:
                 if parsed.path == "/api/session" and not parsed.query:
                     result = self.server.provider.session()
-                elif parsed.path == "/api/verification" and not parsed.query:
-                    result = self.server.provider.verification_snapshot()
+                elif parsed.path == "/api/verification":
+                    if not parsed.query:
+                        result = self.server.provider.verification_snapshot()
+                    else:
+                        query = parse_qs(parsed.query, strict_parsing=True, max_num_fields=1)
+                        scenes = query.get("scene", [])
+                        if set(query) != {"scene"} or len(scenes) != 1:
+                            raise ValueError("invalid verification scene")
+                        result = self.server.provider.verification_snapshot(scenes[0])
                 elif parsed.path == "/api/frame":
                     query = parse_qs(parsed.query, strict_parsing=True, max_num_fields=1)
                     indices = query.get("index", [])
