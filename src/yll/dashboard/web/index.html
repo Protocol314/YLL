@@ -17,9 +17,13 @@
   <main class="page">
     <section class="intro">
       <div><p class="eyebrow">OBSERVATION / REPLAY</p><h1>관측을 한눈에<span>.</span></h1><p class="intro-copy">영상과 가상 LiDAR, 융합 결과를 같은 장면에서 살펴봅니다.</p></div>
-      <div class="intro-note"><span>현재 데이터</span><strong>합성 장면 재생</strong><p>실시간 센서가 아닙니다.<br>저장된 YOLO 검출과 규칙 기반 융합 결과를 표시합니다.</p></div>
+      <div class="intro-note"><span>현재 데이터</span><strong id="scene-source">합성 장면 재생</strong><p id="scene-description">저장된 YOLO 검출과 규칙 기반 융합 결과를 표시합니다.</p></div>
     </section>
 
+    <div class="scene-picker">
+      <label for="scene-select">장면 선택</label>
+      <select id="scene-select" disabled><option value="archive">합성 재생 기록</option></select>
+    </div>
     <div class="notice" role="status" id="notice">합성 재생 데이터를 불러오는 중입니다.</div>
 
     <section class="live-summary" aria-label="현재 장면 요약">
@@ -27,12 +31,12 @@
       <div><span>LiDAR 단독</span><strong id="quick-lidar">—</strong></div>
       <div><span>융합 확정</span><strong id="quick-fused">—</strong></div>
       <div><span>경고 / 판단 미확정</span><strong id="quick-risk">—</strong></div>
-      <p>기록된 규칙 기반 판단</p>
+      <p id="decision-source">기록된 규칙 기반 판단</p>
     </section>
 
     <section class="workspace" aria-label="관측 화면">
       <article class="panel camera-panel">
-        <div class="panel-head"><div><p class="eyebrow">CAMERA / DETECTION</p><h2>카메라 영상 <span>+ YOLO</span></h2></div><span class="panel-tag">합성 영상</span></div>
+        <div class="panel-head"><div><p class="eyebrow">CAMERA / DETECTION</p><h2>카메라 영상 <span id="camera-detector-heading">+ YOLO</span></h2></div><span class="panel-tag">합성 영상</span></div>
         <div class="camera-wrap" id="camera-wrap"><img id="camera-image" alt="합성 카메라 장면과 YOLO 검출 영역"><svg id="boxes" aria-hidden="true" preserveAspectRatio="none"></svg><div class="empty-image" id="empty-image">영상을 기다리는 중</div></div>
         <div class="panel-foot"><span id="camera-model">모델 정보 확인 중</span><span id="detection-count">검출 —</span></div>
       </article>
@@ -47,8 +51,8 @@
       <button type="button" id="play" aria-label="재생" disabled><span id="play-icon" aria-hidden="true">▶</span><span id="play-label">재생</span></button>
       <button type="button" class="step" id="previous" aria-label="이전 장면" disabled>‹</button>
       <button type="button" class="step" id="next" aria-label="다음 장면" disabled>›</button>
-      <label class="scrubber"><span class="sr-only">장면 선택</span><input id="timeline" type="range" min="0" max="0" value="0" disabled></label>
-      <span id="position" class="position">— / —</span><span class="control-note">0.5초 간격 재생</span>
+      <label class="scrubber"><span class="sr-only">재생 기록 위치</span><input id="timeline" type="range" min="0" max="0" value="0" disabled></label>
+      <span id="position" class="position">— / —</span><span id="control-note" class="control-note">0.5초 간격 재생</span>
     </section>
 
     <section class="overview">

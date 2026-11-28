@@ -89,6 +89,39 @@ def test_archived_scenes_preserve_coverage_and_unlocated_warnings() -> None:
     assert positioned_unknowns == 1643
 
 
+def test_selectable_fixture_shows_near_warning_and_unobserved_rear_sector() -> None:
+    provider = ReplayProvider()
+    session = provider.session()
+    assert session["frame_count"] == 72
+    assert session["verification_scene"]["id"] == "near-obstacle-08m"
+    frame = provider.verification_snapshot()
+    assert frame["scene_id"] == session["verification_scene"]["id"]
+    assert frame["data_kind"] == "synthetic_verification"
+    assert frame["camera"]["model_id"] is None
+    assert frame["camera"]["detections"] == []
+    assert frame["timestamps"]["time_domain"] == "SIM_TIME"
+
+    sectors = {s["start_deg"]: s for s in frame["risk_sectors"]["sectors"]}
+    front = sectors[0]
+    assert front["end_deg"] == 15
+    assert front["state"] == "WARNING"
+    assert front["min_observed_range_m"] == pytest.approx(0.8)
+    warnings = {obj["object_id"]: obj for obj in frame["fusion"]["objects"]}
+    assert front["warning_ids"]
+    for object_id in front["warning_ids"]:
+        assert warnings[object_id]["decision"] == "WARNING"
+        assert warnings[object_id]["range_source"] == "LIDAR_MEASURED"
+        assert warnings[object_id]["measured_range_m"] == pytest.approx(0.8)
+
+    rear = sectors[-180]
+    assert rear["state"] == "OBSERVATION_UNKNOWN"
+    assert rear["valid_ray_count"] == 0
+    assert rear["min_observed_range_m"] is None
+    assert rear["warning_ids"] == []
+    assert frame["risk_sectors"]["unlocated_warning_ids"] == []
+    assert provider.verification_snapshot() == frame
+
+
 def test_replay_refuses_tampered_recording(tmp_path) -> None:
     (tmp_path / "audit.json").write_text(
         json.dumps({"scenes_jsonl_sha256": hashlib.sha256(b"original").hexdigest()}),

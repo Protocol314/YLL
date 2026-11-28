@@ -35,6 +35,10 @@ button:focus-visible,input:focus-visible{outline-color:#fff}
 .intro{padding:16px 0}
 .intro h1{font-size:clamp(1.8rem,3vw,3rem)}
 .intro-copy{margin-top:8px}
+.scene-picker{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.scene-picker label{flex-shrink:0;color:#bdbdbd;font-size:.875rem}
+.scene-picker select{background:#111;color:#f0f0f0;border:1px solid #616161;padding:7px 12px;font:inherit;min-width:0;max-width:100%}
+.scene-picker select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .notice{margin-bottom:10px;padding:9px 14px}
 .live-summary{display:flex;align-items:center;gap:0;border:1px solid #333;background:#0a0a0a;margin-bottom:10px}
 .live-summary div{display:flex;align-items:baseline;gap:12px;padding:10px 20px;border-right:1px solid #333}

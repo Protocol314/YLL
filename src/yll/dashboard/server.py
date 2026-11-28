@@ -86,7 +86,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 return
             self._send(HTTPStatus.OK, body, content_type)
             return
-        if parsed.path not in {"/api/session", "/api/frame"}:
+        if parsed.path not in {"/api/session", "/api/frame", "/api/verification"}:
             self._error(HTTPStatus.NOT_FOUND, "요청한 항목이 없습니다.")
             return
         token = self.headers.get("X-YLL-Token", "")
@@ -101,6 +101,8 @@ class DashboardHandler(BaseHTTPRequestHandler):
             with self.server.provider_lock:
                 if parsed.path == "/api/session" and not parsed.query:
                     result = self.server.provider.session()
+                elif parsed.path == "/api/verification" and not parsed.query:
+                    result = self.server.provider.verification_snapshot()
                 elif parsed.path == "/api/frame":
                     query = parse_qs(parsed.query, strict_parsing=True, max_num_fields=1)
                     indices = query.get("index", [])
