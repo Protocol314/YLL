@@ -60,8 +60,36 @@
         <div><span>경고 / 보류</span><strong id="metric-risk">—</strong><small>규칙 기반 결과</small></div>
       </div>
       <div class="details-grid">
+        <article class="risk-panel" aria-labelledby="risk-heading">
+          <div class="detail-heading"><h3 id="risk-heading">각도별 위험</h3><span id="risk-frame">합성 재생</span></div>
+          <div class="risk-content">
+            <p id="risk-empty">각도별 관측을 기다리는 중입니다.</p>
+            <div id="risk-view" hidden>
+              <p class="risk-direction">LiDAR 기준 · 0° 전방 · 양수 왼쪽 · 음수 오른쪽</p>
+              <div class="risk-scale" aria-hidden="true"><span>+180°</span><span>0°</span><span>−180°</span></div>
+              <div class="risk-strip" id="risk-strip" aria-hidden="true"></div>
+              <ul class="risk-legend" aria-label="상태별 구간 수">
+                <li><span class="risk-swatch risk-warning" aria-hidden="true"></span><span>경고</span><strong id="risk-warning-count">—</strong></li>
+                <li><span class="risk-swatch risk-unknown" aria-hidden="true"></span><span>관측 미확정</span><strong id="risk-unknown-count">—</strong></li>
+                <li><span class="risk-swatch risk-observed" aria-hidden="true"></span><span>유효 반사 있음</span><strong id="risk-observed-count">—</strong></li>
+              </ul>
+              <div class="risk-unlocated" id="risk-unlocated">
+                <span>방향 미확정 경고 <strong id="risk-unlocated-warning">—</strong></span>
+                <span>방향·판단 미확정 <strong id="risk-unlocated-unknown">—</strong></span>
+              </div>
+              <details>
+                <summary>구간별 상세</summary>
+                <div class="table-scroll" tabindex="0" role="region" aria-label="각도별 관측 표">
+                  <table>
+                    <thead><tr><th scope="col">각도</th><th scope="col">상태</th><th scope="col">유효 광선</th><th scope="col">가장 가까운 관측점</th></tr></thead>
+                    <tbody id="risk-sectors-body"></tbody>
+                  </table>
+                </div>
+              </details>
+            </div>
+          </div>
+        </article>
         <article class="objects"><div class="detail-heading"><h3>관측 객체</h3><span id="object-count">—</span></div><div class="table-scroll"><table><thead><tr><th scope="col">객체 / 상태</th><th scope="col">판단</th><th scope="col">거리</th><th scope="col">근거</th></tr></thead><tbody id="objects-body"><tr><td colspan="4">데이터를 기다리는 중입니다.</td></tr></tbody></table></div></article>
-        <article class="risk-panel"><div class="detail-heading"><h3>각도별 위험</h3><span>SECTORS</span></div><div class="risk-empty"><span class="risk-symbol">—</span><strong>각도별 결과 미제공</strong><p>이 재생 데이터에는 각도별 위험 출력이 없습니다. 관측되지 않은 구간을 안전하다고 판단하지 않습니다.</p></div></article>
       </div>
     </section>
 

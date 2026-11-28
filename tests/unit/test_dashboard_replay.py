@@ -50,6 +50,8 @@ def test_replay_is_deterministic_and_cannot_mutate_recorded_data() -> None:
     assert first == expected
     first["camera"]["detections"].clear()
     first["fusion"]["objects"].clear()
+    first["risk_sectors"]["sectors"].clear()
+    first["risk_sectors"]["unlocated_warning_ids"].clear()
     assert provider.snapshot(0) == expected
     with pytest.raises(IndexError):
         provider.snapshot(-1)
@@ -57,6 +59,34 @@ def test_replay_is_deterministic_and_cannot_mutate_recorded_data() -> None:
         provider.snapshot(provider.session()["frame_count"])
     with pytest.raises(ValueError):
         provider.snapshot(True)
+
+
+def test_archived_scenes_preserve_coverage_and_unlocated_warnings() -> None:
+    """v2 기록 전체에서 경고 누락, 가짜 방향 및 가짜 반사 거리를 검출한다."""
+    provider = ReplayProvider()
+    unlocated_warnings = 0
+    positioned_unknowns = 0
+    for index in range(provider.session()["frame_count"]):
+        frame = provider.snapshot(index)
+        risk = frame["risk_sectors"]
+        sectors = risk["sectors"]
+        assert risk["frame_id"] == frame["lidar"]["frame_id"]
+        assert sum(s["valid_ray_count"] for s in sectors) == frame["lidar"]["valid_count"]
+        assert any(s["state"] == "OBSERVED" for s in sectors)
+        assert not any(s["state"] == "WARNING" for s in sectors)
+        for sector in sectors:
+            if sector["valid_ray_count"] == 0:
+                assert sector["state"] == "OBSERVATION_UNKNOWN"
+                assert sector["min_observed_range_m"] is None
+
+        expected_warnings = [
+            obj["object_id"] for obj in frame["fusion"]["objects"] if obj["decision"] == "WARNING"
+        ]
+        assert risk["unlocated_warning_ids"] == expected_warnings
+        unlocated_warnings += len(expected_warnings)
+        positioned_unknowns += sum(len(s["unknown_ids"]) for s in sectors)
+    assert unlocated_warnings == 60
+    assert positioned_unknowns == 1643
 
 
 def test_replay_refuses_tampered_recording(tmp_path) -> None:

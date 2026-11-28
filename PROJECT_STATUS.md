@@ -26,10 +26,10 @@
 |---|---|---|---|
 | A. YOLO26n 장애물 검출기 | `notebooks/YLL_colab_train_obstacles.ipynb`: Open Images 일부(**2클래스 obstacle·person 확정**, ADR-012)로 사전학습 → Pi용 NCNN/ONNX → 인계 (docs/22) | 사람(Colab 실행) | 사용자 인계: 학습·검증 및 변환 기록 확보, 해시 일치, PC 1장 변환 스모크 통과. 실제 리그·Pi 검증은 남음 |
 | B. 경량 판단 모델 | PHASE 03(투영·군집·대응) → 05(규칙 B0–B3) → 06(특징·LR/MLP). 배송 전에는 **합성 세션으로 파이프라인·사전학습**, 실제 세션이 오면 재학습. 공개 이미지로는 학습 불가(LiDAR+카메라 동시 특징 필요) | 에이전트 | 합성 미검출 진단 후 72장면 다양화·경량 모델 재학습: 정답 매칭 45·미매칭 27. [docs/26](docs/26_SYNTHETIC_MISS_AND_DIVERSITY.md). 실제 대응 신뢰도 학습 및 PHASE 전체 수락은 미완료 |
-| C. 통합 대시보드 | 카메라 영상 + YOLO 박스, LiDAR 점(극좌표), 융합 상태·각도 섹터 위험, 진단을 한 화면에. 지금은 재생 세션으로 만들고, 장비가 오면 ROS 2 실시간 입력으로 바꾼다 | 에이전트 | 합성 72장면과 기록된 YOLO·규칙 결과 재생 화면 구현 ([docs/27](docs/27_SYNTHETIC_DASHBOARD.md)). 각도 섹터 출력은 기록에 없어 미제공으로 표시; ROS 실시간 입력·실측 미구현 |
+| C. 통합 대시보드 | 카메라 영상 + YOLO 박스, LiDAR 점(극좌표), 융합 상태·각도 섹터 위험, 진단을 한 화면에. 지금은 재생 세션으로 만들고, 장비가 오면 ROS 2 실시간 입력으로 바꾼다 | 에이전트 | 합성 72장면에서 YOLO·규칙 결과와 24개 각도 구간 표시. 방향 미확정 영상 경고를 별도 보존 ([docs/27](docs/27_SYNTHETIC_DASHBOARD.md)). ROS 실시간 입력과 실측 검증 대기 |
 | D. 장비 도착 후 | Pi에 Ubuntu 22.04 + ROS 2 Humble, `rplidar_ros` C1, USB 카메라(`v4l2_camera`) → ROS 어댑터 → 대시보드 실시간, Pi YOLO 측정(보류 항목), 첫 보정·촬영 | 함께 | 배송 대기 |
 
-다음 순서: 각도별 위험 출력 계약과 재생 시각화를 이어서 구현한다. 장비 도착 후 보정·동시 수집·독립 정답을 확보해 실제 세션으로 모델을 재학습·평가하고, 검증된 센서 어댑터를 화면에 연결한다. 판단 모델의 실제 성능은 실제 세션 전에는 주장하지 않는다.
+다음 순서: 장비 도착 후 보정·동시 수집·독립 정답을 확보해 실제 세션으로 모델을 재학습·평가하고, 검증된 센서 어댑터를 화면에 연결한다. 실제 센서 세션에서 각도 경계와 경고·미확정 처리를 다시 시험한다.
 
 ## 보류 중
 
@@ -59,4 +59,5 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-11-27 | Codex | 합성 미검출 원인 탐색·다양화 재학습 | 91fe49f + 미커밋 소스 | .venv\Scripts\python.exe -m pytest -q; .venv\Scripts\ruff.exe check src tests; .venv\Scripts\python.exe -m yll.schema --out schemas --check; .venv\Scripts\python.exe -m yll.yolo_synthetic_experiment --config configs/yolo_synthetic_diverse.yaml --out-dir results/summaries/yolo_synthetic/20261127_diverse_v2 | 210 passed, Ruff·스키마 통과; v1 train 미검출 7개 외관 대비; v2 72장면 중 정답 매칭 45·미매칭 27, model 학습, 2회 raw·model SHA 일치 | 도식 렌더러 공유, 실제 독립 데이터·Pi·융합 성능 미검증; 시험 정답 미매칭 9 중 위험 7
 2026-11-27 | Codex | Colab·합성 연구 인계 기록 정리 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q; .venv\Scripts\ruff.exe check src tests; .venv\Scripts\python.exe -m yll.schema --out schemas --check | 210 passed, Ruff·스키마 확인; Colab 인계·합성 원본과 진단 로그·v1 변경 전 소스 2개 보존 | 기존 실험 출처는 91fe49f + 당시 미커밋 소스이며 자체 실측 데이터·Pi·실세계 성능은 미검증
 2026-11-27 | Codex | 합성 통합 대시보드 일부 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q; .venv\Scripts\ruff.exe check src tests; .venv\Scripts\python.exe -m yll.schema --out schemas --check; node --check src/yll/dashboard/web/app.js | 225 passed, Ruff·스키마·JS 구문 통과; 브라우저에서 1→2번 장면 전환, 카메라·스캔·융합 출력 확인 | 각도별 위험 출력 미제공; 실제 하드웨어·ROS·Pi·Python 3.10 미검증
+2026-11-29 | Codex | 합성 재생 각도별 위험 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q, Ruff·스키마 확인, node --check src/yll/dashboard/web/app.js | 230 passed, 72장면과 0.8m 근거리 시험, 장면 HTTP 응답 및 DOM 모의 검증 통과 | 실제 센서 검증 대기, 브라우저 미리보기 연결 시간 초과
 ```

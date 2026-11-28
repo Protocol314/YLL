@@ -15,7 +15,8 @@ from pathlib import Path
 
 from ..lidar.preprocess import normalize_scan, ranges_sha256
 from ..synthetic_scene import SyntheticSceneSpec, render_scene
-from ..types import LaserScanSample, TimeDomain
+from ..types import FusedObject, LaserScanSample, TimeDomain
+from .risk import build_risk_sectors
 
 _DEFAULT_DATA = (
     Path(__file__).resolve().parents[3]
@@ -107,6 +108,9 @@ class ReplayProvider:
         vision = record["vision_frame"]
         objects = copy.deepcopy(record["rule_outputs"])
         candidates = copy.deepcopy(record["candidates"])
+        risk_sectors = build_risk_sectors(
+            normalized, (FusedObject.from_dict(item) for item in objects)
+        )
         # JavaScript number로 nanosecond 정수가 반올림되지 않도록 문자열로 직렬화한다.
         for item in [*objects, *candidates]:
             for key in ("stamp_ns", "expires_at_ns"):
@@ -152,5 +156,6 @@ class ReplayProvider:
                 "rays": rays,
             },
             "fusion": {"candidates": candidates, "objects": objects},
+            "risk_sectors": risk_sectors,
             "summary": summary,
         }

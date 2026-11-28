@@ -80,10 +80,77 @@ function renderLidar(lidar) {
   ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(cx,cy,3.5,0,Math.PI*2); ctx.fill();
   setText("lidar-count", `유효 ${safeText(lidar?.valid_count)} / 전체 ${safeText(lidar?.ray_count)}`);
 }
+const riskStates = new Map([
+  ["WARNING", { label: "경고", style: "risk-warning" }],
+  ["OBSERVATION_UNKNOWN", { label: "관측 미확정", style: "risk-unknown" }],
+  ["OBSERVED", { label: "유효 반사 있음", style: "risk-observed" }],
+]);
+
+function formatAngle(angle) {
+  if (angle === 0) return "0°";
+  const formatted = Math.abs(angle).toLocaleString("ko-KR", { maximumFractionDigits: 2 });
+  return `${angle > 0 ? "+" : "−"}${formatted}°`;
+}
+
+function renderRiskSectors(risk) {
+  const strip = $("risk-strip");
+  const body = $("risk-sectors-body");
+  strip.replaceChildren();
+  body.replaceChildren();
+  const sectors = Array.isArray(risk?.sectors) ? [...risk.sectors] : [];
+  $("risk-view").hidden = sectors.length === 0;
+  $("risk-empty").hidden = sectors.length > 0;
+  setText("risk-frame", sectors.length ? safeText(risk.frame_id, "LiDAR") : "합성 재생");
+  if (!sectors.length) {
+    setText("risk-empty", "이 장면의 각도별 관측을 불러올 수 없습니다.");
+    return;
+  }
+
+  const count = { "risk-warning": 0, "risk-unknown": 0, "risk-observed": 0 };
+  // Display positive bearings on the left, as in the LiDAR plot.
+  sectors.sort((a, b) => b.start_deg - a.start_deg);
+  for (const sector of sectors) {
+    const status = riskStates.get(sector.state) ?? riskStates.get("OBSERVATION_UNKNOWN");
+    count[status.style] += 1;
+    const bounds = `${formatAngle(sector.start_deg)} ~ ${formatAngle(sector.end_deg)}`;
+    const segment = node("span", undefined, status.style);
+    segment.title = `${bounds} · ${status.label}`;
+    strip.append(segment);
+
+    const row = node("tr");
+    const angle = node("th", bounds, "risk-angle");
+    angle.scope = "row";
+    const indicator = node("span", undefined, `risk-swatch ${status.style}`);
+    indicator.setAttribute("aria-hidden", "true");
+    const verdict = node("td");
+    verdict.append(indicator, document.createTextNode(status.label));
+    const evidence = [];
+    const sectorWarnings = sector.warning_ids?.length ?? 0;
+    const sectorUnknowns = sector.unknown_ids?.length ?? 0;
+    if (sectorWarnings) evidence.push(`방향이 확인된 경고 ${sectorWarnings}건`);
+    if (sectorUnknowns) evidence.push(`판단 미확정 ${sectorUnknowns}건`);
+    if (sector.valid_ray_count === 0) evidence.push("유효 광선 없음");
+    if (evidence.length) verdict.append(node("small", evidence.join(" · "), "risk-evidence"));
+    const observations = node("td", safeText(sector.valid_ray_count), "risk-ray-count");
+    const nearest = finite(sector.min_observed_range_m)
+      ? `${sector.min_observed_range_m.toFixed(2)} m`
+      : "미확정";
+    row.append(angle, verdict, observations, node("td", nearest, "risk-distance"));
+    body.append(row);
+  }
+  for (const [name, num] of Object.entries(count)) setText(`${name}-count`, `${num}구간`);
+  const warnings = risk.unlocated_warning_ids?.length ?? 0;
+  const unknowns = risk.unlocated_unknown_ids?.length ?? 0;
+  setText("risk-unlocated-warning", `${warnings}건`);
+  setText("risk-unlocated-unknown", `${unknowns}건`);
+  $("risk-unlocated").classList.toggle("has-warning", warnings > 0);
+}
+
 function render(frame) {
   state.frame = frame; state.index = frame.index;
   $("timeline").value = String(frame.index); setText("position", `${frame.index+1} / ${frame.frame_count}`);
   renderCamera(frame.camera); renderLidar(frame.lidar); renderObjects(frame);
+  renderRiskSectors(frame.risk_sectors);
   const summary = frame.summary || {};
   setText("metric-fused", summary.fused_count); setText("metric-camera", summary.camera_only_count); setText("metric-lidar", summary.lidar_only_count);
   setText("metric-risk", `${safeText(summary.warning_count)} / ${safeText(summary.hold_count)}`);
