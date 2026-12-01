@@ -25,6 +25,7 @@ _DEFAULT_DATA = (
     Path(__file__).resolve().parents[3]
     / "results/summaries/yolo_synthetic/20261127_diverse_v2"
 )
+_REPLAY_LABEL = "합성 장면 · 기록된 YOLO 검출 · 규칙 기반 융합"
 _VERIFICATION_SCENE = SyntheticSceneSpec(
     session_id="dashboard-verification",
     scene_id="near-obstacle-08m",
@@ -93,7 +94,6 @@ class ReplayProvider:
         if not self._records:
             raise ValueError("재생할 합성 장면이 없습니다")
         self._tolerance = float(audit["config"]["timing_span_tolerance_ratio"])
-        self._source_label = "합성 장면 · 기록된 YOLO 검출 · 규칙 기반 융합"
         self._model_id = self._records[0]["vision_frame"]["model_id"]
 
     def session(self) -> dict:
@@ -103,7 +103,7 @@ class ReplayProvider:
         ]
         return {
             "frame_count": len(self._records),
-            "source_label": self._source_label,
+            "source_label": _REPLAY_LABEL,
             "model_id": self._model_id,
             "data_kind": "synthetic_replay",
             "scenes_note": "독립 합성 장면 모음이며 연속 촬영 영상이나 실제 센서 측정이 아닙니다.",
@@ -153,7 +153,7 @@ class ReplayProvider:
             "scene_id": record["audit"]["scene_id"],
             "session_id": record["audit"]["session_id"],
             "split": record["split"],
-            "source_label": self._source_label,
+            "source_label": _REPLAY_LABEL,
             "calibration_id": record["calibration"]["calibration_id"],
             "calibration_validated": record["calibration"]["is_validated"],
             **_observation_payload(

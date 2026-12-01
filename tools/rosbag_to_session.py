@@ -5,12 +5,12 @@
     source /opt/ros/humble/setup.bash
     pip install -e .            # 저장소 루트에서 (yll 설치)
     python3 tools/rosbag_to_session.py --bag data/recordings/S001/bag --session-id S001 \\
-        --out data/sessions/S001 --clock-offset-ns 0
+        --out data/sessions/S001
 
 상태: **미검증** (장비·ROS 환경 미접근). 메시지 변환 로직(``yll.capture.ros_convert``)만
 가짜 메시지로 테스트했다. 영상 토픽 변환과 YOLO 추론은 PHASE 04에서 추가한다.
 
-- ``--clock-offset-ns``: 카메라 시계 − LiDAR 시계. 한 장치에서 기록했으면 0, 모르면 생략(None)한다.
+- ``--clock-offset-ns``: 카메라 시계 − LiDAR 시계. 확인된 값만 지정하고, 모르면 생략(None)한다.
 - ``header.stamp``를 첫 광선 시각으로 쓴다. bag 기록 시각(``t``)으로 덮어쓰지 않는다.
 """
 

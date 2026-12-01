@@ -76,10 +76,30 @@ YOLO26n 수치는 이 PC에서 로컬 가중치로 직접 셌다(`yolo26n.pt`, u
 
 ### Pi에서 할 일 (미검증 스크립트)
 
-1. 저장소를 Pi에 clone한다. 기존 ROS 2 작업공간과 다른 폴더에 둔다.
-2. PC에서 `weights/edge/`와 `bus.jpg`를 Pi의 저장소 같은 위치로 복사한다(예: `scp -r`).
-3. `bash tools/pi/setup_edge_env.sh` → 새 가상환경 `~/yll-edge-venv`를 만든다(sudo 없음, 시스템 패키지 변경 없음). `python3-venv`가 없으면 사용자가 설치를 판단한다.
-4. `bash tools/pi/bench_edge.sh` → NCNN/ONNX × 320/640 측정과 PC 결과 대비 검출 일치를 확인한다. 기기 온도·쓰로틀 상태도 기록한다.
+1. PC의 현재 프로젝트 소스와 설정을 Pi의 새 폴더에 복사한다. GitHub 접근이 복구되기 전에는 PC 작업본으로 옮길 수 있다.
+2. Colab 학습 모델을 비교하려면 `bus.jpg`, `weights/colab_yolo26n/edge/export_recovery_20261126T154412Z_833db5dd/` 전체, `results/summaries/bench/colab_20261127/pt_320.json`과 `pt_640.json`을 같은 상대 위치에 복사한다. NCNN 디렉터리는 인계 해시 검증을 위해 통째로 복사한다.
+3. `bash tools/pi/setup_edge_env.sh`로 새 가상환경 `~/yll-edge-venv`를 만든다. 이 스크립트는 시스템 Python을 변경하지 않으며 `python3-venv`가 필요하다.
+4. `bash tools/pi/bench_edge.sh "$HOME/yll-edge-venv" 50 colab`으로 NCNN·ONNX 각 320·640을 해당 크기의 Colab `best.pt` PC 결과와 비교한다. 출력은 `results/bench/pi_colab_<호스트>_<UTC>/`에 남는다. 인자 없이 실행하면 기존 사전학습 모델 기준을 사용한다.
 5. 결과 JSON을 `results/summaries/bench/`로 옮겨 커밋한다. 요구 갱신율과 비교해 가속기 필요 여부를 판단한다(ADR로 기록).
 
 YOLO 외 처리(LiDAR 전처리·대응·경량 판단)도 Pi에서 돌아야 한다. 현재 `src/yll` 핵심은 표준 라이브러리 위주라 Pi에서 따로 빌드할 것이 없지만, Python 3.10 실행은 아직 검증하지 않았다(`pytest`를 Pi에서 돌려 확인).
+
+## 7. 도착 당일 첫 센서 기록
+
+기존 목표는 **Ubuntu Server 22.04 LTS의 Raspberry Pi용 64비트 이미지 + ROS 2 Humble**이다. Imager에서 Pi 4와 주문한 microSD를 선택한다. 쓰기를 시작하면 선택한 카드의 데이터가 지워지므로 저장 장치 이름과 용량을 확인한다. 부팅 후 `dpkg --print-architecture`가 `arm64`인지 확인한다. [Ubuntu Raspberry Pi 이미지](https://cdimage.ubuntu.com/ubuntu/releases/jammy/release/), [Raspberry Pi Imager 안내](https://www.raspberrypi.com/documentation/computers/imager.html), [ROS 2 Humble 설치 문서](https://github.com/ros2/ros2_documentation/blob/humble/source/Installation/Ubuntu-Install-Debs.rst)
+
+라이다와 카메라 드라이버를 먼저 띄운다. 수령한 라이다가 C1이면 제조사 C1 launch를 기준으로 삼고, USB 카메라는 실제 V4L2 장치를 확인한다. 토픽 이름과 QoS는 Pi에서 발행된 값을 `configs/hardware.yaml`과 `configs/ros.yaml`에 기록한다. [SLAMTEC C1 launch](https://github.com/Slamtec/sllidar_ros2/blob/main/launch/sllidar_c1_launch.py), [ROS V4L2 카메라](https://index.ros.org/p/v4l2_camera/)
+
+프로젝트 루트에서 드라이버가 실행 중이고 아래 기본 토픽이 확인된 경우의 예시다. 토픽이 다르면 `TOPICS` 환경 변수에 확인한 이름을 공백으로 나열한다.
+
+```bash
+source /opt/ros/humble/setup.bash
+ros2 topic list -t
+bash tools/pi/inspect_ros_env.sh
+bash tools/pi/record_session.sh SMOKE_WALL_01 data/recordings 20
+ros2 bag info data/recordings/SMOKE_WALL_01/bag
+```
+
+`ros2 bag info`에서 `/scan`, 영상, `camera_info`에 실제 메시지가 들어왔는지 확인한다. 벽만 있는 장면, 벽 앞의 낮은 상자, 스캔 평면과 교차하는 상자를 서로 다른 세션 ID로 정지 상태에서 녹화한다. 바닥부터 스캔 평면·상자 윗면까지의 높이와 상자·벽 거리를 줄자로 따로 잰다. [장비 체크리스트](../checklists/00_ENVIRONMENT.md), [녹화 체크리스트](../checklists/01_CAPTURE_ANNOTATION.md), [rosbag2 기록 확인](https://github.com/ros2/rosbag2/blob/humble/README.md#analyzing-data)
+
+현재 `tools/rosbag_to_session.py`는 `/scan`을 YLL 세션으로 변환한다. 영상은 원본 rosbag에 남긴다. 센서의 타임스탬프 기준과 오프셋을 확인한 뒤 [보정 절차](04_CALIBRATION_GEOMETRY.md)를 진행한다.

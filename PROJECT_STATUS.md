@@ -8,7 +8,7 @@
 - YOLO26n 로컬 GPU 동작: **확인** (`.venv` torch 2.14.1+cu126, RTX 4060, 예제 이미지 1장 추론·계약 변환). 현장 장애물 검출 성능은 **미측정**
 - Colab: 사용자가 YOLO26n 학습과 별도 평가를 실행하고 복구 인계 기록·가중치를 전달했다. 학습 `results.csv`에는 96개 epoch, `args.yaml`에는 목표 100 epoch·patience 30이 기록돼 있다. 사용자 완료 화면은 66 epoch가 최상이고 조기 종료됐다고 보고한다. 재시작 후 평가 기록의 Open Images val mAP50은 0.4321, mAP50–95는 0.2883이다([평가 manifest](results/summaries/colab/recovery_20261126T155859Z_0014d08c/evaluation_manifest.json)). 이는 자체 촬영 장면 점수가 아니며, 복구된 평가 데이터와 원래 학습 데이터의 동일성은 독립 확인 전이다.
 - 인계 검증: `best.pt`와 평가·변환 기록, PT→ONNX/NCNN 4종 해시가 일치했다. PC CPU에서 이미지 한 장의 320·640 각 형식 비교 로그는 [bench 기록](results/summaries/bench/colab_20261127/README.md)에 있다. Pi 성능이나 객체 검출 정확도 평가가 아니다.
-- 하드웨어: 구매 목록은 [`Hardware-List.md`](Hardware-List.md), 보드 배치 판단은 docs/23. 우노·ESP32는 쓰지 않는다(우노는 YOLO 추론 불가, 경고는 Pi GPIO 부저)
+- 하드웨어: 2026-12-01 사용자 주문 완료(Pi 4B 8GB, 2D LiDAR, USB 카메라, microSD), 수령 대기. 구매 목록은 [`Hardware-List.md`](Hardware-List.md), 첫 부팅·녹화 절차는 [docs/23 §7](docs/23_HARDWARE_BOM.md#7-도착-당일-첫-센서-기록).
 - 개발 PC: Windows 11, RTX 4060 Laptop(드라이버 556.12). 프로젝트 `.venv`는 uv 관리형 CPython 3.12.13이다(py 런처의 3.12 항목은 깨져 있음). 시스템 Python 3.14(torch CPU 전용)는 건드리지 않는다. Python 3.10(ROS Humble) 실행은 미검증
 - **보드 단독 결정(ADR-011)**: YOLO26n NCNN/ONNX 내보내기와 PC CPU 검출 일치 확인 완료. **Pi 4B 실측 없음** (docs/23 §6 절차)
 - LiDAR·카메라 실측 외부 보정: **미실행**
@@ -29,13 +29,13 @@
 | C. 통합 대시보드 | 카메라 영상 + YOLO 박스, LiDAR 점(극좌표), 융합 상태·각도 섹터 위험, 진단을 한 화면에. 지금은 재생 세션으로 만들고, 장비가 오면 ROS 2 실시간 입력으로 바꾼다 | 에이전트 | 합성 72장면과 24개 각도 구간을 표시. 0.8m 근접 경고와 낮은 장애물 영상 단독 경고를 브라우저에서 각각 검증 ([docs/27](docs/27_SYNTHETIC_DASHBOARD.md)). ROS 실시간 입력과 실측 검증 대기 |
 | D. 장비 도착 후 | Pi에 Ubuntu 22.04 + ROS 2 Humble, `rplidar_ros` C1, USB 카메라(`v4l2_camera`) → ROS 어댑터 → 대시보드 실시간, Pi YOLO 측정(보류 항목), 첫 보정·촬영 | 함께 | 배송 대기 |
 
-다음 순서: 장비 도착 후 보정·동시 수집·독립 정답을 확보해 실제 세션으로 모델을 재학습·평가하고, 검증된 센서 어댑터를 화면에 연결한다. 실제 센서 세션에서 각도 경계와 경고·미확정 처리를 다시 시험한다.
+다음 순서: 수령 후 Pi에서 두 센서의 토픽과 QoS를 확인하고, 정지 표적 3장면을 기록한다. 보정·동시 수집·독립 정답이 확보되면 실제 세션으로 모델을 평가하고 경고·미확정 처리를 다시 검증한다.
 
 ## 보류 중
 
-- **구매 진행:** 국내 배송 구매 목록은 [`Hardware-List.md`](Hardware-List.md) (2026-11-24 확인). 카메라는 USB(UVC) U20CAM 후보, ESP32·우노 불필요. LiDAR 구매처는 아이씨뱅큐("해외" 표시)에서 **디바이스마트 KC 국내 재고로 변경 확정**(2026-11-24, 사용자 결정).
+- **배송 대기:** 수령 후 LiDAR·카메라의 실제 모델명과 장치 경로를 확인한다.
 - **(2026-11-24 보류: 라즈베리파이 미준비)** Pi 4B에서 `tools/pi/setup_edge_env.sh` → `tools/pi/bench_edge.sh` 실행, 결과 커밋 → 가속기 필요 여부 판단 (docs/23 §6). PC 쪽 준비(내보내기·기준값·스크립트)는 끝났다.
-- **학습 가중치 경로 주의:** 기존 `tools/pi/bench_edge.sh`는 `weights/edge/yolo26n_*`와 기존 사전학습 PT 기준값을 사용한다. 이번 Colab 학습 모델의 Pi 비교에는 `weights/colab_yolo26n/edge/`와 `results/summaries/bench/colab_20261127/pt_*.json`을 참조하도록 명시적으로 준비·확인해야 한다. 기존 스크립트를 그대로 실행한 결과를 Colab 학습 모델 성능으로 기록하지 않는다.
+- **학습 가중치 경로:** `bash tools/pi/bench_edge.sh "$HOME/yll-edge-venv" 50 colab`으로 Colab 변환본을 같은 `best.pt`에서 나온 PC 기준과 비교한다. 기본 호출은 기존 사전학습 모델을 비교한다. 파일 복사 위치는 [docs/23 §6](docs/23_HARDWARE_BOM.md#6-보드-단독-준비-상태와-pi-측정-절차).
 - **(같은 이유로 보류)** Pi에서 `bash tools/pi/inspect_ros_env.sh` 실행(읽기 전용) → `configs/hardware.yaml`·`configs/ros.yaml` TODO 채우기.
 - Pi가 준비되면 위 두 작업부터 재개한다. 보류 중에도 가속기 구매는 하지 않는다(ADR-011: 측정 전 구매 금지).
 
@@ -62,4 +62,5 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-11-29 | Codex | 합성 재생 각도별 위험 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q, Ruff·스키마 확인, node --check src/yll/dashboard/web/app.js | 230 passed, 72장면과 0.8m 근거리 시험, 장면 HTTP 응답 및 DOM 모의 검증 통과 | 실제 센서 검증 대기, 브라우저 미리보기 연결 시간 초과
 2026-11-29 | Codex | 대시보드 0.8m 검증 장면 선택 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q, Ruff·스키마 확인, node --check src/yll/dashboard/web/app.js, Chromium 145 브라우저 시험 | 232 passed, 0°~+15° 경고 0.80m·후방 무반사 미확정 실화면 표시, 기록 재생 위치 복원 | 실측 검증 대기
 2026-11-29 | Codex | 대시보드 낮은 장애물 검증 장면 | 이 커밋 | .venv\Scripts\python.exe -m pytest -q, Chromium 145 브라우저 시험, Ruff·스키마 확인, node --check src/yll/dashboard/web/app.js | 236 passed, 영상 단독 경고와 거리·LiDAR 방향 미확정 표시 확인, 4.0m 벽 반사 분리, 근접 장면과 기록 재생 위치 복원 | 실제 YOLO 추론·실측 검증 대기
+2026-12-01 | Codex | Pi 수령 전 점검 및 재생 간소화 | 이 커밋 | python -B -m pytest -q -p no:cacheprovider, Ruff·스키마 확인, yll.mock.session → yll.capture.replay 2회, Git Bash 모의 녹화·벤치 | 236 passed, 20스캔·60영상의 동일 재생 SHA-256, Colab 변환본 4종 해시 일치, 이전 장면 74개 응답 동일, 녹화 실패 처리와 벤치 모델 경로 확인 | Pi 설치·실제 토픽·녹화·지연 미검증
 ```
