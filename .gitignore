@@ -30,8 +30,9 @@ rosbag2_*/
 /weights/
 /runs/
 
-# --- 견적서 원본 (이름·연락처 등 개인정보 포함, 내용은 Hardware-List.md로 옮김) ---
+# --- 이전 로컬 하드웨어 폴더 (현재 원본 위치: /data/hardware/) ---
 /하드웨어 견적/
+/하드웨어 테스트/
 
 # --- 비밀값 ---
 .env
@@ -50,6 +51,7 @@ dist/
 .pytest_cache/
 .ruff_cache/
 .coverage
+/debug.log
 
 # --- ROS 2 빌드 산출물 ---
 ros2_ws/build/

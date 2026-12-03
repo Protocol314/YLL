@@ -2,7 +2,7 @@
 
 사용 (저장소 루트, vision extra + onnx/ncnn/pnnx가 설치된 .venv)::
 
-    .venv\\Scripts\\python.exe tools/export_edge_models.py --weights yolo26n.pt --out weights/edge
+    python tools/export_edge_models.py --weights weights/yolo26n.pt --out weights/edge
 
 - 입력 크기별로 ``yolo26n_<imgsz>.onnx``, ``yolo26n_<imgsz>_ncnn_model/``을 만든다.
 - ``export_manifest.json``에 원본·산출물 SHA256과 버전을 남긴다(docs/13 버전 잠금).

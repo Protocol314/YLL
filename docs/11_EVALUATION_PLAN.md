@@ -1,4 +1,4 @@
-# 12. 실험·Ablation·통계 평가 프로토콜
+# 11. 실험·Ablation·통계 평가 프로토콜
 
 ## 평가 전 고정할 것
 
@@ -36,6 +36,7 @@ Recall=\frac{TP}{TP+FN},\quad Precision=\frac{TP}{TP+FP},\quad FNR=\frac{FN}{TP+
 `F1=2PR/(P+R)` (분모가 0이면 정책에 따라 N/A). 이벤트 TP/FP/FN의 판정 윈도우 정의를 저장한다. `false_alarm_per_minute = false_alert_events / verified_negative_duration_minutes`.
 
 **중점 지표:**
+- YOLO 단독의 클래스별 PR·Recall·mAP50·mAP50–95를 기록하고, 위에서 정의한 장애물 이벤트 탐지율은 별도로 보고한다.
 - 전체/하부 사각지대/상부 사각지대 Recall·FNR.
 - **같은 Recall 목표**에서 B2/B3/B4 분당 오경고.
 - 검증한 객체에 잘못된 **물리 거리**를 할당한 비율.

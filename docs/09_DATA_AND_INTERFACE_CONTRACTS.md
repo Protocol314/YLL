@@ -1,4 +1,4 @@
-# 10. 데이터 형식 및 모듈 인터페이스 계약 v1
+# 09. 데이터 형식 및 모듈 인터페이스 계약 v1
 
 ## 공통 규칙
 
@@ -109,7 +109,7 @@ reason_codes = NO_VALID_LIDAR_ASSOCIATION | LOW_VISUAL_CONFIDENCE |
 ## 버전 관리 및 직렬화
 
 - MVP는 JSONL + NumPy/rosbag2; API 호출의 입력은 별도 typed adapter.
-- 실제 JSON Schema 생성은 `prompts/01_SCAFFOLD.md`에서 Codex가 생성하도록 지시한다.
+- `src/yll/types.py`에서 `python -m yll.schema --out schemas`로 JSON Schema를 생성한다. 변경 확인은 `python -m yll.schema --out schemas --check`로 수행한다.
 - 위의 예시 수치/시각은 **가상 데이터**이며 실제 로그가 아니다.
 - 스키마 변경 시 이전 결과를 덮어쓰지 않고 migration/버전 증가.
 - 메타데이터에 `hardware`, `software_versions`, `git_commit`, `settings_hash` 저장.

@@ -16,7 +16,7 @@
 
 ## 재현 명령 구성
 
-공통 명령은 `.venv\Scripts\python.exe tools/bench_yolo.py --image bus.jpg --runs 10 --warmup 3`이며, 각 명령에 아래 인자를 추가했다. 도구는 기존 결과를 덮어쓰지 않으므로 재실행 시 새 `--out`을 지정한다.
+현재 경로로 재실행하는 공통 명령은 `.venv\Scripts\python.exe tools/bench_yolo.py --image data/bench/bus.jpg --runs 10 --warmup 3`이다. 아래 인자와 새 `--out` 경로를 추가한다.
 
 | 크기·형식 | `--model` | `--out` | `--reference` |
 |---|---|---|---|

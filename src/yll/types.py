@@ -624,7 +624,7 @@ class CalibrationRecord(Record):
     - ``T_camera_laser``는 ``source_frame``(laser) 좌표를 ``target_frame``(camera optical)
       좌표로 바꾸는 4×4 강체 변환이다. 방향을 뒤집어 쓰지 않는다(docs/04).
     - ``images_rectified=True``면 YOLO 입력 영상이 이미 왜곡 보정된 것이므로 투영 시 ``D``를
-      다시 적용하지 않는다(docs/18 §2).
+      다시 적용하지 않는다(docs/17 §2).
     - ``is_synthetic=True``인 합성 fixture는 현장 검증(``is_validated``)을 주장할 수 없다.
     """
 

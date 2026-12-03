@@ -2,6 +2,7 @@
 
 Colab 실행을 대체하지 않는다. Colab과 다른 점(의도적):
 - Drive와 ``/content`` 대신 임시 폴더, pip 설치 생략(현재 venv).
+- 기본 노트북의 저장소 준비 셀은 임시 경로에 GitHub 저장소를 복제한다.
 - 가중치는 다운로드하지 않고 로컬 파일을 복사.
 - ``IPython.display`` 대신 기록만, matplotlib Agg 백엔드.
 - 입력 세션은 이미지 1장 + **합성** 촬영 시각(실측 아님).
@@ -10,7 +11,7 @@ Colab 실행을 대체하지 않는다. Colab과 다른 점(의도적):
 사용 (저장소 루트, vision extra가 설치된 .venv)::
 
     .venv\\Scripts\\python.exe tools/check_colab_notebook.py \\
-        --weights yolo26n.pt --image <jpg> --work <임시폴더>
+        --weights weights/yolo26n.pt --image data/bench/bus.jpg --work <임시폴더>
 """
 
 from __future__ import annotations
@@ -24,7 +25,8 @@ import shutil
 import time
 
 NOTEBOOK = (
-    pathlib.Path(__file__).resolve().parents[1] / "notebooks" / "YLL_colab_yolo26n_lidar.ipynb"
+    pathlib.Path(__file__).resolve().parents[1]
+    / "archive/notebooks/YLL_colab_yolo26n_lidar.ipynb"
 )
 
 

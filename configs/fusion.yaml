@@ -1,6 +1,6 @@
 # 융합 파이프라인 설정 v1
 # 아래 수치는 모두 "테스트 시작용 초깃값(TARGET)"이며 검증된 값이 아니다 (docs/05, docs/13).
-# 실측 지연·스큐 분포를 확인한 뒤 조정하고, 변경 시 docs/20에 근거를 남긴다.
+# 실측 지연·스큐 분포를 확인한 뒤 조정하고, 변경 시 docs/19에 근거를 남긴다.
 # 숫자는 소수점 표기를 쓴다 (YAML 1.1에서 1e-3 같은 표기는 문자열로 읽힌다).
 schema_version: 1
 
@@ -12,6 +12,8 @@ time:
 
 lidar:
   timing_span_tolerance_ratio: 1.05  # 초기값. 드라이버가 scan_time/(n-1)로 채우면 비율은 1.0
+  cluster_max_gap_m: 0.25  # 실시간 대응 후보의 초기값, 거리 대응 확정 기준과 별개
+  cluster_min_size: 2
 
 sync:
   scan_buffer_size: 5            # 초기값. 10 Hz 기준 약 0.5 s 분량

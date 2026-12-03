@@ -12,6 +12,7 @@ from types import SimpleNamespace
 import pytest
 
 from yll.dashboard import server as dashboard
+from yll.dashboard.live import LiveState
 
 
 class DummyReplay:
@@ -134,3 +135,34 @@ def test_invalid_queries_are_rejected(http_server: SimpleNamespace, path: str) -
 def test_host_and_write_methods_are_rejected(http_server: SimpleNamespace) -> None:
     assert get(http_server, "/", {"Host": "attacker.example"})[0] == 403
     assert get(http_server, "/api/session", method="POST")[0] in (400, 403, 404, 405, 501)
+
+
+def test_live_routes_only_serve_allowed_client_and_matching_preview(http_server) -> None:
+    http_server.live = SimpleNamespace(
+        status=lambda: {"available": True},
+        snapshot=lambda: {"camera": {"seq": 7}},
+        preview=lambda seq: b"jpeg" if seq == 7 else None,
+    )
+    http_server.allowed_client_ips = {"127.0.0.1"}
+    assert get(http_server, "/api/live/status")[0] == 200
+    status, _, body = get(http_server, "/api/live/frame")
+    assert status == 200 and json.loads(body)["camera"]["seq"] == 7
+    status, headers, body = get(http_server, "/api/live/preview?seq=7")
+    assert status == 200 and headers["Content-Type"] == "image/jpeg" and body == b"jpeg"
+    assert headers["Cross-Origin-Resource-Policy"] == "same-origin"
+    assert get(http_server, "/api/live/preview?seq=8")[0] == 404
+    assert get(http_server, "/api/live/preview?seq=7&seq=8")[0] == 400
+    assert get(http_server, "/api/live/preview?seq=7", {"Sec-Fetch-Site": "cross-site"})[0] == 403
+    assert get(http_server, "/api/session", {"X-YLL-Token": http_server.token})[0] == 404
+    http_server.allowed_client_ips = {"192.168.0.10"}
+    assert get(http_server, "/")[0] == 403
+    assert get(http_server, "/api/live/preview?seq=7")[0] == 403
+
+
+@pytest.mark.parametrize("bind, clients", [
+    ("0.0.0.0", ("192.168.1.2",)), ("192.168.1.1", ()), ("127.0.0.1", ("8.8.8.8",)),
+])
+def test_live_bind_requires_explicit_private_allowlist(bind, clients) -> None:
+    live = LiveState(dashboard.load_fusion_config("configs/fusion.yaml"))
+    with pytest.raises(ValueError):
+        dashboard.DashboardServer(0, live=live, bind=bind, clients=clients)

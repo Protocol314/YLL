@@ -17,7 +17,7 @@
 2. 광선별 `t_ray_i = stamp + i*time_increment` 적용 가능 여부 검증; 드라이버의 필드가 0이거나 비정상인 경우 대체 정책을 로그에 표시한다.
 3. tf2 변환 조회는 의도한 촬영/광선 시점 기준; 실패 시 최신 변환으로 **조용히 대체 금지**.
 4. 정지 센서·정지 물체에서는 처음에 전체 스캔의 대표시각을 사용하는 간략 모드를 허용하되, `static_scene_only=true`라고 명시.
-5. 장치 간 시계 동기화는 PTP/NTP/동일 호스트 시계 등 환경에 맞게 선택하고, **관측한 오프셋 및 지터**를 기록한다.
+5. 장치 간 시계 동기화는 PTP/NTP/동일 호스트 시계 등 환경에 맞게 선택하고, **관측한 오프셋 및 지터**를 기록한다. ROS 신호가 PC와 Pi 사이를 오가는 구성은 별도로 DDS 발견과 양쪽 시계 상태를 확인한다.
 
 ## 동기화 방식
 
@@ -53,16 +53,15 @@ invalid_ranges, unmatched_camera, unmatched_lidar
 
 ## 현장 커맨드 (실제 작업 시 확인)
 
+설치와 토픽·QoS·속도 확인은 [센서 동시 구동](25_PI_WEEKEND_RUNBOOK.md#4-c1과-카메라-동시-실행), 헤더 시각과 오프셋 확인은 [실습 가이드의 시간 확인](25_PI_WEEKEND_RUNBOOK.md#63-시간-확인)을 따른다. 기존 ROS 작업공간을 보존하고, 드라이버가 꺼진 경우 문서화된 launch를 별도 터미널에서 실행한다.
+
+TF가 발행되는 구성에서는 아래처럼 실제 프레임 사이의 연결을 확인한다.
+
 ```bash
-source /opt/ros/humble/setup.bash
-ros2 topic list
-ros2 topic info -v /scan
-ros2 topic hz /scan
-ros2 topic echo /scan --once
 ros2 run tf2_ros tf2_echo base_link laser
 ```
 
-`base_link`·`laser` 이름은 예시이며 실제 tf tree와 일치해야 한다. 기존 노드 실행이 없는 경우는 문서화된 기존 launch를 확인한 다음 **새 창**에서 실행한다. 이미 동작하는 ROS workspace는 정리/삭제하지 않는다.
+`base_link`·`laser`는 예시이며 실제 TF 트리의 프레임 이름을 사용한다.
 
 ## 수락 조건
 

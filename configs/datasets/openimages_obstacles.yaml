@@ -6,7 +6,7 @@ schema_version: 1
 # 출력 클래스 (YOLO 클래스 번호 순서). 클래스는 형상 구분이지 높이·거리가 아니다.
 # 기본은 후보 검출기용 2클래스(obstacle, person). 높이 관계는 LiDAR·기하가 판단한다.
 # docs/10의 4클래스안(obstacle_low/obstacle/obstacle_overhang/person)으로 바꾸려면
-# names와 class_map을 함께 고치고 docs/06·docs/20(ADR)에 기록한다.
+# names와 class_map을 함께 고치고 docs/06·docs/19(ADR)에 기록한다.
 names: [obstacle, person]
 
 # Open Images 표시 이름 → 출력 클래스. 이름은 실제 클래스 목록과 정확히 같아야 한다(2026-11-24 확인).

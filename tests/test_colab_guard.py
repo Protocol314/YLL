@@ -38,7 +38,7 @@ def test_notebook_rejects_existing_dataset_with_different_config(tmp_path):
     from pathlib import Path
 
     repo = Path(__file__).resolve().parents[1]
-    notebook = repo / "notebooks/YLL_colab_train_obstacles.ipynb"
+    notebook = repo / "archive/notebooks/YLL_colab_train_obstacles.ipynb"
     nb = json.loads(notebook.read_text(encoding="utf-8"))
     source = "".join(nb["cells"][10]["source"])
     dataset = tmp_path / "datasets" / "oi_obstacles"

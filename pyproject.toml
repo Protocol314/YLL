@@ -27,7 +27,7 @@ dashboard = [
   "numpy>=1.24",
   "Pillow>=9.0",
 ]
-# 이후 단계에서 근거와 함께 추가하고 docs/20에 기록한다:
+# 이후 단계에서 근거와 함께 추가하고 docs/19에 기록한다:
 #   geometry: numpy (PHASE 03)
 #   ml:       scikit-learn (PHASE 06)
 # ROS 2(rclpy)는 pip가 아니라 ROS 2 Humble 배포판(apt)으로 설치한다.

@@ -69,9 +69,8 @@ def test_feature_version_checked_at_inference():
 
 def test_colab_notebook_cells_run_locally_with_workspace_paths(tmp_path):
     repo = CONFIG.parents[1]
-    notebook = json.loads(
-        (repo / "notebooks" / "YLL_colab_synthetic_fusion_train.ipynb").read_text(encoding="utf-8")
-    )
+    path = repo / "archive/notebooks/YLL_colab_synthetic_fusion_train.ipynb"
+    notebook = json.loads(path.read_text(encoding="utf-8"))
     scope = {}
     for cell in notebook["cells"]:
         if cell["cell_type"] != "code":

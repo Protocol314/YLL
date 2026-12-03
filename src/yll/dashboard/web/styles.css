@@ -79,3 +79,10 @@ button:focus-visible,input:focus-visible{outline-color:#fff}
 .risk-evidence{display:block;color:#bdbdbd}
 @media(max-width:850px){.details-grid{grid-template-areas:"risk" "objects"}}
 @media(max-width:560px){.risk-content{padding:12px 14px 16px}}
+
+[hidden]{display:none!important}
+.panel-tag[data-status="ready"]{background:#133429;color:#aff1cc}
+.panel-tag[data-status="stale"]{background:#412c13;color:#ffdb96}
+.panel-foot span:first-child{min-width:0;overflow-wrap:anywhere}
+.panel-foot span:last-child{flex-shrink:0}
+.camera-wrap .empty-image{text-align:center;padding:16px}

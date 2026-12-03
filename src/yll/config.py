@@ -32,7 +32,7 @@ class VisionConfig(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class RangeEstimationConfig(Record):
-    #: 영상 기반 거리 추정. 독립 검증 전에는 false (prompts/05, FR-13).
+    #: 영상 기반 거리 추정. 독립 검증 전에는 false (docs/04, FR-13).
     image_estimator_enabled: bool
 
 
@@ -46,6 +46,8 @@ class JevConfig(Record):
 class LidarConfig(Record):
     #: (ray_count-1)*time_increment <= scan_time * ratio 이면 광선별 시각을 신뢰한다.
     timing_span_tolerance_ratio: float = spec(minimum=1.0)
+    cluster_max_gap_m: float = spec(default=0.25, exclusiveMinimum=0.0)
+    cluster_min_size: int = spec(default=2, minimum=1)
 
 
 @dataclass(frozen=True, kw_only=True)

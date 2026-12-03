@@ -11,7 +11,7 @@
 | Abaza et al. (2026), *Lightweight Semantic-Aware Route Planning...* | 2D LiDAR+단안 영상, 각도 섹터 대응 | LiDAR 반사가 없는 영상 전용 후보를 중심 목표로 유지 |
 | D’Antona et al. (2026), *A Depth-Centric Review...* | 센서 깊이 밀도에 맞는 투영/후기 융합 선택의 중요성 | 후술한 최소 깊이 조건을 따르고 BEV·조밀한 3D 과장 금지 |
 
-각 논문 세부 인용과 정확한 원문 링크는 `19_REFERENCES.md` 참고.
+각 논문 세부 인용과 정확한 원문 링크는 `18_REFERENCES.md` 참고.
 
 Abaza et al. (2026)은 Pi 5 CPU 기반 YOLO26n의 평균 약 167ms 추론과 결합 모듈의 매우 작은 연산 부담을 서로 구분해 보고했다. 이는 **영상 추론과 융합 결정의 소요시간을 분리 측정**해야 한다는 근거이지, Pi 4 또는 본 프로젝트의 성능 예측값은 아니다. 논문 원문: <https://doi.org/10.3390/s26072232>.
 

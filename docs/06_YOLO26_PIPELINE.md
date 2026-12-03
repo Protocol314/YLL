@@ -30,44 +30,27 @@ weights_hash, model_version
 
 바운딩박스는 `xyxy` 픽셀 좌표, **원본 촬영 영상 기준**으로 정의. 이미지 letterbox, crop, resize 후 결과의 좌표 되돌림을 단위 시험에서 검증한다.
 
-## 초기 클래스 후보
+## 학습 및 검증
 
-- 현장 시험: `box_low`, `obstacle_medium`, `obstacle_overhang`, `person`, `chair`, `unknown_visual` 등. 단, COCO 사전학습 모델이 즉시 지원하지 않는 클래스는 별도 수집·라벨 필요.
-- **형상과 높이는 서로 다름.** `box_low` 클래스가 곧 실측 높이 10cm를 의미하지 않음.
-- 수집 표적 종류가 적고 시간이 촉박하면 COCO 사전학습의 `box`, `chair`, `person` 등을 먼저 적용하고, 탐지되지 않는 작은 장애물에 한해 현장 파인튜닝. 객체 클래스 불일치와 사각지대 효과를 분리 측정.
-
-## 학습 및 검증 단계
-
-1. 기존 가중치에서 **현장 20–30개 장면**에 대한 추론을 먼저 조사하여 탐지 성공/실패를 정리.
-2. 실패가 많으면 새 라벨의 수집·라벨링 범위 확정; 이미지마다 동일한 클래스 정의 적용.
-3. **촬영 세션/실물 표적 단위**로 train/val/test 분할; 인접 프레임 섞기 금지.
-4. 가급적 작은 사전학습 모델 파인튜닝; 고정 seed, epochs, optimizer, batch, imgsz, 학습한 클래스 기록.
-5. 원본 가중치와 fine-tuned 가중치 모두 독립적인 test split에서 평가.
-6. 클래스별 PR·Recall·mAP50·mAP50:95 + **장애물 이벤트 탐지 성공률** 별도 제시.
-7. 추론 결과로부터 융합 특징을 생성할 때 train/test 누수를 피함. 경량 융합 모델에는 YOLO가 학습에 사용한 영상을 직접 동일 조건으로 재사용하지 않도록 fold 구분.
+현장 표적·클래스·세션 분할은 [데이터셋·라벨링](10_DATASET_AND_LABELING.md), 공개 데이터 준비와 실제 학습은 [Colab 작업·인계](21_COLAB_HANDOFF.md), 검출과 장애물 이벤트 평가는 [평가 프로토콜](11_EVALUATION_PLAN.md)을 따른다.
 
 ## 초깃값 예시(성능 보장 아님)
+
+저장소 루트에서 로컬 기본 가중치 `weights/yolo26n.pt`와 예제 이미지 `data/bench/bus.jpg`를 준비한 뒤 실행한다. 두 파일은 로컬에 보관한다.
 
 ```python
 from ultralytics import YOLO
 
-model = YOLO("yolo26n.pt")
-results = model.predict(source="test.jpg", imgsz=640, conf=0.20)
+model = YOLO("weights/yolo26n.pt")
+results = model.predict(source="data/bench/bus.jpg", imgsz=640, conf=0.20)
 # 결과 박스의 원본 좌표, class/conf, 모델 및 캡처 timestamp를 데이터 계약에 매핑.
 # 모델 호출이 수행된 시각으로 촬영 시각을 덮어쓰면 안 됨.
 ```
 
-학습:
-
-```python
-model.train(data="configs/obstacles.yaml", imgsz=640, epochs=30, seed=42)
-```
-
-`30 epoch`·`0.20`은 **예시 설정**이며, 실제 데이터 크기·과적합·재현율/오탐 곡선을 보고 조정한다.
+`0.20`은 예시 설정이다. 실제 임계값은 검증 데이터의 재현율·오탐을 기준으로 정한다.
 
 ## 성능/이식성
 
 - RTX 4060에서 실측 `preprocess / inference / postprocess / decode / transfer` 구간의 시간을 따로 측정.
-- ONNX/TensorRT 변환은 **모델 정확도 회귀 테스트 통과 후** 진행; 출력 헤드/NMS 처리 변경에 주의.
-- Pi 4B에서 YOLO26n 자체를 실행하는 것은 MVP 필수가 아니다.
+- 내보내기 형식과 검출 일치 확인은 [Pi 배포·벤치마크](13_PERFORMANCE_DEPLOYMENT.md)를 따른다.
 - 해당 모델과 라이브러리의 라이선스(AGPL-3.0 등)는 `14_RISKS_SAFETY_LICENSE.md` 준수.

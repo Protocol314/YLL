@@ -3,8 +3,8 @@
 사용::
 
     python tools/bench_yolo.py --model weights/edge/yolo26n_320_ncnn_model --imgsz 320 \\
-        --image bus.jpg --runs 50 --out results/bench/pi4_ncnn_320.json \\
-        --reference results/bench/pc_pt_320.json
+        --image data/bench/bus.jpg --runs 50 --out results/bench/pi4_ncnn_320.json \\
+        --reference results/summaries/bench/pc_cpu/pc_pt_320.json
 
 - 처음 ``--warmup``회는 버린다. 이후 ``--runs``회의 Ultralytics 단계별 시간
   (전처리·추론·후처리, ms)과 호출 전체 wall time의 p50/p95/p99를 기록한다. GPU는 쓰지 않는다.

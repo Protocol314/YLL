@@ -1,4 +1,4 @@
-# 13. 테스트 전략: 합성 → 녹화 재생 → 통제된 실측
+# 12. 테스트 전략: 합성 → 녹화 재생 → 통제된 실측
 
 ## 원칙
 
@@ -54,14 +54,8 @@
 - `fixtures/synthetic/`: 수학적으로 참값이 있는 카메라 행렬, 광선, 가짜 검출(실측 아님).
 - `fixtures/golden/`: 수작업 검증한 작은 실제 샘플(수집 전에는 없음).
 - `data/recordings/`: 현장 전체 rosbag2 (gitignore, 배포 시 비식별 확인).
-- `results/`: 요약 CSV/JSON, confusions, latency histograms (실제 생성 전 없음).
+- `results/`: 요약 CSV/JSON, 혼동행렬, 지연 분포와 재현용 합성 실험 로그.
 
-## 자동화 수락 테스트 예
+## 자동화 수락 테스트
 
-```bash
-pytest tests/unit -q
-pytest tests/integration -q
-python -m yll.evaluation.cli --help
-```
-
-위 명령의 모듈 경로는 **Codex가 구현할 예정**이며, 이 ZIP 자체에는 아직 실행 모듈이 없다.
+전체 테스트·스키마 검사와 합성 세션 재생 명령은 [README의 Windows 설치·시험](../README.md#windows-설치시험)에 있다. 현장 결합·실험 인수 기준은 [수락 기준](16_ACCEPTANCE_CRITERIA.md)에서 별도로 확인한다.

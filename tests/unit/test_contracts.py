@@ -1,4 +1,4 @@
-"""데이터 계약 v1 수락 시험 (prompts/01)."""
+"""데이터 계약 v1 수락 시험 (docs/09)."""
 
 from __future__ import annotations
 

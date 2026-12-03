@@ -1,8 +1,9 @@
-"""합성 실험 기록을 로컬 브라우저에 읽기 전용으로 제공한다."""
+"""합성 재생과 Pi 현장 관측을 읽기 전용으로 제공한다."""
 
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import logging
 import secrets
@@ -13,7 +14,10 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+from yll.config import load_fusion_config, load_yaml
+from yll.dashboard.live import LiveState
 from yll.dashboard.replay import ReplayProvider
+from yll.types import CalibrationRecord
 
 WEB_DIR = Path(__file__).resolve().parent / "web"
 STATIC_FILES = {
@@ -24,21 +28,72 @@ STATIC_FILES = {
 }
 CONTENT_SECURITY_POLICY = (
     "default-src 'self'; script-src 'self'; style-src 'self'; "
-    "img-src 'self' data:; connect-src 'self'; object-src 'none'; "
+    "img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; "
     "base-uri 'none'; frame-ancestors 'none'; form-action 'none'"
 )
+_LAN_NETWORKS = tuple(ipaddress.IPv4Network(subnet) for subnet in (
+    "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
+))
+_LIVE_ROUTES = {"/api/live/status", "/api/live/frame", "/api/live/preview"}
 
 
 class DashboardServer(ThreadingHTTPServer):
-    """루프백 이외의 인터페이스에는 바인딩하지 않는다."""
+    """재생은 루프백, 라이브는 루프백 또는 명시적으로 허용한 LAN에 제공한다."""
 
     daemon_threads = True
 
-    def __init__(self, port: int, provider: ReplayProvider) -> None:
+    def __init__(
+        self,
+        port: int,
+        provider: ReplayProvider | None = None,
+        *,
+        live: LiveState | None = None,
+        bind: str = "127.0.0.1",
+        clients: tuple[str, ...] = (),
+    ) -> None:
+        if (provider is None) == (live is None):
+            raise ValueError("Choose replay or live")
+        bind_ip = ipaddress.IPv4Address(bind)
+        if bind != "127.0.0.1" and (
+            live is None or not clients or not any(bind_ip in subnet for subnet in _LAN_NETWORKS)
+        ):
+            raise ValueError("Live LAN mode requires private IPv4 addresses for the Pi and clients")
+        if len(clients) > 16 or any(
+            not any(ipaddress.IPv4Address(client) in subnet for subnet in _LAN_NETWORKS)
+            for client in clients
+        ):
+            raise ValueError("Supply up to 16 private client IPv4 addresses")
         self.provider = provider
+        self.live = live
+        self.allowed_client_ips = frozenset(clients) | {bind}
         self.token = secrets.token_urlsafe(32)
         self.provider_lock = threading.Lock()
-        super().__init__(("127.0.0.1", port), DashboardHandler)
+        self._slots = threading.BoundedSemaphore(8)
+        super().__init__((bind, port), DashboardHandler)
+
+    def get_request(self):
+        request, address = super().get_request()
+        request.settimeout(4)
+        return request, address
+
+    def verify_request(self, request, client_address) -> bool:
+        return client_address[0] in self.allowed_client_ips
+
+    def process_request(self, request, client_address) -> None:
+        if not self._slots.acquire(blocking=False):
+            self.shutdown_request(request)
+            return
+        try:
+            super().process_request(request, client_address)
+        except BaseException:
+            self._slots.release()
+            raise
+
+    def process_request_thread(self, request, client_address) -> None:
+        try:
+            super().process_request_thread(request, client_address)
+        finally:
+            self._slots.release()
 
 
 class DashboardHandler(BaseHTTPRequestHandler):
@@ -57,6 +112,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
         self.send_header("Referrer-Policy", "no-referrer")
         self.send_header("X-Frame-Options", "DENY")
+        self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
         self.end_headers()
         self.wfile.write(body)
@@ -65,8 +121,17 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self._send(status, message.encode("utf-8"), "text/plain; charset=utf-8")
 
     def do_GET(self) -> None:
-        port = self.server.server_address[1]
-        if self.headers.get("Host") not in {f"127.0.0.1:{port}", f"localhost:{port}"}:
+        bind, port = self.server.server_address
+        hosts = {f"{bind}:{port}"}
+        if bind == "127.0.0.1":
+            hosts.add(f"localhost:{port}")
+        if port == 80:
+            hosts.add(bind)
+        allowed_clients = getattr(self.server, "allowed_client_ips", {"127.0.0.1"})
+        if (len(self.headers.get_all("Host", [])) != 1
+                or self.headers.get("Host") not in hosts
+                or self.client_address[0] not in allowed_clients
+                or self.headers.get("Sec-Fetch-Site") == "cross-site"):
             self._error(HTTPStatus.FORBIDDEN, "접근할 수 없습니다.")
             return
         if len(self.path) > 256:
@@ -77,6 +142,9 @@ class DashboardHandler(BaseHTTPRequestHandler):
         except ValueError:
             self._error(HTTPStatus.BAD_REQUEST, "요청이 올바르지 않습니다.")
             return
+        if parsed.netloc or parsed.scheme or parsed.fragment:
+            self._error(HTTPStatus.BAD_REQUEST, "요청이 올바르지 않습니다.")
+            return
         if parsed.path in STATIC_FILES and not parsed.query:
             filename, content_type = STATIC_FILES[parsed.path]
             try:
@@ -85,6 +153,13 @@ class DashboardHandler(BaseHTTPRequestHandler):
                 self._error(HTTPStatus.INTERNAL_SERVER_ERROR, "화면을 불러올 수 없습니다.")
                 return
             self._send(HTTPStatus.OK, body, content_type)
+            return
+        live = getattr(self.server, "live", None)
+        if parsed.path in _LIVE_ROUTES:
+            self._send_live(live, parsed.path, parsed.query)
+            return
+        if live is not None:
+            self._error(HTTPStatus.NOT_FOUND, "요청한 항목이 없습니다.")
             return
         if parsed.path not in {"/api/session", "/api/frame", "/api/verification"}:
             self._error(HTTPStatus.NOT_FOUND, "요청한 항목이 없습니다.")
@@ -131,13 +206,109 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
         self._send(HTTPStatus.OK, body, "application/json; charset=utf-8")
 
+    def _send_live(self, live: LiveState | None, route: str, query: str) -> None:
+        if route == "/api/live/status" and not query:
+            result = live.status() if live is not None else {"available": False}
+        elif live is None:
+            self._error(HTTPStatus.NOT_FOUND, "실시간 입력을 사용할 수 없습니다.")
+            return
+        elif route == "/api/live/frame" and not query:
+            result = live.snapshot()
+        elif route == "/api/live/preview":
+            try:
+                args = parse_qs(query, strict_parsing=True, max_num_fields=1)
+                value, = args["seq"]
+                if not value.isascii() or not value.isdecimal() or len(value) > 12:
+                    raise ValueError("invalid preview sequence")
+            except (KeyError, ValueError):
+                self._error(HTTPStatus.BAD_REQUEST, "올바른 영상 번호가 필요합니다.")
+                return
+            jpeg = live.preview(int(value))
+            if jpeg is None:
+                self._error(HTTPStatus.NOT_FOUND, "해당 미리보기 프레임이 없습니다.")
+                return
+            self._send(HTTPStatus.OK, jpeg, "image/jpeg")
+            return
+        else:
+            self._error(HTTPStatus.BAD_REQUEST, "요청이 올바르지 않습니다.")
+            return
+        body = json.dumps(result, ensure_ascii=False, allow_nan=False).encode("utf-8")
+        self._send(HTTPStatus.OK, body, "application/json; charset=utf-8")
+
+
+def _run_live(args: argparse.Namespace) -> None:
+    from yll.dashboard.live_ros import run_ros
+
+    calibration = (CalibrationRecord.from_dict(load_yaml(args.calibration))
+                   if args.calibration else None)
+    if args.clock_offset_ns is not None and (calibration is None or not calibration.is_validated):
+        raise ValueError("--clock-offset-ns requires a field-validated --calibration")
+    live = LiveState(
+        load_fusion_config(args.fusion_config), weights_enabled=args.weights is not None,
+        calibration=calibration, clock_offset_ns=args.clock_offset_ns,
+        near_range_m=args.near_range_m,
+    )
+    stop = threading.Event()
+    with DashboardServer(
+        args.port, live=live, bind=args.bind, clients=tuple(args.allow_client),
+    ) as server:
+        http = threading.Thread(target=server.serve_forever, daemon=True)
+        scan = threading.Thread(target=live.sample_until, args=(stop, args.scan_hz), daemon=True)
+        http.start()
+        scan.start()
+        print(f"실시간 현장 관측 http://{args.bind}:{args.port}/  (종료 Ctrl+C)", flush=True)
+        try:
+            run_ros(
+                live, scan_topic=args.scan_topic, image_topic=args.image_topic,
+                weights=args.weights,
+                camera_hz=args.camera_hz, preview_width=args.preview_width, imgsz=args.imgsz,
+                model_sha256=args.model_sha256, publish_preview=not args.no_preview,
+            )
+        finally:
+            stop.set()
+            server.shutdown()
+            scan.join()
+            http.join()
+
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="YLL 합성 기록 로컬 대시보드")
-    parser.add_argument("--port", type=int, default=8765, help="로컬 HTTP 포트 (기본 8765)")
+    parser = argparse.ArgumentParser(description="YLL 합성 재생 및 Pi 현장 관측")
+    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--live", action="store_true", help="ROS 2 실시간 관측")
+    parser.add_argument("--bind", default="127.0.0.1", help="Pi의 사설 IPv4 또는 루프백")
+    parser.add_argument("--allow-client", action="append", default=[], help="허용할 사설 IPv4")
+    parser.add_argument("--scan-topic", default="/scan")
+    parser.add_argument("--image-topic", default="/camera/image_raw")
+    parser.add_argument("--scan-hz", type=float, default=2.0)
+    parser.add_argument("--camera-hz", type=float, default=2.0)
+    parser.add_argument("--preview-width", type=int, default=480)
+    parser.add_argument("--no-preview", action="store_true")
+    parser.add_argument("--imgsz", type=int, default=320)
+    parser.add_argument("--weights", type=Path, help="신뢰할 수 있는 로컬 NCNN 디렉터리 또는 .pt")
+    parser.add_argument("--model-sha256", help="선택적 로컬 가중치 무결성 확인값")
+    parser.add_argument("--calibration", type=Path, help="원본 영상용 CalibrationRecord")
+    parser.add_argument("--clock-offset-ns", type=int, help="실측한 카메라 시각 - LiDAR 시각(ns)")
+    parser.add_argument("--fusion-config", type=Path, default=Path("configs/fusion.yaml"))
+    parser.add_argument("--near-range-m", type=float, default=1.0, help="표시용 근접 기준, 실험값")
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("포트는 1부터 65535까지 지정해야 합니다.")
+    if args.live:
+        if (not 0.5 <= args.scan_hz <= 5.0 or not 0.5 <= args.camera_hz <= 5.0
+                or not 0.05 <= args.near_range_m <= 12.0 or not 160 <= args.preview_width <= 960
+                or not 160 <= args.imgsz <= 640 or args.imgsz % 32):
+            parser.error("실시간 표시 속도·거리·이미지 크기의 허용 범위를 확인하세요.")
+        if args.model_sha256 and args.weights is None:
+            parser.error("--model-sha256 requires --weights")
+        try:
+            _run_live(args)
+        except KeyboardInterrupt:
+            pass
+        except (OSError, ValueError, RuntimeError, ImportError) as exc:
+            parser.exit(1, f"실시간 대시보드를 시작할 수 없습니다. {exc}\n")
+        return
+    if args.bind != "127.0.0.1" or args.allow_client:
+        parser.error("LAN 입력은 --live에서만 지정할 수 있습니다.")
     provider = ReplayProvider()
     server = DashboardServer(args.port, provider)
     # 토큰은 콘솔 로그에 남기지 않고 브라우저의 URL fragment로만 전달한다.

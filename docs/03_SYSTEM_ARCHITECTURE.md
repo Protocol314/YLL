@@ -23,8 +23,8 @@ flowchart TD
 
 ## 물리적 배치
 
-- Pi 4B: `/scan` 발행, 필요 시 카메라 장치 원본 데이터 발행, ROS2 bag 수집. 기존 작업 공간 비침습적.
-- RTX 4060 노트북: YOLO26n, 기하 융합, LR/MLP 학습/추론, 실험 UI 및 기록.
+- Pi 4B: `/scan`과 카메라 원본 발행·rosbag2 수집, YOLO26n 추론·융합·라이브 웹. 배치 방식과 보드 성능 측정은 [성능·배포](13_PERFORMANCE_DEPLOYMENT.md)를 따른다.
+- RTX 4060 노트북: 개발·학습·가중치 변환·오프라인 검증과 라이브 웹 확인.
 - **실시간 네트워크의 복잡성이 MVP 실패 원인이 되면:** rosbag를 옮겨 **오프라인 재생을 먼저 완성**하고 온라인 통신을 두 번째 목표로 수행.
 - 실제 Jev 원격 API: 선택적 진단/비교 경로. API 비활성 시 기능 결과 동일해야 함.
 
@@ -42,7 +42,7 @@ flowchart TD
 
 ## 순수 로직과 ROS 어댑터 분리
 
-`src/yll` 내부에서 처리 핵심을 dataclass+NumPy 기반 순수 함수로 설계한다. ROS `Node`는 메시지 수집/발행 및 시간 관리만 담당한다. `MockCamera` / `MockScan` / `ReplayAdapter`로 하드웨어가 없는 환경에서도 동일한 핵심 파이프라인을 테스트한다.
+`src/yll`의 핵심 처리와 ROS 메시지 수집·시간 관리를 분리한다. 카메라와 LiDAR를 모의하는 `MockCamera`·`MockLidar`는 `yll.mock`에서, 세션 재생의 `ReplayAdapter`는 `yll.capture`에서 제공한다.
 
 ## 입력·출력 상태 전이
 

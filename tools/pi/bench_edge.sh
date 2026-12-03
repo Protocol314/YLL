@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # 라즈베리파이에서 YOLO26n NCNN/ONNX를 입력 320·640으로 재고, PC 결과(.pt)와 검출 일치를 확인한다.
 # 사전 준비 (PC → Pi 복사):
-#   bus.jpg                (PC 측정과 같은 이미지; ultralytics 예제 이미지)
+#   data/bench/bus.jpg     (PC 측정과 같은 이미지; ultralytics 예제 이미지)
 #   weights/edge/          (기본: 사전학습 모델)
 #   weights/colab_yolo26n/edge/export_recovery_20261126T154412Z_833db5dd/ (colab)
 # 사용: bash tools/pi/bench_edge.sh [venv_경로] [반복_횟수] [pretrained|colab]
@@ -37,7 +37,8 @@ esac
 
 [[ "$RUNS" =~ ^[1-9][0-9]*$ ]] || { echo "runs must be a positive integer" >&2; exit 2; }
 [ -x "$PY" ] || { echo "missing Python: $PY" >&2; exit 1; }
-IMAGE="$REPO_DIR/bus.jpg"
+IMAGE="$REPO_DIR/data/bench/bus.jpg"
+[ -f "$IMAGE" ] || IMAGE="$REPO_DIR/bus.jpg"
 for input in "$IMAGE" "$REF_DIR/${REF_PREFIX}_320.json" "$REF_DIR/${REF_PREFIX}_640.json"; do
   [ -f "$input" ] || { echo "missing input: $input" >&2; exit 1; }
 done
