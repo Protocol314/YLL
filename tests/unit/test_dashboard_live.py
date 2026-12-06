@@ -1,10 +1,17 @@
 from __future__ import annotations
 
 from dataclasses import replace
+from types import SimpleNamespace
 
 from yll.config import load_fusion_config
 from yll.dashboard import live
-from yll.types import LaserScanSample, TimeDomain, VisionDetection, VisionDetectionFrame
+from yll.types import (
+    FusionStatus,
+    LaserScanSample,
+    TimeDomain,
+    VisionDetection,
+    VisionDetectionFrame,
+)
 
 STAMP = 1_800_000_000_000_000_000
 
@@ -16,6 +23,7 @@ def _state(monkeypatch):
 
 def test_window_preserves_short_near_return_and_raw_data(monkeypatch):
     state = _state(monkeypatch)
+    state.set_controls(camera=True, lidar=False, ai=True)
     scan = LaserScanSample(
         session_id=state.session_id, scan_id="one", frame_id="laser",
         stamp_first_ray_ns=STAMP - 100_000_000, time_domain=TimeDomain.ROS_TIME,
@@ -35,19 +43,24 @@ def test_window_preserves_short_near_return_and_raw_data(monkeypatch):
     assert view["lidar"]["rays"][0]["stamp_ns"] == str(scan.stamp_first_ray_ns)
     assert view["timestamps"]["scan_first_ray_ns"] == str(STAMP)
     assert view["risk_sectors"]["sectors"][12]["state"] == "WARNING"
+    assert not view["controls"]["lidar"]
     assert scan.ranges_m == (0.8, float("inf"), 2.0)
 
 
-def test_camera_has_unknown_range_original_time_and_matching_preview(monkeypatch):
-    state = _state(monkeypatch)
-    assert state.snapshot()["camera"]["detection_status"] == "pending"
-    frame = VisionDetectionFrame(
+def _camera_frame(state: live.LiveState) -> VisionDetectionFrame:
+    return VisionDetectionFrame(
         session_id=state.session_id, frame_id="image-one", camera_optical_frame="camera",
         stamp_ns=STAMP, time_domain=TimeDomain.ROS_TIME, image_size_px=(640, 480),
         model_id="local-yolo", calibration_id=None,
         detections=(VisionDetection(detection_id="box", class_id=0, class_name="box",
                                     confidence=0.8, bbox_xyxy_px=(10, 20, 30, 40)),),
     )
+
+
+def test_camera_has_unknown_range_original_time_and_matching_preview(monkeypatch):
+    state = _state(monkeypatch)
+    assert state.snapshot()["camera"]["detection_status"] == "pending"
+    frame = _camera_frame(state)
     state.update_camera(frame, b"jpeg-one", stamp_ns=STAMP, frame_id="image-one",
                         width=640, height=480)
     snap = state.snapshot()
@@ -64,3 +77,51 @@ def test_camera_has_unknown_range_original_time_and_matching_preview(monkeypatch
     monkeypatch.setattr(live.time, "time_ns", lambda: STAMP + 2_000_000_000)
     assert state.snapshot()["camera"]["stale"]
     assert state.snapshot()["fusion"]["objects"] == ()
+
+
+def test_controls_clear_only_disabled_camera_results_and_preserve_unknown_range(monkeypatch):
+    state = _state(monkeypatch)
+    frame = _camera_frame(state)
+    metadata = {"stamp_ns": STAMP, "frame_id": frame.frame_id, "width": 640, "height": 480}
+    candidate = SimpleNamespace(status=FusionStatus.AMBIGUOUS)
+    monkeypatch.setattr(state, "_association", lambda *_: ({"box": candidate}, {}))
+    state.update_camera(frame, b"jpeg", **metadata)
+    snapshot = state.snapshot()
+    assert snapshot["fusion"]["objects"][0]["status"] == "ambiguous"
+    seq = snapshot["camera"]["seq"]
+
+    state.set_controls(camera=True, lidar=False, ai=True)
+    snapshot = state.snapshot()
+    assert snapshot["fusion"]["mode"] == "independent"
+    assert snapshot["fusion"]["objects"][0]["status"] == "camera_only"
+    assert snapshot["fusion"]["objects"][0]["range_m"] is None
+
+    state.set_controls(camera=True, lidar=False, ai=False)
+    assert state.snapshot()["camera"]["detection_status"] == "disabled"
+    assert state.snapshot()["camera"]["detections"] == []
+    assert state.preview(seq) == b"jpeg"
+    state.set_controls(camera=True, lidar=False, ai=True)
+    assert state.snapshot()["camera"]["detection_status"] == "pending"
+    assert state.snapshot()["fusion"]["objects"] == ()
+
+    previous = state.controls().revision
+    state.set_controls(camera=False, lidar=False, ai=True)
+    assert state.preview(seq) is None
+    assert state.snapshot()["camera"]["seq"] is None
+    state.set_controls(camera=True, lidar=False, ai=True)
+    state.update_camera(frame, b"replayed", **metadata, control_revision=previous)
+    assert state.snapshot()["camera"]["seq"] is None
+
+
+def test_camera_commit_rechecks_revision_after_association(monkeypatch):
+    state = _state(monkeypatch)
+
+    def interrupted_association(*_args):
+        state.set_controls(camera=False, lidar=True, ai=True)
+        state.set_controls(camera=True, lidar=True, ai=True)
+        return {}, {}
+
+    monkeypatch.setattr(state, "_association", interrupted_association)
+    state.update_camera(_camera_frame(state), b"jpeg", stamp_ns=STAMP, frame_id="image-one",
+                        width=640, height=480, control_revision=0)
+    assert state.snapshot()["camera"]["seq"] is None

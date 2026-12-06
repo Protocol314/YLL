@@ -61,10 +61,14 @@ def get(
     path: str,
     headers: dict[str, str] | None = None,
     method: str = "GET",
+    body: bytes = b"",
 ) -> tuple[int, http.client.HTTPMessage, bytes]:
-    values = {"Host": f"127.0.0.1:{server.server_port}", **(headers or {})}
+    values = {"Host": f"127.0.0.1:{server.server_port}"}
+    if body:
+        values["Content-Length"] = str(len(body))
+    values.update(headers or {})
     header_lines = "".join(f"{key}: {value}\r\n" for key, value in values.items())
-    request = f"{method} {path} HTTP/1.0\r\n{header_lines}\r\n".encode("latin-1")
+    request = f"{method} {path} HTTP/1.0\r\n{header_lines}\r\n".encode("latin-1") + body
     sock = MemorySocket(request)
     dashboard.DashboardHandler(sock, ("127.0.0.1", 1234), server)
     result_socket = MemorySocket(bytes(sock.response))
@@ -166,3 +170,89 @@ def test_live_bind_requires_explicit_private_allowlist(bind, clients) -> None:
     live = LiveState(dashboard.load_fusion_config("configs/fusion.yaml"))
     with pytest.raises(ValueError):
         dashboard.DashboardServer(0, live=live, bind=bind, clients=clients)
+
+
+@pytest.fixture
+def live_controls_server(http_server):
+    http_server.live = LiveState(dashboard.load_fusion_config("configs/fusion.yaml"))
+    return http_server
+
+
+def _control_headers(server) -> dict[str, str]:
+    return {
+        "Origin": "http://127.0.0.1:8765",
+        "X-YLL-Control": server.token,
+        "Content-Type": "application/json; charset=utf-8",
+    }
+
+
+def test_live_controls_use_private_status_token_and_revision(live_controls_server):
+    server = live_controls_server
+    status, headers, body = get(server, "/api/live/status")
+    assert status == 200 and headers["Cache-Control"] == "no-store"
+    data = json.loads(body)
+    assert data["control_token"] == server.token
+    assert data["controls"] == {
+        "camera": True, "lidar": True, "ai": False, "ai_available": False, "revision": 0,
+    }
+    control_request = b'{"camera":false,"lidar":true,"ai":false}'
+    for _ in range(2):
+        status, _, body = get(
+            server, "/api/live/controls", _control_headers(server), "POST", control_request,
+        )
+        assert status == 200
+        assert json.loads(body)["controls"] == {**data["controls"], "camera": False, "revision": 1}
+
+    status, _, body = get(server, "/api/live/frame")
+    assert status == 200
+    assert "control_token" not in json.loads(body)
+    assert json.loads(body)["controls"]["revision"] == 1
+    assert get(server, "/api/live/controls")[0] == 404
+    assert get(
+        server, "/api/live/frame", _control_headers(server), "POST", control_request,
+    )[0] == 404
+
+
+@pytest.mark.parametrize("replacement", [
+    {"Host": "attacker.example"}, {"Origin": "http://localhost:8765"}, {"Origin": "null"},
+    {"X-YLL-Control": "wrong"}, {"X-YLL-Control": "é"}, {"Sec-Fetch-Site": "cross-site"},
+])
+def test_live_controls_require_matching_host_origin_and_token(live_controls_server, replacement):
+    server = live_controls_server
+    headers = {**_control_headers(server), **replacement}
+    payload = b'{"camera":false,"lidar":true,"ai":false}'
+    assert get(server, "/api/live/controls", headers, "POST", payload)[0] == 403
+    assert server.live.controls().revision == 0
+
+
+def test_live_controls_deny_unlisted_clients_missing_proof_and_unavailable_ai(live_controls_server):
+    server = live_controls_server
+    headers = _control_headers(server)
+    payload = b'{"camera":true,"lidar":true,"ai":true}'
+    for field in ("Origin", "X-YLL-Control"):
+        without_required = {name: value for name, value in headers.items() if name != field}
+        assert get(server, "/api/live/controls", without_required, "POST", payload)[0] == 403
+    assert get(server, "/api/live/controls", headers, "POST", payload)[0] == 409
+    server.allowed_client_ips = {"192.168.1.2"}
+    assert get(server, "/api/live/status")[0] == 403
+    assert get(server, "/api/live/controls", headers, "POST", payload)[0] == 403
+    assert server.live.controls().revision == 0
+
+
+@pytest.mark.parametrize(("payload", "replacement", "expected"), [
+    (b'{"camera":true,"lidar":true,"ai":0}', {}, 400),
+    (b'{"camera":true,"lidar":true}', {}, 400),
+    (b'{"camera":true,"lidar":true,"ai":false,"extra":false}', {}, 400),
+    (b'{"camera":true,"lidar":true,"ai":false,"ai":true}', {}, 400),
+    (b'{"camera":true,"lidar":true,"ai":false}', {"Content-Length": "100"}, 400),
+    (b'{"camera":true,"lidar":true,"ai":false}', {"Transfer-Encoding": "chunked"}, 400),
+    (b'{"camera":true,"lidar":true,"ai":false}', {"Content-Type": "text/plain"}, 415),
+    (b" " * 257, {}, 413),
+])
+def test_live_controls_bound_and_validate_the_complete_bool_object(
+    live_controls_server, payload, replacement, expected,
+):
+    server = live_controls_server
+    headers = {**_control_headers(server), **replacement}
+    assert get(server, "/api/live/controls", headers, "POST", payload)[0] == expected
+    assert server.live.controls().revision == 0

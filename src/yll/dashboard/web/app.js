@@ -3,13 +3,20 @@
 const $ = (id) => document.getElementById(id);
 const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
 const state = { session: null, frame: null, timer: null, request: 0, index: 0, busy: false, verificationId: null };
-const live = { preview: null };
+const live = { preview: null, controls: null, controlToken: null, controlError: "", saving: false, sessionId: null, lidarView: null };
 const livePollMs = 500;
+const comparisonInputs = { camera: "compare-camera", lidar: "compare-lidar", ai: "compare-ai" };
+const defaultLidarView = { range: 3, near: 0.5, mid: 1.5 };
+const distanceColors = { near: "#ff6b78", mid: "#f5ce59", far: "#6bdaa5" };
+const distanceLabels = { near: "가까움", mid: "중간", far: "멀리", outside: "표시 범위 밖", unknown: "거리 미확정" };
 const labels = { camera_only: "영상 단독", lidar_only: "LiDAR 단독", confirmed_fused: "융합", ambiguous: "대응 불확실", stale: "오래된 관측", WARNING: "경고", UNKNOWN: "판단 미확정", CLEAR_IN_TESTED_AREA: "검사 영역 내 특이사항 없음" };
 const reasonLabels = { NO_VALID_LIDAR_ASSOCIATION: "유효한 LiDAR 대응 없음", BACKGROUND_AMBIGUITY: "배경 반사 가능성", STALE: "관측 시각 경과", MISSING_TRANSFORM: "변환 정보 없음", VALID_LIDAR_OBSTACLE: "유효한 LiDAR 근거리 장애물" };
 const safeText = (value, fallback = "—") => value === null || value === undefined || value === "" ? fallback : String(value);
 const finite = (value) => typeof value === "number" && Number.isFinite(value);
-function setText(id, value) { $(id).textContent = safeText(value); }
+function setText(id, value) {
+  const el = $(id), text = safeText(value);
+  if (el.textContent !== text) el.textContent = text;
+}
 function node(tag, text, cls) { const el = document.createElement(tag); if (text !== undefined) el.textContent = text; if (cls) el.className = cls; return el; }
 function showError(message) { const el = $("notice"); el.textContent = message; el.classList.add("error"); }
 function showNotice(message) {
@@ -61,6 +68,11 @@ function renderObjects(frame, isLive = false) {
       const [x1, y1, x2, y2] = box;
       reasons.push(`영상 중심 (${Math.round((x1 + x2) / 2)}, ${Math.round((y1 + y2) / 2)}) px`);
     }
+    const score = object.decision_score, threshold = object.decision_threshold;
+    if (isLive && finite(score) && score >= 0 && score <= 1) {
+      const cutoff = finite(threshold) && threshold >= 0 && threshold <= 1 ? ` / 기준 ${threshold.toFixed(2)}` : "";
+      reasons.push(`실험 모델 점수 ${score.toFixed(2)}${cutoff}`);
+    }
     const age = finite(object.observation_age_ms) ? `관측 경과 ${object.observation_age_ms.toFixed(1)} ms` : "";
     reason.textContent = [...reasons, age].filter(Boolean).join(" · ") || "—";
     tr.append(who, decision, distance, reason); body.append(tr);
@@ -105,20 +117,63 @@ function renderBoxes(svg, detections, width, height, fixtureBoxes = false) {
     const text = document.createElementNS("http://www.w3.org/2000/svg", "text"); text.setAttribute("x", String(x1+3)); text.setAttribute("y", String(Math.max(14,y1-5))); text.setAttribute("font-size", String(Math.max(14,width/48))); text.setAttribute("font-weight", "bold"); text.setAttribute("fill", "#fff"); text.setAttribute("paint-order", "stroke"); text.setAttribute("stroke", "#000"); text.setAttribute("stroke-width", "3"); text.textContent = label; svg.append(text);
   }
 }
-function renderLidar(lidar) {
+function displayMeters(value) {
+  return value.toLocaleString("ko-KR", { maximumFractionDigits: 4 });
+}
+
+function distanceBand(range, view) {
+  if (!finite(range) || range <= 0) return "unknown";
+  if (range > view.range) return "outside";
+  if (range <= view.near) return "near";
+  return range <= view.mid ? "mid" : "far";
+}
+
+function updateLidarView() {
+  const fields = ["lidar-view-range", "lidar-near-cutoff", "lidar-mid-cutoff"].map($);
+  const [range, near, mid] = fields.map((field) => field.valueAsNumber);
+  const valid = fields.every((field) => field.validity.valid) && near < mid;
+  for (const [index, field] of fields.entries()) {
+    field.setAttribute("aria-invalid", String(!field.validity.valid || (index > 0 && near >= mid)));
+  }
+  setText("lidar-scale-status", valid ? "레이더와 각도별 거리에 공통 적용"
+    : "반경 1~5 m, 색상 경계 0.05~5 m · 빨강 상한 < 노랑 상한");
+  if (!valid) return;
+  live.lidarView = { range, near, mid };
+  setText("lidar-legend-near", `빨강 ≤ ${displayMeters(near)} m`);
+  setText("lidar-legend-mid", `노랑 ${displayMeters(near)} < 거리 ≤ ${displayMeters(mid)} m`);
+  setText("lidar-legend-far", `초록 > ${displayMeters(mid)} m`);
+  renderLidar(state.frame?.lidar, live.lidarView);
+  renderRiskSectors(state.frame?.risk_sectors, true);
+}
+
+function renderLidar(lidar, view = null) {
   const canvas = $("lidar-plot"), bounds = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
   if (!bounds.width || !bounds.height) return;
   canvas.width = Math.round(bounds.width*ratio); canvas.height = Math.round(bounds.height*ratio);
   const ctx = canvas.getContext("2d"); ctx.scale(ratio,ratio);
-  const w = bounds.width, h = bounds.height, cx = w/2, cy = h/2, radius = Math.max(1,Math.min(w,h)*0.39);
+  const w = bounds.width, h = bounds.height, cx = w/2, cy = h/2;
+  const radius = Math.max(1, Math.min(w, h) * (view ? 0.42 : 0.39));
+  const sensorMax = finite(lidar?.range_max_m) && lidar.range_max_m > 0 ? lidar.range_max_m : null;
+  const max = view?.range ?? sensorMax;
   ctx.strokeStyle = "#3d3d3d"; ctx.lineWidth = 1;
   for (let i=1;i<=4;i++) { ctx.beginPath(); ctx.arc(cx,cy,radius*i/4,0,Math.PI*2); ctx.stroke(); }
   ctx.beginPath(); ctx.moveTo(cx-radius,cy); ctx.lineTo(cx+radius,cy); ctx.moveTo(cx,cy-radius); ctx.lineTo(cx,cy+radius); ctx.stroke();
-  const max = finite(lidar?.range_max_m) && lidar.range_max_m>0 ? lidar.range_max_m : null;
-  if (max && Array.isArray(lidar.rays)) {
+  if (max && Array.isArray(lidar?.rays)) {
     ctx.fillStyle = "#f0f0f0";
-    for (const ray of lidar.rays) { if (!ray.valid || !finite(ray.range_m) || !finite(ray.angle_rad) || ray.range_m < 0 || ray.range_m > max) continue; const r=radius*ray.range_m/max, x=cx-Math.sin(ray.angle_rad)*r, y=cy-Math.cos(ray.angle_rad)*r; ctx.beginPath(); ctx.arc(x,y,2.1,0,Math.PI*2); ctx.fill(); }
-    ctx.fillStyle="#aaa"; ctx.font="12px Arial"; ctx.fillText(`${max.toFixed(1)} m`,cx+7,cy-radius+12);
+    for (const ray of lidar.rays) {
+      const { range_m: range, angle_rad: angle } = ray;
+      if (!ray.valid || !finite(range) || !finite(angle) || range <= 0 || range > max) continue;
+      if (view) ctx.fillStyle = distanceColors[distanceBand(range, view)];
+      const r = radius * range / max;
+      ctx.beginPath(); ctx.arc(cx-Math.sin(angle)*r, cy-Math.cos(angle)*r, 2.1, 0, Math.PI*2); ctx.fill();
+    }
+  }
+  if (max) {
+    ctx.fillStyle = "#ddd"; ctx.font = "12px Arial";
+    const ticks = !view ? [4] : radius < 85 ? [2, 4] : [1, 2, 3, 4];
+    for (const tick of ticks) {
+      ctx.fillText(`${displayMeters(max * tick / 4)} m`, cx + 7, cy - radius * tick / 4 + 12);
+    }
   }
   ctx.fillStyle="#fff"; ctx.beginPath(); ctx.arc(cx,cy,3.5,0,Math.PI*2); ctx.fill();
   setText("lidar-count", `유효 ${safeText(lidar?.valid_count)} / 전체 ${safeText(lidar?.ray_count)}`);
@@ -156,8 +211,15 @@ function renderRiskSectors(risk, isLive = false) {
     const status = riskStates.get(sector.state) ?? riskStates.get("OBSERVATION_UNKNOWN");
     count[status.style] += 1;
     const bounds = `${formatAngle(sector.start_deg)} ~ ${formatAngle(sector.end_deg)}`;
-    const segment = node("span", undefined, status.style);
-    segment.title = `${bounds} · ${status.label}`;
+    const distance = sector.min_observed_range_m;
+    const view = isLive ? live.lidarView : null;
+    const band = view ? distanceBand(distance, view) : null;
+    const nearest = band === "outside" || band === "unknown"
+      ? distanceLabels[band] : finite(distance) ? `${distance.toFixed(2)} m` : "미확정";
+    const bandStyle = band ? band === "unknown" ? "risk-unknown" : `distance-${band}` : status.style;
+    const segment = node("span", undefined, bandStyle);
+    if (view && sector.state === "WARNING") segment.classList.add("has-physical-warning");
+    segment.title = view ? `${bounds} · ${nearest} · ${status.label}` : `${bounds} · ${status.label}`;
     strip.append(segment);
 
     const row = node("tr");
@@ -175,10 +237,11 @@ function renderRiskSectors(risk, isLive = false) {
     if (sector.valid_ray_count === 0) evidence.push("유효 광선 없음");
     if (evidence.length) verdict.append(node("small", evidence.join(" · "), "risk-evidence"));
     const observations = node("td", safeText(sector.valid_ray_count), "risk-ray-count");
-    const nearest = finite(sector.min_observed_range_m)
-      ? `${sector.min_observed_range_m.toFixed(2)} m`
-      : "미확정";
-    row.append(angle, verdict, observations, node("td", nearest, "risk-distance"));
+    const proximity = node("td", nearest, view ? `risk-distance sector-distance ${bandStyle}` : "risk-distance");
+    if (band && band !== "outside" && band !== "unknown") {
+      proximity.append(node("small", distanceLabels[band], "risk-evidence"));
+    }
+    row.append(angle, verdict, observations, proximity);
     body.append(row);
   }
   for (const [name, num] of Object.entries(count)) setText(`${name}-count`, `${num}구간`);
@@ -193,10 +256,7 @@ const isVerification = (frame) => frame?.data_kind === "synthetic_verification";
 
 function renderSummary(summary = {}) {
   const counts = { fused: summary.fused_count, camera: summary.camera_only_count, lidar: summary.lidar_only_count, risk: `${safeText(summary.warning_count)} / ${safeText(summary.hold_count)}` };
-  for (const [name, value] of Object.entries(counts)) {
-    setText(`metric-${name}`, value);
-    setText(`quick-${name}`, value);
-  }
+  for (const [name, value] of Object.entries(counts)) setText(`quick-${name}`, value);
 }
 
 function renderDiagnostics(frame) {
@@ -214,12 +274,6 @@ function render(frame) {
     state.index = frame.index;
     $("timeline").value = String(frame.index);
   }
-  const verificationLabel = $("scene-select").selectedOptions[0]?.textContent;
-  setText("scene-source", verification ? verificationLabel : "합성 장면 재생");
-  const sceneDescription = fixtureBoxes ? "LiDAR 스캔 평면 아래 장애물의 영상 경고를 확인합니다."
-    : verification ? "근거리 LiDAR 경고와 무반사 구간을 확인합니다."
-    : "저장된 YOLO 검출과 규칙 기반 융합 결과를 표시합니다.";
-  setText("scene-description", sceneDescription);
   setText("camera-detector-heading", fixtureBoxes ? "· 모의 박스" : verification ? "· 검증용" : "+ YOLO");
   setText("decision-source", fixtureBoxes ? "합성 영상·LiDAR 규칙 판단"
     : verification ? "합성 LiDAR 규칙 판단" : "기록된 규칙 기반 판단");
@@ -243,6 +297,128 @@ const inferenceLabels = {
   error: "YOLO 추론 오류",
 };
 
+function renderComparisonControls() {
+  const controls = live.controls;
+  $("comparison-controls").disabled = live.saving || !live.controlToken || !controls;
+  if (live.saving) {
+    setText("comparison-status", "비교 설정 적용 중");
+    return;
+  }
+  for (const [key, id] of Object.entries(comparisonInputs)) {
+    const button = $(id);
+    const active = controls?.[key] === true;
+    button.setAttribute("aria-pressed", String(active));
+    button.querySelector(".toggle-value").textContent = active ? "ON" : "OFF";
+  }
+  $("compare-ai").disabled = !controls?.camera || !controls?.ai_available;
+  const notes = [];
+  if (controls?.lidar === false) notes.push("LiDAR 비교 제외 · 실측 위험 표시 유지");
+  if (controls?.ai_available === false) notes.push("AI 가중치 미설정");
+  else if (controls?.camera === false) notes.push("카메라를 켜면 AI 비교 가능");
+  setText("comparison-status", live.controlError || (!live.controlToken || !controls
+    ? "비교 설정을 확인할 수 없습니다."
+    : notes.join(" / ") || "비교 설정 적용됨"));
+}
+
+function syncComparisonControls(controls) {
+  if (!["camera", "lidar", "ai", "ai_available"].every((key) => typeof controls?.[key] === "boolean")
+    || !Number.isSafeInteger(controls.revision) || controls.revision < 0) return false;
+  if (!live.controls || controls.revision >= live.controls.revision) live.controls = controls;
+  renderComparisonControls();
+  return true;
+}
+
+function readComparisonStatus(status) {
+  const value = status?.control_token;
+  if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(value)) return;
+  if (value !== live.controlToken) live.controls = null;
+  live.controlToken = value;
+  syncComparisonControls(status.controls);
+}
+
+async function saveComparisonControls(key) {
+  const controlToken = live.controlToken;
+  if (!controlToken || !live.controls || live.saving) return;
+  const { camera, lidar, ai } = live.controls;
+  const next = { camera, lidar, ai, [key]: !live.controls[key] };
+  if (!next.camera) next.ai = false;
+  live.saving = true;
+  live.controlError = "";
+  renderComparisonControls();
+  try {
+    const response = await fetch("/api/live/controls", {
+      method: "POST", cache: "no-store", mode: "same-origin", redirect: "error",
+      headers: { "Content-Type": "application/json", "X-YLL-Control": controlToken },
+      body: JSON.stringify(next), signal: AbortSignal.timeout?.(3000),
+    });
+    if (!response.ok) throw new Error("control update failed");
+    const result = await response.json();
+    if (controlToken !== live.controlToken) return;
+    if (!syncComparisonControls(result.controls)) throw new Error("invalid controls");
+    if (!live.controls.camera) {
+      renderLiveCamera(null);
+      renderCameraPose(null, true);
+      sensorLabel("camera-tag", false, false, true);
+    }
+    if (!live.controls.camera || !live.controls.ai) {
+      $("boxes").replaceChildren();
+      setText("detection-count", "검출 —");
+    }
+    if (!live.controls.camera || !live.controls.ai || (lidar && !live.controls.lidar)) {
+      renderObjects({}, true);
+      renderSummary();
+    }
+    if (!live.controls.lidar) {
+      state.frame = { ...state.frame, lidar: null };
+      renderLidar(null, live.lidarView);
+      sensorLabel("lidar-tag", false, false, true);
+      setText("lidar-note", "레이더 비교 제외");
+    }
+  } catch (_) {
+    if (controlToken === live.controlToken) live.controlToken = null;
+    live.controlError = "비교 설정을 적용하지 못했습니다. 서버 상태를 다시 확인합니다.";
+  } finally {
+    live.saving = false;
+    renderComparisonControls();
+  }
+}
+
+const poseReferences = new Map([["TRUE_NORTH", "진북 기준"], ["LOCAL", "로컬 기준"]]);
+const poseDirections = new Map([["N", "북"], ["E", "동"], ["S", "남"], ["W", "서"]]);
+const poseUnavailable = new Map([
+  ["AMBIGUOUS", "자세 미확정"], ["STALE", "자세 입력 지연"], ["UNAVAILABLE", "자세 입력 없음"],
+]);
+const poseReasons = new Map([
+  ["MARKER_NOT_VISIBLE", "보정 마커 미검출"], ["FRAME_MISMATCH", "보정 프레임 불일치"],
+  ["IMAGE_SHAPE_MISMATCH", "보정 해상도 불일치"], ["REPROJECTION_ERROR", "자세 오차 초과"],
+  ["INVALID_STAMP", "자세 시각 확인 필요"], ["EXPIRED", "자세 입력 지연"],
+  ["INVALID_MARKER_CORNERS", "마커 모서리 확인 필요"], ["DUPLICATE_MARKER", "마커 ID 중복"],
+  ["AMBIGUOUS_POSE", "자세 해가 여러 개입니다"], ["NO_VALID_POSE", "유효한 자세 없음"],
+  ["POSE_ESTIMATION_FAILED", "자세 계산 오류"],
+]);
+
+function renderCameraPose(pose, excluded = false) {
+  const reference = poseReferences.get(pose?.reference);
+  const valid = !excluded && pose?.status === "VALID" && reference;
+  const heading = valid && pose.reference === "TRUE_NORTH" && finite(pose.heading_deg)
+    && pose.heading_deg >= 0 && pose.heading_deg < 360;
+  const direction = heading ? poseDirections.get(pose.cardinal) : undefined;
+  const status = excluded ? "카메라 비교 제외" : valid
+    ? reference + (pose.reference === "TRUE_NORTH" && !heading ? " · 방위 미확정" : "")
+    : poseReasons.get(pose?.reason) || poseUnavailable.get(pose?.status) || "자세 기준 보정 필요";
+  const details = [status];
+  if (valid && pose.reason === "RPY_SINGULAR") details.push("롤·요 미확정");
+  const error = pose?.reprojection_error_px;
+  if (!excluded && finite(error) && error >= 0) details.push(`재투영 오차 ${error.toFixed(2)} px`);
+  setText("pose-status", details.join(" · "));
+  for (const axis of ["roll", "pitch", "yaw"]) {
+    const degrees = pose?.[`${axis}_deg`];
+    setText(`pose-${axis}`, valid && finite(degrees) ? `${degrees.toFixed(1)}°` : "—");
+  }
+  const bearing = heading ? ((Math.round(pose.heading_deg * 10) % 3600) / 10).toFixed(1) : null;
+  setText("pose-heading", heading ? `${bearing}°${direction ? ` ${direction}` : ""}` : "—");
+}
+
 function clearPreview(message) {
   $("camera-image").removeAttribute("src");
   $("boxes").replaceChildren();
@@ -253,16 +429,24 @@ function clearPreview(message) {
 }
 
 function cameraDetections(camera) {
-  return camera?.detection_status === "ready" && !camera.stale && Array.isArray(camera.detections)
+  return live.controls?.ai !== false && camera?.detection_status === "ready" && !camera.stale && Array.isArray(camera.detections)
     ? camera.detections : [];
 }
 
 async function renderLiveCamera(camera) {
+  if (live.controls?.camera === false) {
+    setText("camera-model", "카메라 비교 제외");
+    setText("detection-count", "검출 —");
+    return clearPreview("카메라 비교 제외");
+  }
+  const revision = live.controls?.revision;
   const detections = cameraDetections(camera);
   const stale = camera?.seq != null && camera?.stale === true;
-  const inference = stale ? "카메라 관측 지연" : inferenceLabels[camera?.detection_status] || "YOLO 추론 대기";
+  const aiExcluded = live.controls?.ai_available && !live.controls.ai;
+  const inference = stale ? "카메라 관측 지연"
+    : aiExcluded ? "AI 비교 제외" : inferenceLabels[camera?.detection_status] || "YOLO 추론 대기";
   setText("camera-model", [inference, camera?.model_id].filter(Boolean).join(" · "));
-  setText("detection-count", !stale && camera?.detection_status === "ready" ? `검출 ${detections.length}개` : "검출 —");
+  setText("detection-count", !stale && !aiExcluded && camera?.detection_status === "ready" ? `검출 ${detections.length}개` : "검출 —");
   if (stale) return clearPreview("카메라 입력이 지연되었습니다.");
   const { seq, width, height, preview_available: available } = camera || {};
   if (!available || !Number.isSafeInteger(seq) || seq < 0 || !finite(width) || !finite(height) || width <= 0 || height <= 0) {
@@ -279,34 +463,39 @@ async function renderLiveCamera(camera) {
     image.alt = "USB 카메라 미리보기와 같은 프레임의 YOLO 검출 영역";
     image.src = url;
     await image.decode();
+    if (live.controls?.revision !== revision || live.controls?.camera === false) {
+      URL.revokeObjectURL(url);
+      return;
+    }
     if (live.preview) URL.revokeObjectURL(live.preview.url);
     $("camera-image").replaceWith(image);
-    renderBoxes($("boxes"), detections, width, height);
+    renderBoxes($("boxes"), cameraDetections(camera), width, height);
     $("camera-wrap").classList.add("has-image");
     live.preview = { seq, url };
   } catch (_) {
     if (url) URL.revokeObjectURL(url);
-    clearPreview("현재 프레임의 미리보기를 불러올 수 없습니다.");
+    if (live.controls?.revision === revision) clearPreview("현재 프레임의 미리보기를 불러올 수 없습니다.");
   }
 }
 
-function sensorLabel(id, available, stale) {
+function sensorLabel(id, available, stale, excluded = false) {
   const badge = $(id);
-  badge.textContent = stale ? "관측 지연" : available ? "수신 중" : "입력 대기";
-  badge.dataset.status = stale ? "stale" : available ? "ready" : "pending";
+  badge.textContent = excluded ? "비교 제외" : stale ? "관측 지연" : available ? "수신 중" : "입력 대기";
+  badge.dataset.status = excluded ? "pending" : stale ? "stale" : available ? "ready" : "pending";
 }
 
 function renderLive(frame, connected = true) {
   const { camera, lidar } = frame;
-  const currentLidar = lidar?.stale ? null : lidar;
+  const lidarExcluded = live.controls?.lidar === false;
+  const currentLidar = lidarExcluded || lidar?.stale ? null : lidar;
   const associated = frame.fusion?.mode === "association";
   const cameraAvailable = camera?.seq != null;
   const lidarAvailable = (lidar?.ray_count ?? 0) > 0;
   const lidarDelayed = lidarAvailable && lidar?.stale === true;
-  state.frame = { lidar: currentLidar };
-  sensorLabel("camera-tag", cameraAvailable, !connected || (cameraAvailable && camera?.stale === true));
-  sensorLabel("lidar-tag", lidarAvailable, !connected || lidarDelayed);
-  setText("scene-description", associated ? "카메라와 LiDAR의 보정 기반 대응을 표시합니다." : "영상 검출과 LiDAR 관측을 각각 표시합니다.");
+  const cameraExcluded = live.controls?.camera === false;
+  state.frame = { lidar: currentLidar, risk_sectors: frame.risk_sectors };
+  sensorLabel("camera-tag", cameraAvailable, !connected || (cameraAvailable && camera?.stale === true), cameraExcluded);
+  sensorLabel("lidar-tag", lidarAvailable, !connected || lidarDelayed, lidarExcluded);
   if (!connected) showError("라즈베리파이에서 관측 데이터를 받지 못했습니다. 연결을 다시 확인하는 중입니다.");
   else if (!frame.calibration_validated) showNotice("카메라와 LiDAR의 보정 검증이 필요합니다. 영상 박스의 거리는 미확정입니다.");
   else if (!associated) showNotice("센서 간 시간 정합을 확인할 수 없어 개별 관측을 표시합니다.");
@@ -314,9 +503,13 @@ function renderLive(frame, connected = true) {
   setText("decision-source", associated ? "보정 기반 센서 대응 · 로컬 규칙 판단" : "독립 센서 관측 · 로컬 규칙 판단");
   const nearest = currentLidar?.min_range_m;
   const scanCount = currentLidar?.scan_count;
-  const scanDetails = [finite(scanCount) ? `스캔 ${scanCount}회 요약` : "LiDAR 실측 요약", finite(nearest) ? `최근접 ${nearest.toFixed(2)} m` : ""].filter(Boolean);
-  setText("lidar-note", !connected || lidarDelayed ? "최근 관측이 지연되었습니다." : scanDetails.join(" · "));
-  renderLidar(currentLidar);
+  const rangeNote = finite(nearest) ? nearest > live.lidarView.range
+    ? "표시 범위 내 유효 반사 없음" : `최근접 ${nearest.toFixed(2)} m` : "";
+  const scanDetails = [finite(scanCount) ? `실측 스캔 ${scanCount}회 요약` : "LiDAR 실측 요약", rangeNote].filter(Boolean);
+  setText("lidar-note", lidarExcluded ? "레이더 비교 제외"
+    : !connected || lidarDelayed ? "최근 관측이 지연되었습니다." : scanDetails.join(" · "));
+  renderLidar(currentLidar, live.lidarView);
+  renderCameraPose(frame.camera_pose, cameraExcluded);
   renderObjects(frame, true);
   renderRiskSectors(frame.risk_sectors, true);
   renderSummary(frame.summary || {});
@@ -328,9 +521,22 @@ async function pollLive() {
   const started = performance.now();
   try {
     const frame = await getJson("/api/live/frame");
+    if (live.sessionId !== null && frame.session_id !== live.sessionId) {
+      live.controlToken = null;
+      live.controls = null;
+    }
+    live.sessionId = frame.session_id ?? null;
+    if (frame.controls && !live.controlToken && !live.saving) {
+      readComparisonStatus(await getJson("/api/live/status").catch(() => null));
+    }
+    syncComparisonControls(frame.controls);
+    if (frame.controls?.revision < live.controls?.revision) return;
     renderLive(frame);
     await renderLiveCamera(frame.camera);
   } catch (_) {
+    live.controls = null;
+    live.controlToken = null;
+    renderComparisonControls();
     renderLive({}, false);
     clearPreview("카메라 연결 확인 중");
     setText("camera-model", "카메라 상태 확인 중");
@@ -340,18 +546,24 @@ async function pollLive() {
   }
 }
 
-function startLive() {
+function startLive(status) {
   document.title = "YLL | 실시간 센서 관측";
+  document.body.classList.add("live-mode");
+  live.lidarView = defaultLidarView;
   $("scene-picker").hidden = $("replay-controls").hidden = $("diag-split-item").hidden = true;
   setText("mode-label", "실시간 관측");
-  setText("mode-heading", "OBSERVATION / LIVE");
-  setText("intro-copy", "라즈베리파이의 카메라 영상, YOLO 검출과 2D LiDAR 반사를 확인합니다.");
-  setText("scene-source", "라즈베리파이 센서");
+  $("live-controls").hidden = $("camera-pose").hidden = $("lidar-scale-legend").hidden = false;
+  setText("risk-heading", "실측 LiDAR 위험");
+  setText("lidar-sensor-heading", "실측");
   setText("diag-heading", "센서 정보");
   setText("footer-copy", "실시간 센서 관측 · 연구용");
   $("lidar-plot").setAttribute("aria-label", "2D LiDAR 유효 반사점 분포");
+  $("lidar-plot").setAttribute("aria-describedby", "lidar-scale-legend");
   sensorLabel("camera-tag", false, false);
   sensorLabel("lidar-tag", false, false);
+  readComparisonStatus(status);
+  renderComparisonControls();
+  updateLidarView();
   showNotice("실시간 센서 데이터를 받는 중입니다.");
   pollLive();
 }
@@ -401,11 +613,17 @@ $("play").addEventListener("click", () => {
 $("previous").addEventListener("click", () => { stop(); loadScene(state.index-1); });
 $("next").addEventListener("click", () => { stop(); loadScene(state.index+1); });
 $("timeline").addEventListener("input", (event) => { stop(); loadScene(event.target.value); });
-window.addEventListener("resize", () => { if (state.frame) renderLidar(state.frame.lidar); });
+for (const [key, id] of Object.entries(comparisonInputs)) {
+  $(id).addEventListener("click", () => saveComparisonControls(key));
+}
+$("lidar-display-controls").addEventListener("input", updateLidarView);
+window.addEventListener("resize", () => {
+  if (state.frame || live.lidarView) renderLidar(state.frame?.lidar, live.lidarView);
+});
 async function start() {
   try {
     const liveStatus = await getJson("/api/live/status", { available: false });
-    if (liveStatus.available === true) return startLive();
+    if (liveStatus.available === true) return startLive(liveStatus);
     if (!token) throw new Error("missing token");
     const session = await getJson("/api/session");
     if (!Number.isInteger(session.frame_count) || session.frame_count < 1) throw new Error("empty session");

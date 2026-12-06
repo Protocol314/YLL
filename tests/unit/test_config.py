@@ -54,4 +54,5 @@ def test_ros_config_keeps_qos_configurable():
 def test_hardware_yaml_parses_and_keeps_todos_null():
     hw = load_yaml(CONFIGS / "hardware.yaml")
     assert hw["lidar"]["model"] == "RPLIDAR C1"
-    assert hw["camera"]["model"] is None  # 현장 확인 전 추정값을 넣지 않음
+    assert hw["camera"]["model"] == "InnoMaker U20CAM-1080p-S1"
+    assert hw["camera"]["horizontal_fov_deg"] is None  # 현장 확인 전 추정값을 넣지 않음

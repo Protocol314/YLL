@@ -1,4 +1,4 @@
-"""합성 재생과 Pi 현장 관측을 읽기 전용으로 제공한다."""
+"""합성 재생과 Pi 현장 관측 및 비교 설정을 제공한다."""
 
 from __future__ import annotations
 
@@ -35,6 +35,15 @@ _LAN_NETWORKS = tuple(ipaddress.IPv4Network(subnet) for subnet in (
     "10.0.0.0/8", "172.16.0.0/12", "192.168.0.0/16",
 ))
 _LIVE_ROUTES = {"/api/live/status", "/api/live/frame", "/api/live/preview"}
+_CONTROL_FIELDS = {"camera", "lidar", "ai"}
+_MAX_CONTROL_BODY = 256
+
+
+def _unique_fields(pairs: list[tuple[str, object]]) -> dict[str, object]:
+    values = dict(pairs)
+    if len(values) != len(pairs):
+        raise ValueError("duplicate JSON fields")
+    return values
 
 
 class DashboardServer(ThreadingHTTPServer):
@@ -120,18 +129,28 @@ class DashboardHandler(BaseHTTPRequestHandler):
     def _error(self, status: HTTPStatus, message: str) -> None:
         self._send(status, message.encode("utf-8"), "text/plain; charset=utf-8")
 
-    def do_GET(self) -> None:
+    def _authorized_host(self) -> str | None:
         bind, port = self.server.server_address
         hosts = {f"{bind}:{port}"}
         if bind == "127.0.0.1":
             hosts.add(f"localhost:{port}")
         if port == 80:
-            hosts.add(bind)
+            hosts |= {host.removesuffix(":80") for host in hosts}
+        requested = self.headers.get_all("Host", [])
         allowed_clients = getattr(self.server, "allowed_client_ips", {"127.0.0.1"})
-        if (len(self.headers.get_all("Host", [])) != 1
-                or self.headers.get("Host") not in hosts
+        if (len(requested) != 1 or requested[0] not in hosts
                 or self.client_address[0] not in allowed_clients
-                or self.headers.get("Sec-Fetch-Site") == "cross-site"):
+                or "cross-site" in self.headers.get_all("Sec-Fetch-Site", [])):
+            return None
+        return requested[0]
+
+    def _has_token(self, header: str) -> bool:
+        tokens = self.headers.get_all(header, [])
+        return (len(tokens) == 1 and len(tokens[0]) <= 128 and tokens[0].isascii()
+                and secrets.compare_digest(tokens[0], self.server.token))
+
+    def do_GET(self) -> None:
+        if self._authorized_host() is None:
             self._error(HTTPStatus.FORBIDDEN, "접근할 수 없습니다.")
             return
         if len(self.path) > 256:
@@ -164,12 +183,7 @@ class DashboardHandler(BaseHTTPRequestHandler):
         if parsed.path not in {"/api/session", "/api/frame", "/api/verification"}:
             self._error(HTTPStatus.NOT_FOUND, "요청한 항목이 없습니다.")
             return
-        token = self.headers.get("X-YLL-Token", "")
-        if (
-            len(token) > 128
-            or not token.isascii()
-            or not secrets.compare_digest(token, self.server.token)
-        ):
+        if not self._has_token("X-YLL-Token"):
             self._error(HTTPStatus.FORBIDDEN, "접근할 수 없습니다.")
             return
         try:
@@ -206,9 +220,55 @@ class DashboardHandler(BaseHTTPRequestHandler):
             return
         self._send(HTTPStatus.OK, body, "application/json; charset=utf-8")
 
+    def do_POST(self) -> None:
+        host = self._authorized_host()
+        if host is None:
+            self._error(HTTPStatus.FORBIDDEN, "접근할 수 없습니다.")
+            return
+        live = getattr(self.server, "live", None)
+        if live is None or self.path != "/api/live/controls":
+            self._error(HTTPStatus.NOT_FOUND, "요청한 항목이 없습니다.")
+            return
+        if self.server.server_address[1] == 80:
+            host = host.removesuffix(":80")
+        if (self.headers.get_all("Origin", []) != [f"http://{host}"]
+                or not self._has_token("X-YLL-Control")):
+            self._error(HTTPStatus.FORBIDDEN, "접근할 수 없습니다.")
+            return
+        if (len(self.headers.get_all("Content-Type", [])) != 1
+                or self.headers.get_content_type() != "application/json"):
+            self._error(HTTPStatus.UNSUPPORTED_MEDIA_TYPE, "JSON 설정을 보내세요.")
+            return
+        lengths = self.headers.get_all("Content-Length", [])
+        if (self.headers.get_all("Transfer-Encoding") or len(lengths) != 1
+                or len(lengths[0]) > 3 or not lengths[0].isascii() or not lengths[0].isdecimal()):
+            self._error(HTTPStatus.BAD_REQUEST, "요청 길이를 확인하세요.")
+            return
+        size = int(lengths[0])
+        if not 0 < size <= _MAX_CONTROL_BODY:
+            self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "설정 요청의 크기를 확인하세요.")
+            return
+        try:
+            raw = self.rfile.read(size)
+            fields = json.loads(raw.decode("utf-8"), object_pairs_hook=_unique_fields)
+            if (len(raw) != size or not isinstance(fields, dict) or set(fields) != _CONTROL_FIELDS
+                    or not all(isinstance(value, bool) for value in fields.values())):
+                raise ValueError("invalid control fields")
+        except ValueError:
+            self._error(HTTPStatus.BAD_REQUEST, "카메라·LiDAR·AI 설정에 참 또는 거짓을 보내세요.")
+            return
+        try:
+            controls = live.set_controls(**fields)
+        except ValueError as exc:
+            self._error(HTTPStatus.CONFLICT, str(exc))
+            return
+        body = json.dumps({"controls": controls}, ensure_ascii=False).encode("utf-8")
+        self._send(HTTPStatus.OK, body, "application/json; charset=utf-8")
+
     def _send_live(self, live: LiveState | None, route: str, query: str) -> None:
         if route == "/api/live/status" and not query:
-            result = live.status() if live is not None else {"available": False}
+            result = ({**live.status(), "control_token": self.server.token}
+                      if live is not None else {"available": False})
         elif live is None:
             self._error(HTTPStatus.NOT_FOUND, "실시간 입력을 사용할 수 없습니다.")
             return
@@ -237,16 +297,23 @@ class DashboardHandler(BaseHTTPRequestHandler):
 
 
 def _run_live(args: argparse.Namespace) -> None:
+    from yll.dashboard.decision_model import DecisionModel
     from yll.dashboard.live_ros import run_ros
+    from yll.dashboard.pose import PoseEstimator
 
     calibration = (CalibrationRecord.from_dict(load_yaml(args.calibration))
                    if args.calibration else None)
     if args.clock_offset_ns is not None and (calibration is None or not calibration.is_validated):
         raise ValueError("--clock-offset-ns requires a field-validated --calibration")
+    estimator = (PoseEstimator.from_files(args.pose_intrinsics, args.pose_map)
+                 if args.pose_map else None)
+    decision_model = DecisionModel(args.decision_model) if args.decision_model else None
     live = LiveState(
         load_fusion_config(args.fusion_config), weights_enabled=args.weights is not None,
+        ai_enabled=False if args.ai_off else None,
         calibration=calibration, clock_offset_ns=args.clock_offset_ns,
-        near_range_m=args.near_range_m,
+        near_range_m=args.near_range_m, decision_model=decision_model,
+        pose_max_age_ns=estimator.max_age_ns if estimator else None,
     )
     stop = threading.Event()
     with DashboardServer(
@@ -263,6 +330,7 @@ def _run_live(args: argparse.Namespace) -> None:
                 weights=args.weights,
                 camera_hz=args.camera_hz, preview_width=args.preview_width, imgsz=args.imgsz,
                 model_sha256=args.model_sha256, publish_preview=not args.no_preview,
+                camera_controls=live.controls, pose_estimator=estimator,
             )
         finally:
             stop.set()
@@ -285,7 +353,11 @@ def main() -> None:
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--imgsz", type=int, default=320)
     parser.add_argument("--weights", type=Path, help="신뢰할 수 있는 로컬 NCNN 디렉터리 또는 .pt")
+    parser.add_argument("--ai-off", action="store_true", help="추론을 끈 상태로 시작")
     parser.add_argument("--model-sha256", help="선택적 로컬 가중치 무결성 확인값")
+    parser.add_argument("--decision-model", type=Path, help="로컬 연구용 경량 판단 모델 JSON")
+    parser.add_argument("--pose-intrinsics", type=Path, help="자세용 원본 영상 보정 YAML")
+    parser.add_argument("--pose-map", type=Path, help="측량한 카메라 기준 마커 YAML")
     parser.add_argument("--calibration", type=Path, help="원본 영상용 CalibrationRecord")
     parser.add_argument("--clock-offset-ns", type=int, help="실측한 카메라 시각 - LiDAR 시각(ns)")
     parser.add_argument("--fusion-config", type=Path, default=Path("configs/fusion.yaml"))
@@ -300,6 +372,14 @@ def main() -> None:
             parser.error("실시간 표시 속도·거리·이미지 크기의 허용 범위를 확인하세요.")
         if args.model_sha256 and args.weights is None:
             parser.error("--model-sha256 requires --weights")
+        if (args.pose_intrinsics is None) != (args.pose_map is None):
+            parser.error("--pose-intrinsics와 --pose-map을 함께 지정하세요.")
+        if args.decision_model is not None and (
+            args.weights is None or args.calibration is None or args.clock_offset_ns is None
+        ):
+            parser.error(
+                "--decision-model에는 --weights, --calibration, --clock-offset-ns가 필요합니다."
+            )
         try:
             _run_live(args)
         except KeyboardInterrupt:

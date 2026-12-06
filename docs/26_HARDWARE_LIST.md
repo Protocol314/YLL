@@ -89,4 +89,4 @@
 
 ## 6. 받은 뒤 확인할 것
 
-RPLIDAR C1 센서와 USB 어댑터 보드의 구성품을 확인한다. PC 연결용 USB 케이블 포함 여부는 견적 당시 미확인이므로 어댑터 포트 규격을 보고 케이블을 준비한다. 설치·장치 인식·환경 기록은 [Pi 실습 가이드](25_PI_WEEKEND_RUNBOOK.md), 추론 측정은 [Pi 벤치마크](13_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)를 따른다.
+RPLIDAR C1 센서와 USB 어댑터 보드의 구성품을 확인한다. PC 연결용 USB 케이블 포함 여부는 견적 당시 미확인이므로 어댑터 포트 규격을 보고 케이블을 준비한다. 설치·장치 인식·환경 기록은 [Pi 실습 가이드](27_PI_FIELD_PROCEDURES.md), 추론 측정은 [Pi 벤치마크](13_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)를 따른다.

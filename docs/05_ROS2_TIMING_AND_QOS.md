@@ -53,7 +53,7 @@ invalid_ranges, unmatched_camera, unmatched_lidar
 
 ## 현장 커맨드 (실제 작업 시 확인)
 
-설치와 토픽·QoS·속도 확인은 [센서 동시 구동](25_PI_WEEKEND_RUNBOOK.md#4-c1과-카메라-동시-실행), 헤더 시각과 오프셋 확인은 [실습 가이드의 시간 확인](25_PI_WEEKEND_RUNBOOK.md#63-시간-확인)을 따른다. 기존 ROS 작업공간을 보존하고, 드라이버가 꺼진 경우 문서화된 launch를 별도 터미널에서 실행한다.
+설치와 토픽·QoS·속도 확인은 [센서 동시 구동](27_PI_FIELD_PROCEDURES.md#4-c1과-카메라-동시-실행), 헤더 시각과 오프셋 확인은 [실습 가이드의 시간 확인](27_PI_FIELD_PROCEDURES.md#63-시간-확인)을 따른다. 기존 ROS 작업공간을 보존하고, 드라이버가 꺼진 경우 문서화된 launch를 별도 터미널에서 실행한다.
 
 TF가 발행되는 구성에서는 아래처럼 실제 프레임 사이의 연결을 확인한다.
 

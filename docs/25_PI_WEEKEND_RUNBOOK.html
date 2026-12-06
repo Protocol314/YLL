@@ -1,0 +1,112 @@
+<!doctype html>
+<!-- Source: 25_PI_WEEKEND_RUNBOOK.md -->
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>25. YLL Raspberry Pi 구동 런북</title>
+<style>
+:root {
+  color-scheme: light;
+  color: #152321;
+  background: #f1f4f3;
+  font: 16px/1.65 system-ui, "Malgun Gothic", sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+.container { max-width: 72rem; margin: auto; padding: 2rem 1.5rem 4rem; }
+header { padding-bottom: 1.5rem; border-bottom: 1px solid #c8d6d2; }
+header h1 { margin: 0; font-size: clamp(1.6rem,4vw,2.3rem); line-height: 1.2; }
+header a { display: inline-block; margin-top: .7rem; }
+.layout { display: grid; grid-template-columns: 13rem minmax(0,1fr); gap: 2rem; align-items: start; }
+nav { position: sticky; top: 1rem; padding: 1.25rem 0; }
+nav ul { list-style: none; padding: 0; margin: 0; }
+nav a { display: block; padding: .45rem .75rem; border-left: 2px solid #bccbc7; }
+nav a:hover { border-color: #076651; background: #e3eee9; }
+main { min-width: 0; }
+main section { padding: 1.2rem 0 1.45rem; border-bottom: 1px solid #c8d6d2; scroll-margin-top: 1rem; }
+h2 { margin: .15rem 0 .7rem; font-size: 1.4rem; }
+h3 { margin: 1.1rem 0 .5rem; font-size: 1.03rem; }
+p, ul { margin: .6rem 0; }
+main li + li { margin-top: .35rem; }
+a { color: #076651; overflow-wrap: anywhere; text-underline-offset: .16em; }
+a:focus-visible, pre:focus-visible, .table-wrap:focus-visible { outline: 2px solid #076651; outline-offset: 3px; }
+code { background: #e3ebe8; border-radius: .2rem; padding: .08rem .25rem; font: .9em Consolas, "Malgun Gothic", monospace; }
+pre { margin: .5rem 0; padding: .9rem 1rem; overflow: auto; background: #132521; color: #ecf7f2; border-radius: .35rem; }
+pre code { padding: 0; background: transparent; font-size: .875rem; }
+.table-wrap { overflow: auto; margin: .75rem 0; }
+table { border-collapse: collapse; width: 100%; min-width: 28rem; border: 1px solid #c8d6d2; background: #fff; text-align: left; }
+th, td { padding: .65rem .8rem; border-bottom: 1px solid #dce5e2; vertical-align: top; }
+th { background: #e5eeea; }
+@media (max-width: 750px) {
+  .container { padding: 1.2rem 1rem 2.5rem; }
+  .layout { display: block; }
+  nav { position: static; padding: .7rem 0 0; }
+  nav ul { display: flex; flex-wrap: wrap; gap: .3rem .6rem; }
+}
+</style>
+</head>
+<body>
+<div class="container">
+<header><h1>25. YLL Raspberry Pi 구동 런북</h1><a href="25_PI_WEEKEND_RUNBOOK.md">Markdown</a></header>
+<div class="layout">
+<nav aria-label="런북 목차"><ul>
+<li><a href="#project">YLL이 하는 일</a></li>
+<li><a href="#run">구동 코드</a></li>
+<li><a href="#ros2">ROS 2에서 작동하는 방식</a></li>
+<li><a href="#model">로컬 경량 판단 모델</a></li>
+</ul></nav>
+<main>
+<section id="project" aria-labelledby="project-heading"><h2 id="project-heading">YLL이 하는 일</h2>
+<p>YLL은 단일 평면을 스캔하는 RPLIDAR C1과 RGB 카메라를 함께 사용해, 스캔 평면 위·아래의 장애물 미탐을 줄일 수 있는지 검증한다. Raspberry Pi 4B에서 센서를 구동하고 PC 브라우저에서 영상·레이더·각도별 근접 관측을 확인한다.</p>
+</section>
+<section id="run" aria-labelledby="run-heading"><h2 id="run-heading">구동 코드</h2>
+<p>Pi에 Ubuntu Server 22.04 arm64, ROS 2 Humble, C1 드라이버 <code>sllidar_ros2</code>, 카메라 드라이버 <code>v4l2_camera</code>를 준비한다. Windows와 Pi를 같은 핫스팟에 연결하고 실제 장치 경로와 IPv4를 확인한다. <a href="27_PI_FIELD_PROCEDURES.md#2-ros-2-humble-설치">Pi 설치 절차</a></p>
+<h3>Windows PowerShell에서 복사</h3>
+<p>Pi SSH 창에서 기존 실행기를 <code>Ctrl+C</code>로 종료한다. Windows PowerShell에서 YLL 저장소 루트로 이동한 뒤 아래 명령을 실행한다. Pi 주소는 현재 환경에 맞춘다.</p>
+<pre tabindex="0" aria-label="Windows PowerShell 명령"><code>$PiSsh = 'yll@192.168.43.180'
+ssh $PiSsh 'mkdir -p ~/yll ~/yll/tools'
+scp -r .\src .\configs &quot;${PiSsh}:yll/&quot;
+scp -r .\tools\pi &quot;${PiSsh}:yll/tools/&quot;
+ssh $PiSsh</code></pre>
+<h3>Pi SSH에서 올인원 실행</h3>
+<p><code>--dashboard-bind</code>는 Pi의 사설 IPv4이고, <code>--allow-client</code>는 브라우저를 열 PC의 사설 IPv4다. 장치 번호가 바뀌면 확인한 <code>by-id</code> 경로를 사용한다.</p>
+<pre tabindex="0" aria-label="Pi SSH 명령"><code>source /opt/ros/humble/setup.bash &amp;&amp;
+source &quot;$HOME/yll_ros_ws/install/setup.bash&quot; &amp;&amp;
+export ROS_DOMAIN_ID=35 ROS_LOCALHOST_ONLY=1 &amp;&amp;
+python3 &quot;$HOME/yll/tools/pi/run_sensors.py&quot; /dev/ttyUSB0 /dev/video0 \
+  --image-size 640 480 \
+  --dashboard-bind 192.168.43.180 --allow-client 192.168.43.176</code></pre>
+<p><code>시작 확인</code>이 출력되면 허용된 PC에서 <a href="http://192.168.43.180:8765/">Pi 대시보드</a>를 연다. <code>Ctrl+C</code>로 센서와 웹을 함께 종료한다. 로그는 <code>~/yll-sensor-logs/run-*/</code>에 기록된다.</p>
+<div class="table-wrap" role="region" aria-label="선택 기능 실행 인자" tabindex="0"><table><thead><tr><th scope="col">선택 기능</th><th scope="col">실행 인자</th></tr></thead><tbody>
+<tr><td>카메라 내부 보정</td><td><code>--camera-info &lt;camera.yaml&gt;</code></td></tr>
+<tr><td>마커 기반 자세</td><td>내부 보정 인자에 <code>--pose-map &lt;markers.yaml&gt;</code> 추가</td></tr>
+<tr><td>YOLO 검출</td><td>Pi 추론 가상환경의 Python으로 실행하고 <code>--weights &lt;로컬 가중치 또는 NCNN 폴더&gt;</code> 추가. 화면에서 AI를 켠다.</td></tr>
+<tr><td>경량 판단 점수</td><td>YOLO 인자에 <code>--decision-model &lt;판단 모델 JSON&gt;</code>, <code>--calibration &lt;검증된 리그 보정 YAML&gt;</code>, <code>--clock-offset-ns &lt;실측한 카메라−LiDAR 시간차&gt;</code> 추가</td></tr>
+</tbody></table></div>
+<p><a href="27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델">모델 설치와 실행</a> · <a href="27_PI_FIELD_PROCEDURES.md#모니터-내부-보정">모니터 내부 보정</a> · <a href="../PROJECT_STATUS.md">현재 작업 상태</a></p>
+</section>
+<section id="ros2" aria-labelledby="ros2-heading"><h2 id="ros2-heading">ROS 2에서 작동하는 방식</h2>
+<div class="table-wrap" role="region" aria-label="구성 역할" tabindex="0"><table><thead><tr><th scope="col">구성</th><th scope="col">역할</th></tr></thead><tbody>
+<tr><td>C1 드라이버</td><td><code>/scan</code>에 <code>sensor_msgs/msg/LaserScan</code> 발행</td></tr>
+<tr><td>USB 카메라 드라이버</td><td><code>/camera/image_raw</code>에 <code>sensor_msgs/msg/Image</code>, <code>/camera/camera_info</code>에 <code>sensor_msgs/msg/CameraInfo</code> 발행</td></tr>
+<tr><td><a href="../tools/pi/run_sensors.py">올인원 실행기</a></td><td>센서와 웹을 시작하고 <a href="../tools/pi/check_sensor_topics.py">수신 확인 도구</a>로 두 원본 헤더가 갱신되는지 확인</td></tr>
+<tr><td><a href="../src/yll/dashboard/live_ros.py">라이브 어댑터</a>와 <a href="../src/yll/dashboard/server.py">웹 서버</a></td><td>Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최근 스캔의 15° 구간별 유효 최단 거리와 같은 영상 프레임의 JPEG·검출을 브라우저에 제공한다.</td></tr>
+</tbody></table></div>
+<p>브라우저의 스위치는 비교에 사용할 입력과 AI 처리를 조절한다. ROS 원본 토픽과 취득 시각을 보존한다. LiDAR를 비교에서 꺼도 별도 실측 근접 경고를 표시한다. 각도별 거리 색상과 레이더 배율은 표시 설정이다. <a href="27_PI_FIELD_PROCEDURES.md#53-센서ai-비교와-레이더-표시-설정">화면 조작</a></p>
+</section>
+<section id="model" aria-labelledby="model-heading"><h2 id="model-heading">로컬 경량 판단 모델</h2>
+<p>YOLO26n은 영상에서 장애물 후보의 클래스·박스·신뢰도를 얻는다. 경량 판단 모델은 <strong>표준 라이브러리 로지스틱 회귀</strong>(<code>logistic_regression_stdlib</code> v1)다. 독립 정답의 위험 후보 여부를 학습하고, 유효한 보정과 시간 짝짓기를 거친 후보에 위험 비교 점수를 붙인다.</p>
+<ul>
+<li>입력은 검출 클래스·신뢰도, 정규화된 박스 위치·크기, 박스 안에 투영된 LiDAR 반사의 개수·최단 거리·중앙값·거리 폭, 센서 시각 차다.</li>
+<li>모델 JSON은 특징 순서, 학습 평균·스케일, 가중치·편향, 검증 분할에서 선택한 기준값과 가중치 해시를 담는다. 결측값은 학습 평균으로 채우고 관측 여부 마스크를 붙인다. 모델은 입력의 가중합을 시그모이드 점수로 변환한다.</li>
+<li>점수는 보정되지 않은 연구용 비교값이다. 영상 단독 후보의 거리는 미확정으로 두고, 배경 반사 대응이 불확실하면 모호 상태를 표시한다. 실측 근접 경고는 독립 판단 경로에서 유지한다.</li>
+<li>Pi 현장 가중치 검증은 보정과 기준선 확인 뒤 진행한다.</li>
+</ul>
+<p><a href="../src/yll/dashboard/decision_model.py">경량 모델 구현</a> · <a href="../src/yll/feature_extractor.py">특징 추출</a> · <a href="../src/yll/training.py">학습 코드</a></p>
+</section>
+</main>
+</div>
+</div>
+</body>
+</html>

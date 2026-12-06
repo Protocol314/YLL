@@ -92,7 +92,7 @@
 
 - 기본 설정은 Pi 내부 ROS 2 Humble과 읽기 전용 LAN 웹이다. 웹용 LiDAR는 0.5초 수신 구간의 방향별 최단 반사를 보존한다. 카메라 추론은 최신 프레임을 골라 Pi에서 실행하며 저속 JPEG와 같은 프레임의 숫자 검출 정보만 브라우저로 간다. rosbag2는 별도 프로세스에서 원본 토픽을 받는다.
 - 기하 대응은 외부 보정, 센서 프레임·해상도, 광선별 시간, 실측 시각차를 확인한 경로에서 수행한다. IPPE는 정지 표적의 평면 대응 후보를 적합하고 독립 대응점의 오차를 따로 계산한다. 화면의 근접 기준은 실험 시작값이다.
-- Windows 확인 환경은 Python 3.12.13, OpenCV 5.1.0, NumPy 2.5.4, Ultralytics 8.4.218, ncnn 1.0.20261020이다. 코어 의존성은 추가하지 않았다. Pi에서는 Humble의 `rclpy`와 USB 카메라 드라이버를 apt로 설치하고, 이미 고정한 [보드 추론 환경](../tools/pi/requirements-edge.txt)을 사용한다. Pi 패키지 버전과 속도는 [현장 절차](25_PI_WEEKEND_RUNBOOK.md)에서 확인한다.
+- Windows 확인 환경은 Python 3.12.13, OpenCV 5.1.0, NumPy 2.5.4, Ultralytics 8.4.218, ncnn 1.0.20261020이다. 코어 의존성은 추가하지 않았다. Pi에서는 Humble의 `rclpy`와 USB 카메라 드라이버를 apt로 설치하고, 이미 고정한 [보드 추론 환경](../tools/pi/requirements-edge.txt)을 사용한다. Pi 패키지 버전과 속도는 [현장 절차](27_PI_FIELD_PROCEDURES.md)에서 확인한다.
 
 ## 변경 기록
 

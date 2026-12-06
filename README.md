@@ -1,16 +1,14 @@
 # YLL (YOLO–LiDAR–Lightweight AI)
 
-RPLIDAR C1, RGB 카메라, YOLO26n, 로컬 경량 판단 모델로 2D LiDAR의 수직 사각지대에서 장애물 미탐을 줄일 수 있는지 연구한다. [연구 개요](docs/00_PROJECT_BRIEF.md) · [현재 상태와 다음 작업](PROJECT_STATUS.md) · [Git 기록 아카이브](yll-code/README.md)
+RPLIDAR C1과 RGB 카메라를 Raspberry Pi 4에서 함께 구동해 2D LiDAR의 수직 사각지대에서 장애물 미탐을 줄일 수 있는지 연구한다. YOLO26n은 영상에서 장애물 후보를 검출하고, 로컬 로지스틱 회귀 모델은 영상과 LiDAR의 대응 후보에 비교용 점수를 붙인다. [연구 개요](docs/00_PROJECT_BRIEF.md) · [현재 상태와 다음 작업](PROJECT_STATUS.md) · [Git 기록 아카이브](yll-code/README.md)
 
-## 이번 주말 실습
+## Raspberry Pi 4 현장 구동
 
-**[Raspberry Pi 4 설치·보정·녹화 가이드 열기](docs/25_PI_WEEKEND_RUNBOOK.md)**
+[실행 런북 Markdown](docs/25_PI_WEEKEND_RUNBOOK.md) · [실행 런북 HTML](docs/25_PI_WEEKEND_RUNBOOK.html) · [설치·보정·녹화 절차](docs/27_PI_FIELD_PROCEDURES.md)
 
-1. [OS 설치·SSH 접속](docs/25_PI_WEEKEND_RUNBOOK.md#1-raspberry-pi-imager와-ssh) → [ROS 2 Humble 설치](docs/25_PI_WEEKEND_RUNBOOK.md#2-ros-2-humble-설치)
-2. [센서 고정·장치 확인](docs/25_PI_WEEKEND_RUNBOOK.md#3-고정과-장치-번호-확인) → [C1·USB 카메라 동시 구동](docs/25_PI_WEEKEND_RUNBOOK.md#4-c1과-카메라-동시-실행)
-3. [카메라·LiDAR 공간 및 시간 보정](docs/25_PI_WEEKEND_RUNBOOK.md#6-캘리브레이션) → [첫 3개 장면 rosbag 녹화·재생 확인](docs/25_PI_WEEKEND_RUNBOOK.md#7-첫-3개-장면-녹화)
+Ubuntu 22.04·ROS 2 Humble 환경에서 [단일 실행기](tools/pi/run_sensors.py)로 두 센서와 LAN 대시보드를 시작한다. Pi에서 C1과 USB 카메라의 동시 수신 및 1:1 대시보드 적용을 확인했다. HTML 런북은 저장소를 내려받아 브라우저에서 열 수 있다.
 
-[PC·휴대폰 라이브 화면과 YOLO 박스 켜기](docs/25_PI_WEEKEND_RUNBOOK.md#5-pc와-휴대폰에서-라이브-화면)도 같은 가이드에 있다.
+**12월 7일 마무리 지점**은 PC 모니터에 패턴을 띄우기 직전이다. **12월 8일**에는 패턴 표시와 촬영부터 시작해 예비 내부 보정을 적용한다. [모니터 내부 보정 절차](docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정)
 
 녹화 당일에는 [현장 수집 체크리스트](checklists/FIELD_CAPTURE.md)를 함께 사용한다.
 
@@ -71,8 +69,9 @@ uv pip install --python .venv\Scripts\python.exe -e ".[dev,dashboard,vision]"
 | 모의 센서 기반 경량 모델 학습 | [22](docs/22_SYNTHETIC_FUSION_TRAINING.md) |
 | 실제 YOLO·합성 LiDAR 실험, 미검출 진단·다양화 | [23](docs/23_SYNTHETIC_MISS_AND_DIVERSITY.md) |
 | 합성 장면 통합 대시보드 | [24](docs/24_SYNTHETIC_DASHBOARD.md) |
-| Pi 설치·센서 보정·녹화 | [25](docs/25_PI_WEEKEND_RUNBOOK.md) |
+| Pi 실행 명령·ROS 2 입력·경량 판단 모델 | [25 Markdown](docs/25_PI_WEEKEND_RUNBOOK.md), [25 HTML](docs/25_PI_WEEKEND_RUNBOOK.html) |
 | 장비 견적·준비물 | [26](docs/26_HARDWARE_LIST.md) |
+| Pi 설치·센서 확인·보정·녹화 세부 절차 | [27](docs/27_PI_FIELD_PROCEDURES.md) |
 | 에이전트 작업 요청문 | [구현 시작·재개](prompts/00_MASTER_START.md), [작업 인수인계](prompts/CONTEXT_HANDOFF.md), [독립 연구 검토](prompts/INDEPENDENT_REVIEW.md) |
 | 현장 수집 | [녹화·라벨링 체크리스트](checklists/FIELD_CAPTURE.md) |
 

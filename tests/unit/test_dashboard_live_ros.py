@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import sys
+from dataclasses import replace
 from pathlib import Path
 from threading import Event
 from types import ModuleType, SimpleNamespace
@@ -10,6 +11,7 @@ from types import ModuleType, SimpleNamespace
 import pytest
 
 from yll.dashboard import live_ros
+from yll.dashboard.live import LiveControls
 from yll.io import sha256_file
 
 
@@ -59,7 +61,8 @@ def test_local_artifact_validation(tmp_path: Path) -> None:
         live_ros.model_artifact_sha256(directory)
 
 
-def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch) -> None:
+@pytest.mark.parametrize("mode", ("default", "ai_off", "camera_off", "toggle_during_predict"))
+def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) -> None:
     np = pytest.importorskip("numpy")
     cv2 = pytest.importorskip("cv2")
     stamp = SimpleNamespace(sec=42, nanosec=123)
@@ -85,8 +88,18 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch) -> Non
         intensities=[],
     )
     update = Event()
+    changed_controls = Event()
+    controls = LiveControls(mode != "camera_off", True, mode != "ai_off", True, 3)
     seen: list = []
     subscriptions: dict = {}
+    submitted = []
+    submit = live_ros._LatestCameraWorker.submit
+
+    def on_submit(worker, job) -> None:
+        submitted.append(job)
+        submit(worker, job)
+
+    monkeypatch.setattr(live_ros._LatestCameraWorker, "submit", on_submit)
 
     def on_camera(frame, jpeg, **metadata) -> None:
         seen.append((frame, jpeg, metadata))
@@ -119,11 +132,18 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch) -> Non
         subscriptions["/scan"](scan_msg)
         subscriptions["/scan"](scan_msg)
         subscriptions["/image_raw"](image)
-        assert update.wait(timeout=2.0)
+        if mode == "toggle_during_predict":
+            assert changed_controls.wait(timeout=2.0)
+        elif mode != "camera_off":
+            assert update.wait(timeout=2.0)
 
     ros.spin = spin
 
     def detect(frame, **_kwargs) -> list:
+        nonlocal controls
+        if mode == "toggle_during_predict":
+            controls = replace(controls, ai=False, revision=controls.revision + 1)
+            changed_controls.set()
         assert tuple(frame[0, 0]) == (0, 0, 255)
         boxes = SimpleNamespace(
             xyxy=np.array([[0.5, 1.0, 3.5, 3.0]]),
@@ -132,7 +152,13 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch) -> Non
         )
         return [SimpleNamespace(orig_shape=(4, 4), boxes=boxes, names={0: "box"})]
 
-    monkeypatch.setattr(live_ros, "_load_yolo", lambda _weights: SimpleNamespace(predict=detect))
+    loaded = []
+
+    def load_yolo(path):
+        loaded.append(path)
+        return SimpleNamespace(predict=detect)
+
+    monkeypatch.setattr(live_ros, "_load_yolo", load_yolo)
     weights = tmp_path / "best.pt"
     weights.write_bytes(b"test checkpoint")
     raw_scans = []
@@ -142,19 +168,34 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch) -> Non
         update_scan=raw_scans.append,
         update_camera=on_camera,
     )
-    live_ros.run_ros(publisher, weights=weights, preview_width=2)
+    live_ros.run_ros(
+        publisher, weights=weights, preview_width=2,
+        camera_controls=None if mode == "default" else lambda: controls,
+    )
+
+    assert len(raw_scans) == 2
+    assert raw_scans[0].stamp_first_ray_ns == 42_000_000_123
+    assert raw_scans[0].ranges_m == tuple(scan_msg.ranges) == (float("inf"), 0.5)
+    assert raw_scans[0].time_increment_s == 0.01
+    if mode == "camera_off":
+        assert submitted == [] and loaded == [] and seen == []
+        return
+    if mode == "toggle_during_predict":
+        assert seen == []
+        return
 
     frame, jpeg, metadata = seen[0]
+    decoded = cv2.imdecode(np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
+    assert decoded.shape[:2] == (2, 2)
+    assert int(decoded[0, 0, 2]) > 200
+    if mode == "ai_off":
+        assert frame is None and loaded == []
+        assert metadata["control_revision"] == 3
+        return
     assert frame.stamp_ns == metadata["stamp_ns"] == 42_000_000_123
     assert frame.frame_id == metadata["frame_id"]
     assert frame.camera_optical_frame == "camera_optical_frame"
     assert frame.calibration_id == "cal-v1"
     assert frame.image_size_px == (metadata["width"], metadata["height"]) == (4, 4)
     assert frame.detections[0].bbox_xyxy_px == (0.5, 1.0, 3.5, 3.0)
-    decoded = cv2.imdecode(np.frombuffer(jpeg, dtype=np.uint8), cv2.IMREAD_COLOR)
-    assert decoded.shape[:2] == (2, 2)
-    assert int(decoded[0, 0, 2]) > 200
-    assert len(raw_scans) == 2
-    assert raw_scans[0].stamp_first_ray_ns == 42_000_000_123
-    assert raw_scans[0].ranges_m == tuple(scan_msg.ranges) == (float("inf"), 0.5)
-    assert raw_scans[0].time_increment_s == 0.01
+    assert "control_revision" not in metadata

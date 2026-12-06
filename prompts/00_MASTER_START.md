@@ -11,7 +11,7 @@ YLL의 현재 작업을 이어서 진행하라. `AGENTS.md`와 `CLAUDE.md`의 �
 | 단계 | 작업과 확인할 증거 | 기준 문서 |
 | --- | --- | --- |
 | **01 기반** | 타입·스키마, JSONL 왕복과 잘못된 입력 거부, ROS 없는 mock·fixture 시험 | [데이터 계약](../docs/09_DATA_AND_INTERFACE_CONTRACTS.md) · [테스트 전략](../docs/12_TESTING_AND_SIMULATION.md) |
-| **02 기록·재생** | 원본 스캔 해시·취득 시각, 스큐·만료·드롭, 동일 입력의 재생 일치. Pi에서는 원본 토픽과 QoS 확인 | [시간·QoS](../docs/05_ROS2_TIMING_AND_QOS.md) · [Pi 실습](../docs/25_PI_WEEKEND_RUNBOOK.md) |
+| **02 기록·재생** | 원본 스캔 해시·취득 시각, 스큐·만료·드롭, 동일 입력의 재생 일치. Pi에서는 원본 토픽과 QoS 확인 | [시간·QoS](../docs/05_ROS2_TIMING_AND_QOS.md) · [Pi 실습](../docs/27_PI_FIELD_PROCEDURES.md) |
 | **03 보정·대응** | 내부·외부 보정, 독립 표적 재투영 오차, 프레임·시간 검증. 박스 안 배경 반사 사례 확인 | [보정 계약](../docs/04_CALIBRATION_GEOMETRY.md) · [LiDAR 대응](../docs/07_LIDAR_ASSOCIATION.md) · [투영 알고리즘](../docs/17_ALGORITHMS_PSEUDOCODE.md) |
 | **04 영상 검출** | 원본 좌표의 박스·취득 시각·가중치 해시, 독립 데이터의 미탐·오탐 | [YOLO 입력·출력](../docs/06_YOLO26_PIPELINE.md) · [데이터·분할](../docs/10_DATASET_AND_LABELING.md) · [Colab 인계](../docs/21_COLAB_HANDOFF.md) |
 | **05 규칙 융합** | 같은 입력으로 B0–B3 비교, 카메라 단독의 미확정 거리와 LiDAR 실측 경고 보존, 불확실·만료 상태 확인 | [대응 상태](../docs/07_LIDAR_ASSOCIATION.md) · [융합 출력 계약](../docs/09_DATA_AND_INTERFACE_CONTRACTS.md) · [고장 시험](../docs/12_TESTING_AND_SIMULATION.md) |

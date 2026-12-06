@@ -1,24 +1,24 @@
 # 장비 기록. null = 현장 확인 전(TODO). 추정값을 채워 넣지 않는다 (docs/01 미확정 사항).
-# 확인 방법은 docs/25_PI_WEEKEND_RUNBOOK.md, docs/05_ROS2_TIMING_AND_QOS.md 참고.
+# 확인 방법은 docs/27_PI_FIELD_PROCEDURES.md, docs/05_ROS2_TIMING_AND_QOS.md 참고.
 
 lidar:
   model: RPLIDAR C1              # 구매처: 디바이스마트 KC인증 국내 재고 (docs/26_HARDWARE_LIST.md #1)
   firmware: null                 # TODO
-  usb_serial_chip: CP2102        # 공개 자료 기준(docs/18 #24). 실물 확인 필요
+  usb_serial_chip: CP2102N       # Pi /dev/serial/by-id 및 lsusb 10c4:ea60에서 확인
   serial_baudrate: null          # TODO: 460800으로 소개됨, 데이터시트·드라이버 설정으로 확인
-  ros_driver_package: null       # TODO: sllidar_ros2 | rplidar_ros | 기타
+  ros_driver_package: sllidar_ros2
   scan_topic: /scan
-  frame_id: null                 # TODO: ros2 topic echo /scan --once
-  scan_hz_measured: null         # TODO: ros2 topic hz /scan
+  frame_id: laser
+  scan_hz_measured: 10.00        # 2026-12-06 Pi 동시 수신 20초 동안 200건
   time_increment_s_reported: null  # TODO: 0이면 광선별 시각 미제공
   angle_compensate: null         # TODO: true면 스캔당 점 수 고정
   mount_height_m: null           # TODO: 바닥~레이저 평면, 줄자 계측
 
 camera:
-  model: null                    # TODO: 수령한 카메라 모델 기록 (후보: docs/26_HARDWARE_LIST.md)
-  interface: null                # TODO: USB (권장, Ubuntu 22.04 V4L2) | CSI (백업)
-  resolution_px: null            # TODO: [width, height]
-  fps: null                      # TODO
+  model: InnoMaker U20CAM-1080p-S1
+  interface: USB
+  resolution_px: [640, 480]      # V4L2 YUYV 시험 모드
+  fps: 29.45                     # 2026-12-06 Pi ROS 동시 수신 20초 동안 589건
   horizontal_fov_deg: null       # TODO
   timestamp_meaning: null        # TODO: 노출 시작 | 노출 종료 | 읽기 완료
   mount_height_m: null           # TODO

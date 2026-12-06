@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
+import logging
 import math
 import threading
 import time
 from collections import deque
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass, replace
 from uuid import uuid4
 
 from ..association import associate
@@ -15,17 +16,30 @@ from ..lidar.preprocess import NormalizedScan, normalize_scan
 from ..sync import ScanWindow, pair_camera_frame
 from ..types import (
     CalibrationRecord,
+    FusionCandidate,
     FusionStatus,
     LaserScanSample,
     RangeSource,
     TimeDomain,
     VisionDetectionFrame,
 )
+from .decision_model import DecisionModel
+from .pose import invalidate_pose
 
 SOURCE_LABEL = "실시간 ROS 2 · Pi 로컬 관측"
 DISPLAY_STALE_S = 1.5
 SECTOR_COUNT = 24
 BINS_PER_SECTOR = 5
+LOGGER = logging.getLogger(__name__)
+
+
+@dataclass(frozen=True)
+class LiveControls:
+    camera: bool
+    lidar: bool
+    ai: bool
+    ai_available: bool
+    revision: int
 
 
 @dataclass(frozen=True)
@@ -37,6 +51,8 @@ class CameraPacket:
     payload: dict
     objects: tuple[dict, ...]
     association_checked: bool
+    control_revision: int
+    pose: dict | None = None
 
 
 @dataclass(frozen=True)
@@ -53,22 +69,31 @@ class LiveState:
         config: FusionConfig,
         *,
         weights_enabled: bool = False,
+        ai_enabled: bool | None = None,
         calibration: CalibrationRecord | None = None,
         clock_offset_ns: int | None = None,
         near_range_m: float = 1.0,
+        decision_model: DecisionModel | None = None,
+        pose_max_age_ns: int | None = None,
     ) -> None:
         if calibration is not None and (calibration.is_synthetic or calibration.images_rectified):
             raise ValueError("Requires physical calibration for raw camera images")
         if config.time.time_domain is not TimeDomain.ROS_TIME:
             raise ValueError("Live mode requires ROS_TIME")
+        if ai_enabled and not weights_enabled:
+            raise ValueError("AI를 켜려면 로컬 모델이 필요합니다.")
         self.session_id = f"pi-live-{uuid4().hex}"
         self.calibration_id = calibration.calibration_id if calibration else None
         self._calibration = calibration
         self._clock_offset_ns = clock_offset_ns
         self._config = config
-        self._weights_enabled = weights_enabled
         self._near_range_m = near_range_m
+        self._decision_model = decision_model
+        self._pose_max_age_ns = pose_max_age_ns
         self._lock = threading.Lock()
+        self._controls = LiveControls(
+            True, True, weights_enabled if ai_enabled is None else ai_enabled, weights_enabled, 0,
+        )
         self._window: deque[tuple[LaserScanSample, float]] = deque(maxlen=64)
         self._recent: deque[LaserScanSample] = deque(maxlen=config.sync.scan_buffer_size)
         self._scan: ScanPacket | None = None
@@ -76,7 +101,34 @@ class LiveState:
         self._sequence = 0
 
     def status(self) -> dict:
-        return {"available": True, "data_kind": "physical_live", "source_label": SOURCE_LABEL}
+        return _live_status(self.controls())
+
+    def controls(self) -> LiveControls:
+        with self._lock:
+            return self._controls
+
+    def set_controls(self, *, camera: bool, lidar: bool, ai: bool) -> dict:
+        with self._lock:
+            previous = self._controls
+            if ai and not previous.ai_available:
+                raise ValueError("AI를 켜려면 로컬 모델이 필요합니다.")
+            if (camera, lidar, ai) == (previous.camera, previous.lidar, previous.ai):
+                return asdict(previous)
+            self._controls = LiveControls(
+                camera, lidar, ai, previous.ai_available, previous.revision + 1,
+            )
+            if camera != previous.camera:
+                self._camera.clear()
+            elif ai != previous.ai:
+                for index, packet in enumerate(tuple(self._camera)):
+                    self._camera[index] = replace(
+                        packet, objects=(), association_checked=False,
+                        payload={
+                            **packet.payload, "model_id": None, "detections": [],
+                            "detection_status": "pending" if ai else "disabled",
+                        },
+                    )
+            return asdict(self._controls)
 
     def update_scan(self, scan: LaserScanSample) -> None:
         """Keep an immutable copy supplied by the adapter for each received scan."""
@@ -124,13 +176,15 @@ class LiveState:
         while not stop.wait(1 / hz):
             self.sample_scans()
 
-    def _association(self, frame: VisionDetectionFrame, now_ns: int) -> tuple[bool, dict]:
+    def _association(
+        self, frame: VisionDetectionFrame, now_ns: int,
+    ) -> tuple[dict[str, FusionCandidate], dict[str, dict]]:
         calibration = self._calibration
         offset = self._clock_offset_ns
         if calibration is None or not calibration.is_validated or offset is None:
-            return False, {}
+            return {}, {}
         if not 0 <= frame.stamp_ns - offset <= now_ns:
-            return False, {}
+            return {}, {}
         with self._lock:
             recent = tuple(self._recent)
         scans = {
@@ -153,7 +207,7 @@ class LiveState:
             static_scene_only=False,
         )
         if not pair.usable_for_fusion or pair.scan_id is None:
-            return False, {}
+            return {}, {}
         matched = associate(
             scans[pair.scan_id], frame, calibration,
             # Candidate grouping only. A grouped return never becomes a camera object's range.
@@ -166,9 +220,19 @@ class LiveState:
         )
         candidates = {
             item.camera_detection_id: item for item in matched.candidates
-            if item.status in (FusionStatus.CAMERA_ONLY, FusionStatus.AMBIGUOUS)
+            if item.camera_detection_id is not None
+            and item.status in (FusionStatus.CAMERA_ONLY, FusionStatus.AMBIGUOUS)
         }
-        return bool(candidates), candidates
+        scores = {}
+        if self._decision_model is not None:
+            try:
+                scores = {
+                    detection_id: self._decision_model.score(frame, candidate, matched)
+                    for detection_id, candidate in candidates.items()
+                }
+            except (ValueError, ArithmeticError):
+                LOGGER.exception("경량 판단 후보 점수를 계산할 수 없습니다.")
+        return candidates, scores
 
     def update_camera(
         self,
@@ -180,10 +244,27 @@ class LiveState:
         width: int,
         height: int,
         vision_error: str | None = None,
+        control_revision: int | None = None,
+        camera_pose: dict | None = None,
     ) -> None:
+        controls = self.controls()
+        if not controls.camera or (
+            control_revision is not None and control_revision != controls.revision
+        ):
+            return
+        if not controls.ai:
+            frame, vision_error = None, None
         if frame is not None and (frame.stamp_ns != stamp_ns or frame.frame_id != frame_id):
             raise ValueError("Camera preview and detections must have the same acquisition")
-        checked, candidates = self._association(frame, time.time_ns()) if frame else (False, {})
+        if camera_pose is not None:
+            if camera_pose["stamp_ns"] != stamp_ns or camera_pose["frame_id"] != frame_id:
+                raise ValueError("Camera preview and pose must have the same acquisition")
+            camera_pose = {
+                **camera_pose, "stamp_ns": str(stamp_ns),
+                "completed_at_unix_ns": str(camera_pose["completed_at_unix_ns"]),
+            }
+        candidates, scores = (self._association(frame, time.time_ns())
+                              if frame and controls.lidar else ({}, {}))
         objects = []
         for detection in frame.detections if frame else ():
             candidate = candidates.get(detection.detection_id)
@@ -201,6 +282,7 @@ class LiveState:
                 "stamp_ns": str(stamp_ns),
                 "calibration_id": self.calibration_id if ambiguous else None,
                 "decision": "WARNING",
+                **scores.get(detection.detection_id, {}),
             })
         detection_status = "error" if vision_error else "ready" if frame is not None else "disabled"
         camera = {
@@ -212,10 +294,14 @@ class LiveState:
             "detection_status": detection_status,
         }
         with self._lock:
+            # Reject results from a frame that was being processed while controls changed.
+            if controls.revision != self._controls.revision:
+                return
             self._sequence += 1
             camera["seq"] = self._sequence
             self._camera.append(CameraPacket(
-                self._sequence, stamp_ns, time.monotonic(), jpeg, camera, tuple(objects), checked,
+                self._sequence, stamp_ns, time.monotonic(), jpeg, camera, tuple(objects),
+                bool(candidates), controls.revision, camera_pose,
             ))
 
     def preview(self, sequence: int) -> bytes | None:
@@ -231,6 +317,7 @@ class LiveState:
 
     def snapshot(self) -> dict:
         with self._lock:
+            controls = self._controls
             scan = self._scan
             camera = self._camera[-1] if self._camera else None
         now = time.monotonic()
@@ -239,20 +326,31 @@ class LiveState:
         scan_age = _age(now, now_ns, scan.received_at, scan.scan.scan_end_ns) if scan else None
         camera_stale = camera_age is None or camera_age > DISPLAY_STALE_S
         lidar_stale = scan_age is None or scan_age > DISPLAY_STALE_S
+        pose = camera.pose if camera else None
+        pose_expired = (
+            self._pose_max_age_ns is not None and camera_age is not None
+            and camera_age * 1e9 > self._pose_max_age_ns
+        )
+        if pose is not None and (camera_stale or pose_expired):
+            pose = invalidate_pose(pose, "STALE", "EXPIRED")
         association_current = bool(
-            camera and camera.association_checked and camera_age is not None
+            controls.lidar and camera and camera.control_revision == controls.revision
+            and camera.association_checked and camera_age is not None
             and camera_age * 1000 <= self._config.time.object_ttl_ms
         )
         objects = camera.objects if camera and not camera_stale else ()
         if not association_current:
             objects = tuple(
-                {**obj, "status": "camera_only", "calibration_id": None} for obj in objects
+                {**{key: value for key, value in obj.items() if not key.startswith("decision_")},
+                 "status": "camera_only", "calibration_id": None} for obj in objects
             )
         return {
-            **self.status(),
+            **_live_status(controls),
             "session_id": self.session_id,
             "calibration_id": self.calibration_id,
             "calibration_validated": bool(self._calibration and self._calibration.is_validated),
+            "decision_model_id": self._decision_model.model_id if self._decision_model else None,
+            "camera_pose": pose,
             "timestamps": {
                 "camera_capture_ns": str(camera.stamp_ns) if camera else None,
                 "scan_first_ray_ns": str(scan.scan.stamp_first_ray_ns) if scan else None,
@@ -262,7 +360,7 @@ class LiveState:
             "camera": {
                 "seq": None, "width": None, "height": None, "preview_available": False,
                 "detections": [],
-                "detection_status": "pending" if self._weights_enabled else "disabled",
+                "detection_status": "pending" if controls.camera and controls.ai else "disabled",
                 **(camera.payload if camera else {}),
                 "stale": camera_stale, "age_ms": _ms(camera_age),
             },
@@ -283,6 +381,13 @@ class LiveState:
                 "fused_count": 0,
             },
         }
+
+
+def _live_status(controls: LiveControls) -> dict:
+    return {
+        "available": True, "data_kind": "physical_live", "source_label": SOURCE_LABEL,
+        "controls": asdict(controls),
+    }
 
 
 def _ms(seconds: float | None) -> float | None:

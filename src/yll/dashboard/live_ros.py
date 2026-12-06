@@ -10,12 +10,16 @@ from collections.abc import Callable
 from itertools import count
 from pathlib import Path
 from threading import Condition, Event, Thread
-from typing import Any, Protocol
+from typing import TYPE_CHECKING, Any, Protocol
 
 from ..capture.ros_convert import laser_scan_from_msg, stamp_ns_from_header
 from ..io import sha256_file, sha256_text
 from ..types import LaserScanSample, TimeDomain, VisionDetectionFrame
 from ..vision.convert import frame_from_arrays
+
+if TYPE_CHECKING:
+    from .live import LiveControls
+    from .pose import PoseEstimator
 
 LOGGER = logging.getLogger(__name__)
 NCNN_FILES = ("model.ncnn.param", "model.ncnn.bin", "metadata.yaml")
@@ -41,6 +45,8 @@ class LivePublisher(Protocol):
         width: int,
         height: int,
         vision_error: str | None = None,
+        control_revision: int | None = None,
+        camera_pose: dict | None = None,
     ) -> None: ...
 
 
@@ -156,6 +162,8 @@ def run_ros(
     confidence: float = 0.25,
     model_sha256: str | None = None,
     publish_preview: bool = True,
+    camera_controls: Callable[[], LiveControls] | None = None,
+    pose_estimator: PoseEstimator | None = None,
     ros_args: list[str] | None = None,
     ready: Event | None = None,
 ) -> None:
@@ -209,8 +217,16 @@ def run_ros(
         # 샘플링은 LiveState가 한다. 원본 scan을 저장하거나 재발행하지 않는다.
         publisher.update_scan(scan)
 
-    def process_camera(msg: Any) -> None:
+    def camera_current(controls: LiveControls | None) -> bool:
+        return camera_controls is None or (
+            controls is not None and controls.revision == camera_controls().revision
+        )
+
+    def process_camera(job: tuple[Any, LiveControls | None]) -> None:
         nonlocal model, model_error
+        msg, controls = job
+        if not camera_current(controls):
+            return
         try:
             stamp_ns = stamp_ns_from_header(msg.header)
             optical_frame = str(msg.header.frame_id)
@@ -222,15 +238,20 @@ def run_ros(
             return
         height, width = image.shape[:2]
         frame_id = f"image_{next(frame_ids):08d}"
-        frame, jpeg, vision_error = None, None, model_error
-        if weights is not None and model_error is None:
+        should_predict = weights is not None and (controls is None or controls.ai)
+        frame, jpeg, vision_error = None, None, model_error if should_predict else None
+        if not camera_current(controls):
+            return
+        if should_predict and model_error is None:
             try:
                 if model is None:
                     model = _load_yolo(weights)
             except Exception as exc:
                 model_error = vision_error = "YOLO 모델을 불러오지 못했습니다."
                 warn(vision_error, exc)
-        if model is not None:
+        if not camera_current(controls):
+            return
+        if should_predict and model is not None:
             try:
                 result = model.predict(
                     image, device="cpu", imgsz=imgsz, conf=confidence, verbose=False, save=False
@@ -256,11 +277,23 @@ def run_ros(
             except Exception as exc:
                 vision_error = "YOLO 추론에 실패했습니다."
                 warn(vision_error, exc)
+        if not camera_current(controls):
+            return
         if publish_preview:
             try:
                 jpeg = _encode_preview(image, cv2, preview_width, jpeg_quality)
             except (ValueError, cv2.error) as exc:
                 warn("카메라 미리보기 변환 실패", exc)
+        if not camera_current(controls):
+            return
+        metadata: dict[str, Any] = {}
+        if controls is not None:
+            metadata["control_revision"] = controls.revision
+        if pose_estimator is not None:
+            metadata["camera_pose"] = pose_estimator.estimate(
+                image, frame_id=frame_id, camera_optical_frame=optical_frame, stamp_ns=stamp_ns,
+                now_ns=time.time_ns(),
+            )
         publisher.update_camera(
             frame,
             jpeg,
@@ -269,9 +302,16 @@ def run_ros(
             width=width,
             height=height,
             vision_error=vision_error,
+            **metadata,
         )
 
     worker = _LatestCameraWorker(process_camera, camera_hz)
+
+    def on_camera(msg: Any) -> None:
+        controls = camera_controls() if camera_controls is not None else None
+        if controls is None or controls.camera:
+            worker.submit((msg, controls))
+
     qos = QoSProfile(
         history=qos_profile_sensor_data.history,
         reliability=qos_profile_sensor_data.reliability,
@@ -284,7 +324,7 @@ def run_ros(
     try:
         node = rclpy.create_node("yll_dashboard")
         node.create_subscription(LaserScan, scan_topic, on_scan, qos)
-        node.create_subscription(Image, image_topic, worker.submit, qos)
+        node.create_subscription(Image, image_topic, on_camera, qos)
         worker.start()
         started = True
         if ready is not None:

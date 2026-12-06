@@ -3,7 +3,7 @@
 ## 플랫폼
 
 - 최종 시연은 Pi 4B 8GB에서 센서 수집·YOLO26n CPU 추론·융합·현장 웹을 로컬로 실행한다. PC는 개발·학습·내보내기·오프라인 검증에 사용한다. [보드 단독 결정](19_ADR_AND_CHANGELOG.md#adr-011-2026-11-24--최종-시연은-보드-단독-pi-4b-측정-후-가속기-판단)
-- Ubuntu 22.04 arm64와 ROS 2 Humble에서 사용할 설치·센서·녹화 명령은 [Pi 실습 가이드](25_PI_WEEKEND_RUNBOOK.md)에 있다. 현재 현장 웹은 Pi 내부 ROS 2 토픽을 읽으며, 같은 LAN의 PC·휴대폰은 브라우저로 접속한다.
+- Ubuntu 22.04 arm64와 ROS 2 Humble에서 사용할 설치·센서·녹화 명령은 [Pi 실습 가이드](27_PI_FIELD_PROCEDURES.md)에 있다. 현재 현장 웹은 Pi 내부 ROS 2 토픽을 읽으며, 같은 LAN의 PC·휴대폰은 브라우저로 접속한다.
 - 여러 호스트로 확장하는 경우 DDS 발견과 시계 동기화를 별도로 확인한다. 동일 호스트 재생을 기준선으로 둔다.
 
 ## 목표값과 측정값을 구분
@@ -33,11 +33,11 @@
 
 ## Pi 4B 벤치마크
 
-센서와 라이브 화면은 [Pi 실습 가이드](25_PI_WEEKEND_RUNBOOK.md)로 확인한다. 아래 절차는 **같은 이미지에서 형식별 검출 일치와 CPU 추론 시간**을 재는 별도 시험이다.
+센서와 라이브 화면은 [Pi 실습 가이드](27_PI_FIELD_PROCEDURES.md)로 확인한다. 아래 절차는 **같은 이미지에서 형식별 검출 일치와 CPU 추론 시간**을 재는 별도 시험이다.
 
 1. PC에서 사용할 기준 모델을 `tools/export_edge_models.py`로 NCNN·ONNX(입력 320·640)로 내보낸다. 기존 내보내기 파일을 쓸 때는 원본과 산출물의 해시를 인계 기록과 대조한다.
 2. Pi의 YLL 사본에 `data/bench/bus.jpg`를 같은 상대 위치에 복사한다. 사전학습 모델은 `weights/edge/`와 `results/summaries/bench/pc_cpu/pc_pt_{320,640}.json`, Colab 학습 모델은 `weights/colab_yolo26n/edge/export_recovery_20261126T154412Z_833db5dd/` 전체와 `results/summaries/bench/colab_20261127/pt_{320,640}.json`을 각각 복사한다.
-3. [실습 가이드의 YOLO 환경 준비](25_PI_WEEKEND_RUNBOOK.md#yolo-박스-표시)를 따른 뒤 Pi의 YLL 루트에서 두 프로필 중 준비한 것을 실행한다.
+3. [실습 가이드의 YOLO 환경 준비](27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델)를 따른 뒤 Pi의 YLL 루트에서 두 프로필 중 준비한 것을 실행한다.
 
    ```bash
    bash tools/pi/bench_edge.sh "$HOME/yll-edge-venv" 50 pretrained

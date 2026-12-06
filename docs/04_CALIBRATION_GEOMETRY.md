@@ -1,6 +1,6 @@
 # 04. 센서 장착과 공간·시간 캘리브레이션
 
-실물 고정·표적 촬영·보정 실행은 [Pi 실습 가이드의 장착](25_PI_WEEKEND_RUNBOOK.md#3-고정과-장치-번호-확인)과 [캘리브레이션](25_PI_WEEKEND_RUNBOOK.md#6-캘리브레이션)을 따른다. 시간 입력 계약은 [ROS 2 시간·QoS](05_ROS2_TIMING_AND_QOS.md)에 정의한다.
+실물 고정·표적 촬영·보정 실행은 [Pi 실습 가이드의 장착](27_PI_FIELD_PROCEDURES.md#3-고정과-장치-번호-확인)과 [캘리브레이션](27_PI_FIELD_PROCEDURES.md#6-캘리브레이션)을 따른다. 시간 입력 계약은 [ROS 2 시간·QoS](05_ROS2_TIMING_AND_QOS.md)에 정의한다.
 
 ## 좌표 규칙
 

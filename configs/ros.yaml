@@ -8,7 +8,7 @@ scan:
   qos: {reliability: auto, durability: volatile, history_depth: 10}
 
 camera:
-  image_topic: /camera/image_raw     # TODO: 실제 카메라 드라이버 토픽 이름 확인
+  image_topic: /camera/image_raw     # 2026-12-06 Pi 동시 수신에서 확인
   info_topic: /camera/camera_info
   qos: {reliability: auto, durability: volatile, history_depth: 5}
 
