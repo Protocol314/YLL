@@ -1,0 +1,81 @@
+# 13. YLL Raspberry Pi 구동 런북
+
+## YLL이 하는 일
+
+YLL은 단일 평면을 스캔하는 RPLIDAR C1과 RGB 카메라를 함께 사용해, 스캔 평면 위·아래의 장애물 미탐을 줄일 수 있는지 검증한다. Raspberry Pi 4B에서 센서를 구동하고 PC 브라우저에서 영상·레이더·각도별 근접 관측을 확인한다.
+
+## 구동 코드
+
+2026-12-08 기준 Pi에 Ubuntu Server 22.04 arm64, ROS 2 Humble, `sllidar_ros2`, `v4l2_camera`, 추론 가상환경과 Epoch 100의 320px NCNN 모델을 준비했다. 설치된 Pi에서는 [올인원 실행](#pi-ssh에서-올인원-실행)부터 진행한다. Windows와 Pi를 같은 네트워크에 연결하고 실제 장치 경로와 IPv4를 확인한다. [Pi 설치 절차](../archive/docs/27_PI_FIELD_PROCEDURES.md#2-ros-2-humble-설치) · [모델 변환·재설치](../archive/docs/27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델)
+
+### Windows PowerShell에서 복사
+
+실행기 소스를 처음 배치하거나 갱신할 때 사용한다. 전경에서 실행 중인 센서·웹 실행기는 해당 Pi SSH 창에서 `Ctrl+C`로 종료한다. Windows PowerShell에서 YLL 저장소 루트로 이동하고 현재 Pi 주소를 지정한다.
+
+```powershell
+$PiSsh = 'yll@192.168.43.180'
+ssh $PiSsh 'mkdir -p ~/yll ~/yll/tools'
+scp -r .\src .\configs "${PiSsh}:yll/"
+scp -r .\tools\pi "${PiSsh}:yll/tools/"
+ssh $PiSsh
+```
+
+### Pi SSH에서 올인원 실행
+
+이미 대시보드가 열리고 두 센서가 갱신되면 기존 실행을 사용한다. Pi를 재부팅했거나 실행기가 종료됐다면 SSH에서 아래 명령으로 다시 시작한다. `--dashboard-bind`에는 Pi의 사설 IPv4를, `--allow-client`에는 브라우저를 열 PC의 사설 IPv4를 넣는다. 장치를 교체했다면 현재 `by-id`를 확인한다.
+
+```bash
+source /opt/ros/humble/setup.bash &&
+source "$HOME/yll_ros_ws/install/setup.bash" &&
+export ROS_DOMAIN_ID=35 ROS_LOCALHOST_ONLY=1 &&
+lidar_paths=(/dev/serial/by-id/usb-Silicon_Labs_CP2102N_USB_to_UART_Bridge_Controller_*-if00-port0) &&
+if [[ ${#lidar_paths[@]} -eq 1 && -c "${lidar_paths[0]}" ]]; then
+  LIDAR="${lidar_paths[0]}"
+else
+  printf '%s\n' 'C1 장치를 하나만 연결하고 /dev/serial/by-id를 확인하세요.' >&2
+  false
+fi &&
+CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index0 &&
+"$HOME/yll-edge-venv/bin/python" "$HOME/yll/tools/pi/run_sensors.py" "$LIDAR" "$CAMERA" \
+  --image-size 640 480 \
+  --dashboard-bind 192.168.43.180 --allow-client 192.168.43.176 \
+  --weights "$HOME/yll-models/yll_140k_epoch100/last_320_ncnn_model"
+```
+
+`시작 확인`이 출력되면 허용된 PC에서 [Pi 대시보드](http://192.168.43.180:8765/)를 연다. 시작 상태는 **카메라 ON · LiDAR ON · AI OFF**다. 전경 실행기는 `Ctrl+C`로 종료한다. 백그라운드 실행기는 `ps -eo pid,args | grep '[r]un_sensors.py'`에서 해당 명령과 PID를 확인한 뒤 그 PID에 `SIGINT`를 보낸다. 센서와 웹 로그는 `~/yll-sensor-logs/run-*/`에 기록된다.
+
+| 선택 기능 | 실행 인자 |
+| --- | --- |
+| 카메라 내부 보정 | `--camera-info <camera.yaml>` |
+| 마커 기반 자세 | 내부 보정 인자에 `--pose-map <markers.yaml>` 추가 |
+| 무가중치 기준선 | [센서 구동 중 무가중치 대시보드 실행](../archive/docs/27_PI_FIELD_PROCEDURES.md#51-무가중치-웹-대시보드-확인) |
+| 경량 판단 점수 | YOLO 실행 인자에 `--decision-model <판단 모델 JSON>`, `--calibration <검증된 리그 보정 기록>`, `--clock-offset-ns <실측한 카메라−LiDAR 시간차>`를 추가한다. |
+
+### AI 전환 확인
+
+1. 카메라와 LiDAR를 켜 둔 채 **AI ON**을 누른다. 학습한 물체를 비추면 영상 박스와 클래스·신뢰도가 표시된다. 12월 8일에는 `person`과 `obstacle` 박스 두 개를 확인했다.
+2. **AI OFF**를 누른다. 박스가 사라지고 카메라 영상과 LiDAR 레이더가 계속 갱신된다. 같은 Pi의 별도 계측에서 전환 직전의 추론이 끝난 뒤 5초 동안 새 YOLO `predict()` 호출 **0회**, 카메라 프레임 **11개**, LiDAR 관측 시각 갱신 **10회**를 확인했다.
+
+이 확인은 토글과 센서 수신에 대한 짧은 실기기 시험이다. 다음은 [모니터 내부 보정](../archive/docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정), 독립 표적을 쓴 외부·시간 보정, [첫 세 장면 녹화](../archive/docs/27_PI_FIELD_PROCEDURES.md#7-첫-3개-장면-녹화)다. [현재 작업 상태와 검증 기록](../PROJECT_STATUS.md)
+
+## ROS 2에서 작동하는 방식
+
+| 구성 | 역할 |
+| --- | --- |
+| C1 드라이버 | `/scan`에 `sensor_msgs/msg/LaserScan` 발행 |
+| USB 카메라 드라이버 | `/camera/image_raw`에 `sensor_msgs/msg/Image`, `/camera/camera_info`에 `sensor_msgs/msg/CameraInfo` 발행 |
+| [올인원 실행기](../tools/pi/run_sensors.py) | 센서와 웹을 시작하고 [수신 확인 도구](../tools/pi/check_sensor_topics.py)로 두 원본 헤더가 갱신되는지 확인 |
+| [라이브 어댑터](../src/yll/dashboard/live_ros.py)와 [웹 서버](../src/yll/dashboard/server.py) | Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최근 스캔의 15° 구간별 유효 최단 거리와 같은 영상 프레임의 JPEG·검출을 브라우저에 제공한다. |
+
+브라우저의 스위치는 비교에 사용할 입력과 AI 처리를 조절한다. ROS 원본 토픽과 취득 시각을 보존한다. LiDAR를 비교에서 꺼도 별도 실측 근접 경고를 표시한다. 각도별 거리 색상과 레이더 배율은 표시 설정이다. [화면 조작](../archive/docs/27_PI_FIELD_PROCEDURES.md#53-센서ai-비교와-레이더-표시-설정)
+
+## 로컬 경량 판단 모델
+
+YOLO26n은 영상에서 장애물 후보의 클래스·박스·신뢰도를 얻는다. 경량 판단 모델은 **표준 라이브러리 로지스틱 회귀**(`logistic_regression_stdlib` v1)다. 독립 정답의 위험 후보 여부를 학습하고, 유효한 보정과 시간 짝짓기를 거친 후보에 위험 비교 점수를 붙인다.
+
+- 입력은 검출 클래스·신뢰도, 정규화된 박스 위치·크기, 박스 안에 투영된 LiDAR 반사의 개수·최단 거리·중앙값·거리 폭, 센서 시각 차다.
+- 모델 JSON은 특징 순서, 학습 평균·스케일, 가중치·편향, 검증 분할에서 선택한 기준값과 가중치 해시를 담는다. 결측값은 학습 평균으로 채우고 관측 여부 마스크를 붙인다. 모델은 입력의 가중합을 시그모이드 점수로 변환한다.
+- 점수는 보정되지 않은 연구용 비교값이다. 영상 단독 후보의 거리는 미확정으로 두고, 배경 반사 대응이 불확실하면 모호 상태를 표시한다. 실측 근접 경고는 독립 판단 경로에서 유지한다.
+- 실제 센서 대응에 대한 경량 판단 점수 검증은 외부·시간 보정과 현장 기준선 확인 뒤 진행한다.
+
+[경량 모델 구현](../src/yll/dashboard/decision_model.py) · [특징 추출](../src/yll/feature_extractor.py) · [학습 코드](../src/yll/training.py)

@@ -1,8 +1,8 @@
 # 27. Raspberry Pi 현장 절차
 
-Pi 설치부터 센서 점검, 보정과 녹화까지의 상세 명령을 기록한다. 하루 구동에는 [YLL 올인원 런북](25_PI_WEEKEND_RUNBOOK.md#구동-코드)을 사용한다.
+Pi 설치부터 센서 점검, 보정과 녹화까지의 상세 명령을 기록한다. 하루 구동에는 [YLL 올인원 런북](../../docs/13_PI_WEEKEND_RUNBOOK.md#구동-코드)을 사용한다.
 
-2026-12-07에 1:1 센서 패널의 개정 대시보드가 Pi에 적용된 상태에서 모니터 패턴을 띄우기 직전 작업을 마쳤다(사용자 보고). 재개 지점은 [모니터 내부 보정](#모니터-내부-보정)이다. 촬영·YAML 생성·독립 표적 검증은 진행 전이다.
+2026-12-08에 14만 장 본학습의 Epoch 100 모델을 Pi에 배포해 [YOLO 320px NCNN의 짧은 ON/OFF 동작](#54-yolo와-경량-판단-모델)을 확인했다. 보정은 12-07에 모니터 패턴을 띄우기 직전까지 진행했다(사용자 보고). [모니터 내부 보정](#모니터-내부-보정)에서 촬영을 재개한다. 보정 YAML 생성·독립 표적 검증·첫 3개 원본 rosbag·장시간 성능 시험은 대기 중이다.
 
 ## 0. 실행 순서와 현재 상태
 
@@ -12,8 +12,9 @@ Pi 설치부터 센서 점검, 보정과 녹화까지의 상세 명령을 기록
 | 2 | [§3 장착·장치 식별](#3-고정과-장치-번호-확인), [§4 단독→동시 구동](#4-c1과-카메라-동시-실행) | 두 USB 장치 식별, 세 ROS 토픽의 타입·QoS·시각·수신율 로그 | Pi의 두 원본 토픽 동시 수신 확인. 보정 정보·장시간 시험 대기 |
 | 3 | [§5.1 LAN 웹 화면](#51-무가중치-웹-대시보드-확인) | PC에서 새 스캔과 실영상 확인, 센서 탈락 표시 | Pi 웹 화면에서 두 입력 표시 확인(사용자 보고) |
 | 4 | [§4.D 센서 동시 실행과 수신](#d-센서-동시-실행과-수신), [§5.2 센서·웹 단일 실행](#52-단일-실행기-구현과-수락) | 실제 두 토픽과 웹 화면 확인, 중복 시작과 부분 실패 시험 | Pi의 센서·웹 단일 실행과 1:1 개정 화면 적용 확인(사용자 보고) |
-| 5 | [§6 내부·외부·시간 보정](#6-캘리브레이션), [§7 첫 3개 녹화·재생](#7-첫-3개-장면-녹화) | 독립 표적 로그, 원본 rosbag 토픽별 개수와 재생 확인 | 절차 있음, 실측 대기 |
-| 6 | [§8 카메라 자세·방위](#8-카메라-자세와-동서남북-구현), [§9 통합 시험·인계](#9-통합-시험과-ai-탑재-인계) | 동서남북과 RPY 시험, 미확정 표시, 재시작·부하·재현 기록 | 마커 자세 경로 구현, Pi 실측 대기 |
+| 5 | [§5.4 YOLO 설치·비교](#54-yolo와-경량-판단-모델) | 모델 해시 일치, AI ON 박스와 OFF의 추론 중단·센서 갱신 | 12-08 Epoch 100 NCNN으로 짧은 Pi 동작 확인 |
+| 6 | [§6 내부·외부·시간 보정](#6-캘리브레이션), [§7 첫 3개 녹화·재생](#7-첫-3개-장면-녹화) | 독립 표적 로그, 원본 rosbag 토픽별 개수와 재생 확인 | 절차 있음, 실측 대기 |
+| 7 | [§8 카메라 자세·방위](#8-카메라-자세와-동서남북-구현), [§9 통합 시험·인계](#9-통합-시험과-ai-탑재-인계) | 동서남북과 RPY 시험, 미확정 표시, 재시작·부하·재현 기록 | 마커 자세 경로 구현. 장시간 시험과 정량 성능 측정 대기 |
 
 ## 1. Raspberry Pi Imager와 SSH
 
@@ -135,7 +136,7 @@ ros2 bag --help
 ## 3. 고정과 장치 번호 확인
 
 - 실내에서는 모빌리티 구동부 전원을 끄고, 책상 위의 한 장짜리 단단한 판에 두 센서를 고정한다. 기존 MDF·아크릴 판이나 튼튼한 선반 조각을 사용한다. 양쪽 장착 홀과 카메라 브래킷을 활용하고, 들고 움직일 때 센서가 비틀리지 않는지 확인한다.
-- C1은 회전부와 360° 스캔 높이를 가리지 않는다. 카메라는 판의 전방을 향하게 고정한다. 전방 표시를 판에 긋고 라이다 스캔 높이, 카메라 렌즈 중심 높이, 앞뒤·좌우·상하 오프셋을 줄자로 재 기록한다. 케이블은 판에 묶어 USB 단자를 당기지 않게 한다. Pi는 통풍을 확보하고 판과 보드 사이를 띄운다. [YLL 장착·보정 규칙](04_CALIBRATION_GEOMETRY.md), [C1 제조사 자료](https://www.slamtec.com/en/C1)
+- C1은 회전부와 360° 스캔 높이를 가리지 않는다. 카메라는 판의 전방을 향하게 고정한다. 전방 표시를 판에 긋고 라이다 스캔 높이, 카메라 렌즈 중심 높이, 앞뒤·좌우·상하 오프셋을 줄자로 재 기록한다. 케이블은 판에 묶어 USB 단자를 당기지 않게 한다. Pi는 통풍을 확보하고 판과 보드 사이를 띄운다. [YLL 장착·보정 규칙](../../docs/03_SYSTEM_ARCHITECTURE.md#캘리브레이션), [C1 제조사 자료](https://www.slamtec.com/en/C1)
 - Pi 4용 5.1 V·3 A USB-C 전원과 케이블을 확인한다. 단독과 동시 실행에서 `lsusb -t`와 커널 로그를 비교한다. C1 시동과 카메라 캡처가 겹칠 때 재연결·저전압이 생기면 전원과 케이블, 포트, 낮은 영상 모드 순으로 점검하고 보유한 외부 전원 USB 허브가 있으면 비교한다. [Pi 전원 사양](https://www.raspberrypi.com/products/type-c-power-supply/) · [Pi USB 전력 한도](https://www.raspberrypi.com/documentation/computers/raspberry-pi.html#maximum-power-output) · [C1 데이터시트](https://wiki.slamtec.com/download/attachments/83066883/SLAMTEC_rplidar_datasheet_C1_v1.0_en.pdf?api=v2)
 - 체커보드 출력물은 휘지 않는 판에 붙인다. 안쪽 교차점 수와 **인쇄된 한 칸의 실제 길이**를 잰다. 예를 들어 안쪽 8×6, 한 칸 25 mm면 `8 6 0.025`다. 카메라 자동초점을 끌 수 있으면 초점을 고정해 이후에도 같은 설정을 유지한다.
 
@@ -288,7 +289,7 @@ timeout --signal=INT --kill-after=5s 15s v4l2-ctl -d "$CAM" \
 
 ### 5.1 무가중치 웹 대시보드 확인
 
-두 센서와 웹을 새로 함께 시작할 때는 5.2절의 실행 명령을 사용한다. 센서 실행기가 이미 구동 중인 구성에서 웹만 따로 확인하려면 이 절의 명령을 사용한다.
+현재 Pi의 일반 구동은 [5.2절의 단일 실행기](#52-단일-실행기-구현과-수락)를 사용한다. 두 센서만 구동 중이고 웹 서버가 실행되지 않은 상태에서 무가중치 기준선을 확인할 때 이 절을 사용한다.
 
 YLL 저장소 사본이 Pi의 `~/yll`에 있다고 가정한다. 처음 옮길 때는 Windows의 프로젝트 폴더를 연 PowerShell에서 아래처럼 소스와 설정을 복사한다. Pi에 같은 이름의 기존 작업 폴더가 있다면 새 폴더 이름을 사용하고 이후 `cd` 경로도 바꾼다.
 
@@ -332,9 +333,9 @@ ssh -N -o ExitOnForwardFailure=yes -L 127.0.0.1:8765:127.0.0.1:8765 $PiSsh
 
 ### 5.2 단일 실행기 구현과 수락
 
-Windows 복사와 Pi SSH의 센서·웹 단일 실행 명령은 [YLL 올인원 런북](25_PI_WEEKEND_RUNBOOK.md#구동-코드)을 사용한다.
+Windows 복사와 Pi SSH의 센서·웹 단일 실행은 [YLL 올인원 런북](../../docs/13_PI_WEEKEND_RUNBOOK.md#구동-코드)을 따른다. 현재 명령은 Epoch 100 YOLO 가중치를 설정하며 웹은 AI OFF로 시작한다.
 
-실행기에 표시되는 `http://<PI_IP>:8765/`를 접속 허용한 PC에서 연다. `시작 확인`은 두 ROS 토픽의 초기 수신을 뜻한다. 웹은 브라우저에서 실제 레이더와 영상 갱신으로 확인한다. 실행기를 `Ctrl+C`로 종료하면 실행기가 시작한 두 드라이버와 웹 서버가 함께 종료된다. 웹 시작 오류는 `~/yll-sensor-logs/run-*/dashboard.log`에 남는다. 접속을 허용할 다른 사설 IPv4는 `--allow-client`를 반복해 지정한다.
+실행기에 표시되는 `http://<PI_IP>:8765/`를 접속 허용한 PC에서 연다. `시작 확인`은 두 ROS 토픽의 초기 수신을 뜻한다. 웹은 브라우저에서 실제 레이더와 영상 갱신으로 확인한다. [런북의 종료 방법](../../docs/13_PI_WEEKEND_RUNBOOK.md#pi-ssh에서-올인원-실행)을 따르면 실행기가 시작한 두 드라이버와 웹 서버가 함께 종료된다. 웹 시작 오류는 `~/yll-sensor-logs/run-*/dashboard.log`에 남는다. 접속을 허용할 다른 사설 IPv4는 `--allow-client`를 반복해 지정한다.
 
 | 작업 | 구현 동작 | Pi 수락 시험 |
 | --- | --- | --- |
@@ -360,41 +361,58 @@ Windows 복사와 Pi SSH의 센서·웹 단일 실행 명령은 [YLL 올인원 �
 
 ### 5.4 YOLO와 경량 판단 모델
 
-이 절은 9절의 무가중치 기준선을 확보하고 모델 인계를 확인한 뒤 사용한다.
-
-센서 화면을 먼저 확인한 뒤 대시보드 프로세스를 `Ctrl+C`로 끝낸다. 저장소에 있는 320px NCNN 내보내기 결과를 사용할 경우 Windows PowerShell에서 아래 세 파일을 복사한다. 별도 학습 결과를 쓸 경우 직접 내보낸 `*_ncnn_model` 디렉터리 또는 신뢰할 수 있는 자신의 `.pt`를 쓴다.
+12-08에 배포한 모델은 14만 장 본학습의 Epoch 100 `last.pt`를 320px FP32 NCNN으로 내보낸 것이다. 원본 SHA-256은 `ea2c4fb87e57144c079694f73d816883177bcf4d695b3c051b0533783d2331d0`이다. Windows 저장소 루트에서 다룬다. 같은 결과가 이미 있으면 `export_manifest.json`의 원본 해시와 산출물을 확인한다. 새로 내보낼 때는 비어 있는 출력 폴더를 사용한다.
 
 ```powershell
-$PiSsh = 'yll@172.20.10.4'  # Example. Use the SSH target from section 1.3.
-$Model = '.\weights\colab_yolo26n\edge\export_recovery_20261126T154412Z_833db5dd\best_320_ncnn_model'
-scp .\pyproject.toml .\README.md "${PiSsh}:yll/"
-ssh $PiSsh 'mkdir -p ~/yll-models/best_320_ncnn_model'
-scp "$Model\model.ncnn.param" "$Model\model.ncnn.bin" "$Model\metadata.yaml" "${PiSsh}:yll-models/best_320_ncnn_model/"
+Get-FileHash -LiteralPath .\weights\last.pt -Algorithm SHA256
+.\.venv\Scripts\python.exe .\tools\export_edge_models.py --weights .\weights\last.pt `
+  --out .\weights\yll_140k_epoch100 --imgsz 320 --formats ncnn
 ```
 
-Pi에서 아래 명령으로 추론 환경을 한 번 만든다. 이미 설치한 `yll-edge-venv`가 있으면 재사용하고, 동작 확인 명령부터 실행한다. 이 환경에 ROS 패키지를 pip로 따로 설치하는 대신 Humble을 먼저 `source`한다.
+가중치와 산출물은 로컬에 보관한다. 처음 배치하거나 모델을 교체할 때 허용한 같은 LAN에서 NCNN 디렉터리 전체를 복사한다. 실행 중인 모델을 교체할 때는 [런북의 전경·백그라운드 종료 방법](../../docs/13_PI_WEEKEND_RUNBOOK.md#pi-ssh에서-올인원-실행)을 따른다. 다음은 12-08의 예시 주소다. Pi에 같은 폴더가 있으면 먼저 해시를 비교하고 일치하는 파일과 현재 실행을 재사용한다.
+
+```powershell
+$PiSsh = 'yll@192.168.43.180'
+$Model = '.\weights\yll_140k_epoch100\last_320_ncnn_model'
+ssh $PiSsh 'mkdir -p ~/yll-models/yll_140k_epoch100'
+scp -r $Model "${PiSsh}:yll-models/yll_140k_epoch100/"
+Get-ChildItem -LiteralPath $Model -File | Get-FileHash -Algorithm SHA256
+ssh $PiSsh 'sha256sum ~/yll-models/yll_140k_epoch100/last_320_ncnn_model/*'
+```
+
+`metadata.yaml`, `model.ncnn.param`, `model.ncnn.bin`, `model_ncnn.py`의 파일별 해시를 대조한다. Pi의 `~/yll-edge-venv`는 기존 환경을 재사용한다. 신규 설치의 기본 절차는 프로젝트 루트에서 `sudo apt install python3-venv`를 실행하고 `bash tools/pi/setup_edge_env.sh "$HOME/yll-edge-venv"`를 호출하는 것이다. 이 스크립트의 편집 가능 설치에 필요한 `pyproject.toml`과 `README.md`도 Windows에서 `~/yll`로 복사한다.
+
+12-08에는 `--without-pip`과 PyPA의 `pip.pyz`를 사용해 가상환경을 만들고 저장소에 고정된 패키지를 설치했다. `ensurepip`를 사용할 수 없고 `~/yll-edge-venv`가 아직 없을 때 사용할 수 있는 절차다. [PyPA 독립 실행형 pip](https://pip.pypa.io/en/stable/installation/#standalone-zip-application)
+
+```bash
+(
+  set -eu
+  cd "$HOME/yll"
+  VENV="$HOME/yll-edge-venv"
+  test ! -e "$VENV"
+  python3 -m venv --without-pip "$VENV"
+  pip_zip="$(mktemp --suffix=.pyz)"
+  trap 'rm -f -- "$pip_zip"' EXIT
+  curl --fail --silent --show-error --location \
+    https://bootstrap.pypa.io/pip/pip.pyz --output "$pip_zip"
+  "$VENV/bin/python" "$pip_zip" install \
+    --index-url https://download.pytorch.org/whl/cpu \
+    --extra-index-url https://pypi.org/simple \
+    -r tools/pi/requirements-edge.txt
+)
+```
+
+가상환경 준비 후 Humble 환경에서 ROS와 추론 모듈을 함께 확인한다.
 
 ```bash
 cd "$HOME/yll"
-sudo apt install python3-venv
-bash tools/pi/setup_edge_env.sh "$HOME/yll-edge-venv"
 source /opt/ros/humble/setup.bash
-export ROS_DOMAIN_ID=35 ROS_LOCALHOST_ONLY=1
-export PYTHONPATH="$PWD/src${PYTHONPATH:+:$PYTHONPATH}"
 "$HOME/yll-edge-venv/bin/python" -c 'import rclpy, cv2, ultralytics, ncnn; print("ROS and YOLO imports OK")'
 ```
 
-같은 SSH 창에서 아래처럼 추론 가상환경의 Python으로 단일 실행기를 시작한다. 두 IP는 현재 핫스팟 주소와 맞춘다. 기존에 성공한 장치 경로를 쓰고, MJPG 우회 경로로 구동 중이면 `--camera-driver usb_cam`도 넣는다. 기본 640×480과 다른 해상도를 검증했다면 같은 `--image-size W H`를 지정한다. 대시보드는 AI 꺼짐으로 시작한다.
+가상환경과 가중치 경로가 준비되면 [올인원 실행 명령](../../docs/13_PI_WEEKEND_RUNBOOK.md#pi-ssh에서-올인원-실행)을 따른다. 12-08에는 확인한 C1·U20CAM의 `/dev/.../by-id` 경로, 640×480 `v4l2_camera`, Pi `192.168.43.180`과 허용 PC `192.168.43.176`을 사용했다. 주소나 장치 경로가 달라지면 현재 값을 적용한다.
 
-```bash
-source /opt/ros/humble/setup.bash &&
-source "$HOME/yll_ros_ws/install/setup.bash" &&
-"$HOME/yll-edge-venv/bin/python" "$HOME/yll/tools/pi/run_sensors.py" /dev/ttyUSB0 /dev/video0 \
-  --dashboard-bind 192.168.43.180 --allow-client 192.168.43.176 \
-  --weights "$HOME/yll-models/best_320_ncnn_model"
-```
-
-**정상 확인** 모델이 학습한 종류의 물체를 비췄을 때 박스가 원본 프레임의 물체 위에 맞고 클래스·신뢰도가 갱신된다. 박스가 안 뜨면 센서·모델 상태와 콘솔의 추론 오류를 확인한다. 학습 클래스 바깥 물체나 빈 영상에서 결과가 비어 있을 수 있다. 첫 구동에서 실제 추론 속도와 미리보기 갱신 빈도를 따로 확인한다.
+**정상 확인** 실행기는 AI OFF로 시작한다. LAN 대시보드에서 AI ON 시 `person`·`obstacle` 박스 2개가 나타나고 OFF 시 지워지는 것을 확인했다. 모델 ID는 `yolo26n:c8f81af626768dd3`였다. 같은 Pi의 별도 계측에서 전환 직전의 추론이 끝난 뒤 5초간 새 YOLO 호출 0회·카메라 프레임 11개·LiDAR 시각 갱신 10건과 정상 JPEG 응답을 확인했다. 정확도·지연·장시간 운용 시험은 §9에서 진행한다. [배포 작업 로그](../../PROJECT_STATUS.md#작업-로그)
 
 경량 판단 모델을 시험하려면 위 명령에 `--decision-model`로 검증할 로컬 모델 JSON, `--calibration`으로 6.2절에서 검증한 강체 리그의 보정 기록, `--clock-offset-ns`로 6.3절에서 측정한 카메라 시각−LiDAR 시각(ns)을 함께 지정한다. 현재 지원 형식은 저장소의 로지스틱 회귀 v1 산출물이다. 점수는 실험값이며 안전 경고 해제나 미확정 거리 추정에 사용하지 않는다. 학습 중인 산출물의 형식과 특징 순서는 인계 시 확인한다.
 
@@ -565,7 +583,7 @@ python3 tools/pi/fit_extrinsic.py --camera-info "$CAL/camera.yaml" \
   --points "$CAL/points.json" --output "$CAL/extrinsic-candidate.json"
 ```
 
-**정상 확인** 홀드아웃의 거리별·방위별 픽셀 오차와 양의 깊이를 확인하고 투영이 표적 표면에 놓이는지 확인한다. 계산기가 가능한 변환을 한 개로 확정하기 어려우면 다른 방향과 거리의 표적을 더 수집한다. 허용 오차는 적용할 표적 크기와 허용 오연결을 기준으로 **홀드아웃을 보기 전에** 정하고 로그와 같이 남긴다. 그 기준과 물리 축 확인을 통과했을 때만 `--max-held-out-rms-px`에 사전 정의한 값을 넣어 새 출력 파일을 저장한다. 리그가 이동·분해되거나 카메라 해상도·초점이 변경되면 새 버전으로 검증한다. [YLL 좌표·보정 규칙](04_CALIBRATION_GEOMETRY.md)
+**정상 확인** 홀드아웃의 거리별·방위별 픽셀 오차와 양의 깊이를 확인하고 투영이 표적 표면에 놓이는지 확인한다. 계산기가 가능한 변환을 한 개로 확정하기 어려우면 다른 방향과 거리의 표적을 더 수집한다. 허용 오차는 적용할 표적 크기와 허용 오연결을 기준으로 **홀드아웃을 보기 전에** 정하고 로그와 같이 남긴다. 그 기준과 물리 축 확인을 통과했을 때만 `--max-held-out-rms-px`에 사전 정의한 값을 넣어 새 출력 파일을 저장한다. 리그가 이동·분해되거나 카메라 해상도·초점이 변경되면 새 버전으로 검증한다. [YLL 좌표·보정 규칙](../../docs/03_SYSTEM_ARCHITECTURE.md#캘리브레이션)
 
 ### 6.3 시간 확인
 
@@ -578,7 +596,7 @@ timeout 10s ros2 topic echo /scan --once --field time_increment
 timeout 10s ros2 topic echo /camera/image_raw --once --field header
 ```
 
-초기 확인은 7절의 고정 장면에서 시작한다. 동적 시간 보정은 별도 `TIME_SWEEP_01` bag에 기록한다. 수직 표적을 영상에 표시한 선과 C1에서 선택한 동일 기준선에 걸쳐 좌→우·우→좌로 여러 번 천천히 통과시킨다. 재생에서 동일 통과 이벤트의 영상 헤더와 해당 광선의 추정 시각을 짝지어 `카메라 시각 - LiDAR 시각` 차이의 중앙값과 퍼짐, 반복 횟수를 기록한다. 반대 방향을 분리해서 비교한다. 대시보드 실행 시 `--calibration <rig.json>`으로 보정 버전을 기록할 수 있다. `--clock-offset-ns`는 검증된 외부 보정 외에 실측 오프셋과 광선 시각 순서까지 확인한 뒤에만 적용한다. 첫 세 장면에서는 이 인수를 빼고 각 센서를 개별 상태로 확인한다. [YLL 시간·QoS 규칙](05_ROS2_TIMING_AND_QOS.md)
+초기 확인은 7절의 고정 장면에서 시작한다. 동적 시간 보정은 별도 `TIME_SWEEP_01` bag에 기록한다. 수직 표적을 영상에 표시한 선과 C1에서 선택한 동일 기준선에 걸쳐 좌→우·우→좌로 여러 번 천천히 통과시킨다. 재생에서 동일 통과 이벤트의 영상 헤더와 해당 광선의 추정 시각을 짝지어 `카메라 시각 - LiDAR 시각` 차이의 중앙값과 퍼짐, 반복 횟수를 기록한다. 반대 방향을 분리해서 비교한다. 대시보드 실행 시 `--calibration <rig.json>`으로 보정 버전을 기록할 수 있다. `--clock-offset-ns`는 검증된 외부 보정 외에 실측 오프셋과 광선 시각 순서까지 확인한 뒤에만 적용한다. 첫 세 장면에서는 이 인수를 빼고 각 센서를 개별 상태로 확인한다. [YLL 시간·QoS 규칙](../../docs/04_ROS2_YOLO_PIPELINE.md)
 
 ```bash
 cd "$HOME/yll"
@@ -625,7 +643,7 @@ PY
 
 ## 7. 첫 3개 장면 녹화
 
-[현장 수집 체크리스트](../checklists/FIELD_CAPTURE.md)를 보면서 세션별 기록과 이후 주석을 확인한다.
+[현장 수집 체크리스트](../../checklists/FIELD_CAPTURE.md)를 보면서 세션별 기록과 이후 주석을 확인한다.
 
 사람, 화면 속 개인정보, 차량 번호판이 들어오지 않는 통제된 장소에서 리그를 정지 상태로 둔다. 대상은 주변 판재와 박스로 마련한다. 세 장면 모두 동일한 거치 위치와 설정을 유지하고, 바뀐 물체의 높이·거리만 기록한다. 처음에는 웹과 추론을 잠시 닫으면 ROS 녹화 자체의 처리량을 확인하기 쉽다.
 
@@ -775,9 +793,9 @@ sudo journalctl -k --since '35 minutes ago' --no-pager
 - [ ] **웹·실행기** 허용 PC의 `http://Pi-IP:8765/`, 비허용 단말 차단, 새 레이더·영상·자세 갱신 확인. 휴대폰으로도 표시할 경우 해당 기기에서 별도 확인. 단일 실행기 종료·재시작, 포트 충돌·센서 중단·오래된 입력 시험 기록.
 - [ ] **보정과 방위** `camera.yaml`, 리그 변환과 독립 표적 결과, 시간 스윕 로그 및 검증 상태, 카메라 자세 기준·오차·실패 시험 첨부. 보정되지 않은 구간은 미확정으로 기록.
 - [ ] **녹화** 세 정지 장면과 시간 스윕의 원본 bag·토픽별 개수·장면 주석·재생 확인. 자세 시험 데이터는 별도 세션에 두고 시험 기준 각도와 자세·보정 버전을 연결.
-- [ ] **재현·인계** 커밋과 로컬 변경, 사용한 실행 명령, 배포 설정, 보정·로그 경로, 실패와 다음 작업을 [프로젝트 상태](../PROJECT_STATUS.md)에 기록. 원본·화면 자료는 실험용 로컬 저장소에서 관리한다. [안전·데이터 보호](14_RISKS_SAFETY_LICENSE.md)
+- [ ] **재현·인계** 커밋과 로컬 변경, 사용한 실행 명령, 배포 설정, 보정·로그 경로, 실패와 다음 작업을 [프로젝트 상태](../../PROJECT_STATUS.md)에 기록. 원본·화면 자료는 실험용 로컬 저장소에서 관리한다. [안전·데이터 보호](../../docs/07_RISKS_SAFETY_LICENSE.md)
 
-AI 탑재는 위 증거를 먼저 확보하고 학습 산출물을 받은 뒤 별도 실행으로 시작한다. 모델의 종류, SHA-256, 분할 ID, 전처리·특징 순서, 버전, 임계값과 라이선스를 확인하고 같은 Pi 조건에서 무가중치 기준선과 부하·지연을 비교한다. 검증된 보정·시간 설정과 안전 규칙이 있는 범위에서만 융합 결과를 사용한다. 2D 스캔의 무반사나 자세 실패는 관측이 제한된 상태로 남긴다. [Colab 인계](21_COLAB_HANDOFF.md) · [Pi 벤치마크](13_PERFORMANCE_DEPLOYMENT.md) · [안전 불변식](../AGENTS.md)
+[§5.4의 짧은 YOLO ON/OFF 동작 확인](#54-yolo와-경량-판단-모델) 이후, 장시간 AI 부하·지연은 위 무가중치 기준선을 확보한 뒤 별도 실행으로 비교한다. 모델의 종류, SHA-256, 분할 ID, 전처리·특징 순서, 버전, 임계값과 라이선스를 확인한다. 검증된 보정·시간 설정과 안전 규칙이 있는 범위에서만 융합 결과를 사용한다. 2D 스캔의 무반사나 자세 실패는 관측이 제한된 상태로 남긴다. [Colab 인계](../../docs/11_COLAB_HANDOFF.md) · [Pi 벤치마크](../../docs/06_PERFORMANCE_DEPLOYMENT.md) · [안전 불변식](../../AGENTS.md)
 
 ### 9.1 수직 사각지대 비교와 사업화 인계
 

@@ -32,7 +32,7 @@ weights_hash, model_version
 
 ## 학습 및 검증
 
-현장 표적·클래스·세션 분할은 [데이터셋·라벨링](10_DATASET_AND_LABELING.md), 공개 데이터 준비와 실제 학습은 [Colab 작업·인계](21_COLAB_HANDOFF.md), 검출과 장애물 이벤트 평가는 [평가 프로토콜](11_EVALUATION_PLAN.md)을 따른다.
+현장 표적·클래스·세션 분할은 [데이터셋·라벨링](10_DATASET_AND_LABELING.md), 공개 데이터 준비와 실제 학습은 [Colab 작업·인계](../../docs/11_COLAB_HANDOFF.md), 검출과 장애물 이벤트 평가는 [평가 프로토콜](11_EVALUATION_PLAN.md)을 따른다.
 
 ## 초깃값 예시(성능 보장 아님)
 
@@ -52,5 +52,5 @@ results = model.predict(source="data/bench/bus.jpg", imgsz=640, conf=0.20)
 ## 성능/이식성
 
 - RTX 4060에서 실측 `preprocess / inference / postprocess / decode / transfer` 구간의 시간을 따로 측정.
-- 내보내기 형식과 검출 일치 확인은 [Pi 배포·벤치마크](13_PERFORMANCE_DEPLOYMENT.md)를 따른다.
+- 내보내기 형식과 검출 일치 확인은 [Pi 배포·벤치마크](../../docs/06_PERFORMANCE_DEPLOYMENT.md)를 따른다.
 - 해당 모델과 라이브러리의 라이선스(AGPL-3.0 등)는 `14_RISKS_SAFETY_LICENSE.md` 준수.

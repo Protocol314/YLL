@@ -1,7 +1,7 @@
 """의존성 없는 엄격한 dataclass 레코드 기반.
 
-모든 계약 레코드(docs/09)는 ``@dataclass(frozen=True, kw_only=True)``이며 :class:`Record`를
-상속한다. 생성 시 다음을 순서대로 검사한다.
+모든 계약 레코드는 ``@dataclass(frozen=True, kw_only=True)``이며 :class:`Record`를 상속한다.
+계약은 archive/docs/09_DATA_AND_INTERFACE_CONTRACTS.md를 참고한다. 생성 시 다음을 순서대로 검사한다.
 
 1. 어노테이션 기준 런타임 타입 검사 (bool은 int가 아니고, 문자열 숫자는 숫자가 아니다).
 2. ``spec(...)``로 선언한 제약(JSON Schema 키워드 이름 그대로).

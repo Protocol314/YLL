@@ -11,7 +11,7 @@ from yll.types import TimeDomain
 
 
 def test_ray_stamp_uses_first_ray_plus_increment():
-    # docs/09 예시: header.stamp = 첫 광선, time_increment = 0.2 ms
+    # header.stamp는 첫 광선 시각이며 이 예에서 time_increment는 0.2 ms다.
     first = 1_794_890_000_100_000_000
     assert tb.ray_stamp_ns(first, 0, 0.0002) == first
     assert tb.ray_stamp_ns(first, 250, 0.0002) == first + 50_000_000

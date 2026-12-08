@@ -1,4 +1,4 @@
-"""``LaserScan`` 광선 단위 정규화 (docs/07 §1, docs/17 §1).
+"""``LaserScan`` 광선 단위 정규화 (docs/05 §1, docs/08 §1).
 
 ``sensor_msgs/LaserScan`` 의미:
 

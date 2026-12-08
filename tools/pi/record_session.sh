@@ -32,7 +32,7 @@ mkdir -p "$DIR"
   for t in $TOPICS; do echo "--- ros2 topic info -v $t"; timeout 10 ros2 topic info -v "$t" || true; done
 } >"$DIR/meta.txt" 2>&1
 
-# QoS가 publisher와 맞지 않아 메시지가 안 들어오면 --qos-profile-overrides-path 를 쓴다 (docs/05).
+# QoS가 publisher와 맞지 않아 메시지가 안 들어오면 --qos-profile-overrides-path 를 쓴다 (docs/04).
 status=0
 # shellcheck disable=SC2086
 timeout --signal=INT "$SECONDS_TO_RECORD" ros2 bag record -o "$DIR/bag" $TOPICS || status=$?
@@ -48,4 +48,4 @@ fi
 
 echo "recorded -> $DIR (meta.txt + bag/)"
 echo "ros2 bag info $DIR/bag 에서 토픽별 메시지 수를 확인한다"
-echo "다음: 세션 메타데이터(docs/10: 표적·거리·높이·조명)를 $DIR/annotation.txt 에 적는다"
+echo "다음: 세션 메타데이터(archive/docs/10_DATASET_AND_LABELING.md: 표적·거리·높이·조명)를 $DIR/annotation.txt 에 적는다"

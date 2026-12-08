@@ -19,7 +19,7 @@ dev = [
   "ruff>=0.6",
   "jsonschema>=4.18",
 ]
-# YOLO26 추론·학습 (AGPL-3.0, docs/14). GPU를 쓰려면 CUDA용 torch를 먼저 설치한다(PyTorch 공식 인덱스).
+# YOLO26 추론·학습 (AGPL-3.0, docs/07). GPU를 쓰려면 CUDA용 torch를 먼저 설치한다(PyTorch 공식 인덱스).
 vision = [
   "ultralytics>=8.4.0",
 ]

@@ -1,9 +1,9 @@
 # 25. 하드웨어 목록과 보드 배치 판단
 
-> 보관 기록. 현재 보드 배포·측정 절차는 [성능·배포](../../docs/13_PERFORMANCE_DEPLOYMENT.md), 현장 순서는 [Pi 실습 가이드](../../docs/25_PI_WEEKEND_RUNBOOK.md)에 있다.
+> 보관 기록. 현재 보드 배포·측정 절차는 [성능·배포](../../docs/06_PERFORMANCE_DEPLOYMENT.md), 현장 순서는 [Pi 실습 가이드](../../docs/13_PI_WEEKEND_RUNBOOK.md)에 있다.
 >
 > 작성: 2026-11-24. 연구 방향은 "하드웨어는 단순하게, 동작은 소프트웨어로"이다.
-> 성능 수치는 측정 전 TARGET이다. 구매 링크·가격·배송은 [구매 목록](../../docs/26_HARDWARE_LIST.md)에 정리했다(국내 배송, 2026-11-24 확인).
+> 성능 수치는 측정 전 TARGET이다. 구매 링크·가격·배송은 [구매 목록](26_HARDWARE_LIST.md)에 정리했다(국내 배송, 2026-11-24 확인).
 
 ## 1. 먼저 구분할 것: 학습과 추론
 
@@ -27,7 +27,7 @@ YOLO26n 수치는 이 PC에서 로컬 가중치로 직접 셌다(`yolo26n.pt`, u
 
 반면 **경량 판단 모델은 우노에 들어간다.** 로지스틱 회귀(특징 약 30개 → 파라미터 31개)나 작은 MLP(30→64→32→1, 파라미터 약 4,100개 → INT8 약 4 KB)는 플래시에 충분히 들어간다. 다만 그 입력(YOLO 박스, LiDAR 대응 특징)은 호스트가 계산해서 보내야 한다.
 
-**결정:** 우노는 쓰지 않는다. 경고 출력은 Pi GPIO에 연결한 부저·LED로 한다([구매 목록 §4](../../docs/26_HARDWARE_LIST.md#4-구매하지-않는-것)). 이때도 융합 처리가 멈추면 경고가 조용히 꺼지지 않고 "UNKNOWN"(감지 불가)을 알리게 한다. 경고는 판단을 사람에게 보여 주는 장치이지 안전 장치가 아니다(docs/14).
+**결정:** 우노는 쓰지 않는다. 경고 출력은 Pi GPIO에 연결한 부저·LED로 한다([구매 목록 §4](26_HARDWARE_LIST.md#4-구매하지-않는-것)). 이때도 융합 처리가 멈추면 경고가 조용히 꺼지지 않고 "UNKNOWN"(감지 불가)을 알리게 한다. 경고는 판단을 사람에게 보여 주는 장치이지 안전 장치가 아니다(docs/07).
 
 ## 3. 구성 (ADR-011 결정 반영)
 
@@ -45,7 +45,7 @@ YOLO26n 수치는 이 PC에서 로컬 가중치로 직접 셌다(`yolo26n.pt`, u
 
 ## 4. 장비 목록
 
-구매 품목, 보정 도구, 실험 표적은 [구매 목록](../../docs/26_HARDWARE_LIST.md)에서 확인한다. 표적별 목적은 [데이터셋·라벨링](../../docs/10_DATASET_AND_LABELING.md)에 정리했다.
+구매 품목, 보정 도구, 실험 표적은 [구매 목록](26_HARDWARE_LIST.md)에서 확인한다. 표적별 목적은 [데이터셋·라벨링](10_DATASET_AND_LABELING.md)에 정리했다.
 
 ## 5. 결정 사항과 남은 결정
 
@@ -74,7 +74,7 @@ YOLO26n 수치는 이 PC에서 로컬 가중치로 직접 셌다(`yolo26n.pt`, u
 | ONNX | 640 | 15.9 | 23.1 |
 | NCNN | 640 | 42.4 | 49.7 |
 
-공개 자료로는 Pi 5(Cortex-A76)에서 YOLO26n NCNN 입력 640이 약 67 ms/장이라는 Ultralytics 수치가 있다(docs/18 #29, `VENDOR CLAIM`). Pi 4(Cortex-A72) 수치는 찾지 못했다. 직접 잰다.
+공개 자료로는 Pi 5(Cortex-A76)에서 YOLO26n NCNN 입력 640이 약 67 ms/장이라는 Ultralytics 수치가 있다(docs/09 #29, `VENDOR CLAIM`). Pi 4(Cortex-A72) 수치는 찾지 못했다. 직접 잰다.
 
 ### Pi에서 할 일 (미검증 스크립트)
 
@@ -88,6 +88,6 @@ YOLO 외 처리(LiDAR 전처리·대응·경량 판단)도 Pi에서 돌아야 �
 
 ## 7. 도착 당일 첫 센서 기록
 
-OS 설치, 센서 동시 구동, 보정, 첫 세 rosbag과 재생 확인은 [Pi 실습 가이드](../../docs/25_PI_WEEKEND_RUNBOOK.md)에 따른다.
+OS 설치, 센서 동시 구동, 보정, 첫 세 rosbag과 재생 확인은 [Pi 실습 가이드](../../docs/13_PI_WEEKEND_RUNBOOK.md)에 따른다.
 
-센서를 켜고 ROS 환경을 읽은 Pi 셸에서 `bash tools/pi/inspect_ros_env.sh`로 환경을 확인한다. 실측한 장치와 발행 토픽·QoS는 `configs/hardware.yaml`과 `configs/ros.yaml`에 기록한다. [장비 확인](../../docs/25_PI_WEEKEND_RUNBOOK.md#4-c1과-카메라-동시-실행) · [녹화 체크리스트](../../checklists/FIELD_CAPTURE.md)
+센서를 켜고 ROS 환경을 읽은 Pi 셸에서 `bash tools/pi/inspect_ros_env.sh`로 환경을 확인한다. 실측한 장치와 발행 토픽·QoS는 `configs/hardware.yaml`과 `configs/ros.yaml`에 기록한다. [장비 확인](27_PI_FIELD_PROCEDURES.md#4-c1과-카메라-동시-실행) · [녹화 체크리스트](../../checklists/FIELD_CAPTURE.md)

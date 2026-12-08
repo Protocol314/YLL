@@ -4,7 +4,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>25. YLL Raspberry Pi 구동 런북</title>
+<title>13. YLL Raspberry Pi 구동 런북</title>
 <style>
 :root {
   color-scheme: light;
@@ -48,7 +48,7 @@ th { background: #e5eeea; }
 </head>
 <body>
 <div class="container">
-<header><h1>25. YLL Raspberry Pi 구동 런북</h1><a href="25_PI_WEEKEND_RUNBOOK.md">Markdown</a></header>
+<header><h1>13. YLL Raspberry Pi 구동 런북</h1><a href="13_PI_WEEKEND_RUNBOOK.md">Markdown</a></header>
 <div class="layout">
 <nav aria-label="런북 목차"><ul>
 <li><a href="#project">YLL이 하는 일</a></li>
@@ -61,30 +61,44 @@ th { background: #e5eeea; }
 <p>YLL은 단일 평면을 스캔하는 RPLIDAR C1과 RGB 카메라를 함께 사용해, 스캔 평면 위·아래의 장애물 미탐을 줄일 수 있는지 검증한다. Raspberry Pi 4B에서 센서를 구동하고 PC 브라우저에서 영상·레이더·각도별 근접 관측을 확인한다.</p>
 </section>
 <section id="run" aria-labelledby="run-heading"><h2 id="run-heading">구동 코드</h2>
-<p>Pi에 Ubuntu Server 22.04 arm64, ROS 2 Humble, C1 드라이버 <code>sllidar_ros2</code>, 카메라 드라이버 <code>v4l2_camera</code>를 준비한다. Windows와 Pi를 같은 핫스팟에 연결하고 실제 장치 경로와 IPv4를 확인한다. <a href="27_PI_FIELD_PROCEDURES.md#2-ros-2-humble-설치">Pi 설치 절차</a></p>
+<p>2026-12-08 기준 Pi에 Ubuntu Server 22.04 arm64, ROS 2 Humble, <code>sllidar_ros2</code>, <code>v4l2_camera</code>, 추론 가상환경과 Epoch 100의 320px NCNN 모델을 준비했다. 설치된 Pi에서는 <a href="#pi-ssh에서-올인원-실행">올인원 실행</a>부터 진행한다. Windows와 Pi를 같은 네트워크에 연결하고 실제 장치 경로와 IPv4를 확인한다. <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#2-ros-2-humble-설치">Pi 설치 절차</a> · <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델">모델 변환·재설치</a></p>
 <h3>Windows PowerShell에서 복사</h3>
-<p>Pi SSH 창에서 기존 실행기를 <code>Ctrl+C</code>로 종료한다. Windows PowerShell에서 YLL 저장소 루트로 이동한 뒤 아래 명령을 실행한다. Pi 주소는 현재 환경에 맞춘다.</p>
+<p>실행기 소스를 처음 배치하거나 갱신할 때 사용한다. 전경에서 실행 중인 센서·웹 실행기는 해당 Pi SSH 창에서 <code>Ctrl+C</code>로 종료한다. Windows PowerShell에서 YLL 저장소 루트로 이동하고 현재 Pi 주소를 지정한다.</p>
 <pre tabindex="0" aria-label="Windows PowerShell 명령"><code>$PiSsh = 'yll@192.168.43.180'
 ssh $PiSsh 'mkdir -p ~/yll ~/yll/tools'
 scp -r .\src .\configs &quot;${PiSsh}:yll/&quot;
 scp -r .\tools\pi &quot;${PiSsh}:yll/tools/&quot;
 ssh $PiSsh</code></pre>
-<h3>Pi SSH에서 올인원 실행</h3>
-<p><code>--dashboard-bind</code>는 Pi의 사설 IPv4이고, <code>--allow-client</code>는 브라우저를 열 PC의 사설 IPv4다. 장치 번호가 바뀌면 확인한 <code>by-id</code> 경로를 사용한다.</p>
+<h3 id="pi-ssh에서-올인원-실행">Pi SSH에서 올인원 실행</h3>
+<p>이미 대시보드가 열리고 두 센서가 갱신되면 기존 실행을 사용한다. Pi를 재부팅했거나 실행기가 종료됐다면 SSH에서 아래 명령으로 다시 시작한다. <code>--dashboard-bind</code>에는 Pi의 사설 IPv4를, <code>--allow-client</code>에는 브라우저를 열 PC의 사설 IPv4를 넣는다. 장치를 교체했다면 현재 <code>by-id</code>를 확인한다.</p>
 <pre tabindex="0" aria-label="Pi SSH 명령"><code>source /opt/ros/humble/setup.bash &amp;&amp;
 source &quot;$HOME/yll_ros_ws/install/setup.bash&quot; &amp;&amp;
 export ROS_DOMAIN_ID=35 ROS_LOCALHOST_ONLY=1 &amp;&amp;
-python3 &quot;$HOME/yll/tools/pi/run_sensors.py&quot; /dev/ttyUSB0 /dev/video0 \
+lidar_paths=(/dev/serial/by-id/usb-Silicon_Labs_CP2102N_USB_to_UART_Bridge_Controller_*-if00-port0) &amp;&amp;
+if [[ ${#lidar_paths[@]} -eq 1 &amp;&amp; -c &quot;${lidar_paths[0]}&quot; ]]; then
+  LIDAR=&quot;${lidar_paths[0]}&quot;
+else
+  printf '%s\n' 'C1 장치를 하나만 연결하고 /dev/serial/by-id를 확인하세요.' &gt;&amp;2
+  false
+fi &amp;&amp;
+CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index0 &amp;&amp;
+&quot;$HOME/yll-edge-venv/bin/python&quot; &quot;$HOME/yll/tools/pi/run_sensors.py&quot; &quot;$LIDAR&quot; &quot;$CAMERA&quot; \
   --image-size 640 480 \
-  --dashboard-bind 192.168.43.180 --allow-client 192.168.43.176</code></pre>
-<p><code>시작 확인</code>이 출력되면 허용된 PC에서 <a href="http://192.168.43.180:8765/">Pi 대시보드</a>를 연다. <code>Ctrl+C</code>로 센서와 웹을 함께 종료한다. 로그는 <code>~/yll-sensor-logs/run-*/</code>에 기록된다.</p>
+  --dashboard-bind 192.168.43.180 --allow-client 192.168.43.176 \
+  --weights &quot;$HOME/yll-models/yll_140k_epoch100/last_320_ncnn_model&quot;</code></pre>
+<p><code>시작 확인</code>이 출력되면 허용된 PC에서 <a href="http://192.168.43.180:8765/">Pi 대시보드</a>를 연다. 시작 상태는 <strong>카메라 ON · LiDAR ON · AI OFF</strong>다. 전경 실행기는 <code>Ctrl+C</code>로 종료한다. 백그라운드 실행기는 <code>ps -eo pid,args | grep '[r]un_sensors.py'</code>에서 해당 명령과 PID를 확인한 뒤 그 PID에 <code>SIGINT</code>를 보낸다. 센서와 웹 로그는 <code>~/yll-sensor-logs/run-*/</code>에 기록된다.</p>
 <div class="table-wrap" role="region" aria-label="선택 기능 실행 인자" tabindex="0"><table><thead><tr><th scope="col">선택 기능</th><th scope="col">실행 인자</th></tr></thead><tbody>
 <tr><td>카메라 내부 보정</td><td><code>--camera-info &lt;camera.yaml&gt;</code></td></tr>
 <tr><td>마커 기반 자세</td><td>내부 보정 인자에 <code>--pose-map &lt;markers.yaml&gt;</code> 추가</td></tr>
-<tr><td>YOLO 검출</td><td>Pi 추론 가상환경의 Python으로 실행하고 <code>--weights &lt;로컬 가중치 또는 NCNN 폴더&gt;</code> 추가. 화면에서 AI를 켠다.</td></tr>
-<tr><td>경량 판단 점수</td><td>YOLO 인자에 <code>--decision-model &lt;판단 모델 JSON&gt;</code>, <code>--calibration &lt;검증된 리그 보정 YAML&gt;</code>, <code>--clock-offset-ns &lt;실측한 카메라−LiDAR 시간차&gt;</code> 추가</td></tr>
+<tr><td>무가중치 기준선</td><td><a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#51-무가중치-웹-대시보드-확인">센서 구동 중 무가중치 대시보드 실행</a></td></tr>
+<tr><td>경량 판단 점수</td><td>YOLO 실행 인자에 <code>--decision-model &lt;판단 모델 JSON&gt;</code>, <code>--calibration &lt;검증된 리그 보정 기록&gt;</code>, <code>--clock-offset-ns &lt;실측한 카메라−LiDAR 시간차&gt;</code>를 추가한다.</td></tr>
 </tbody></table></div>
-<p><a href="27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델">모델 설치와 실행</a> · <a href="27_PI_FIELD_PROCEDURES.md#모니터-내부-보정">모니터 내부 보정</a> · <a href="../PROJECT_STATUS.md">현재 작업 상태</a></p>
+<h3>AI 전환 확인</h3>
+<ol>
+<li>카메라와 LiDAR를 켜 둔 채 <strong>AI ON</strong>을 누른다. 학습한 물체를 비추면 영상 박스와 클래스·신뢰도가 표시된다. 12월 8일에는 <code>person</code>과 <code>obstacle</code> 박스 두 개를 확인했다.</li>
+<li><strong>AI OFF</strong>를 누른다. 박스가 사라지고 카메라 영상과 LiDAR 레이더가 계속 갱신된다. 같은 Pi의 별도 계측에서 전환 직전의 추론이 끝난 뒤 5초 동안 새 YOLO <code>predict()</code> 호출 <strong>0회</strong>, 카메라 프레임 <strong>11개</strong>, LiDAR 관측 시각 갱신 <strong>10회</strong>를 확인했다.</li>
+</ol>
+<p>이 확인은 토글과 센서 수신에 대한 짧은 실기기 시험이다. 다음은 <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정">모니터 내부 보정</a>, 독립 표적을 쓴 외부·시간 보정, <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#7-첫-3개-장면-녹화">첫 세 장면 녹화</a>다. <a href="../PROJECT_STATUS.md">현재 작업 상태와 검증 기록</a></p>
 </section>
 <section id="ros2" aria-labelledby="ros2-heading"><h2 id="ros2-heading">ROS 2에서 작동하는 방식</h2>
 <div class="table-wrap" role="region" aria-label="구성 역할" tabindex="0"><table><thead><tr><th scope="col">구성</th><th scope="col">역할</th></tr></thead><tbody>
@@ -93,7 +107,7 @@ python3 &quot;$HOME/yll/tools/pi/run_sensors.py&quot; /dev/ttyUSB0 /dev/video0 \
 <tr><td><a href="../tools/pi/run_sensors.py">올인원 실행기</a></td><td>센서와 웹을 시작하고 <a href="../tools/pi/check_sensor_topics.py">수신 확인 도구</a>로 두 원본 헤더가 갱신되는지 확인</td></tr>
 <tr><td><a href="../src/yll/dashboard/live_ros.py">라이브 어댑터</a>와 <a href="../src/yll/dashboard/server.py">웹 서버</a></td><td>Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최근 스캔의 15° 구간별 유효 최단 거리와 같은 영상 프레임의 JPEG·검출을 브라우저에 제공한다.</td></tr>
 </tbody></table></div>
-<p>브라우저의 스위치는 비교에 사용할 입력과 AI 처리를 조절한다. ROS 원본 토픽과 취득 시각을 보존한다. LiDAR를 비교에서 꺼도 별도 실측 근접 경고를 표시한다. 각도별 거리 색상과 레이더 배율은 표시 설정이다. <a href="27_PI_FIELD_PROCEDURES.md#53-센서ai-비교와-레이더-표시-설정">화면 조작</a></p>
+<p>브라우저의 스위치는 비교에 사용할 입력과 AI 처리를 조절한다. ROS 원본 토픽과 취득 시각을 보존한다. LiDAR를 비교에서 꺼도 별도 실측 근접 경고를 표시한다. 각도별 거리 색상과 레이더 배율은 표시 설정이다. <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#53-센서ai-비교와-레이더-표시-설정">화면 조작</a></p>
 </section>
 <section id="model" aria-labelledby="model-heading"><h2 id="model-heading">로컬 경량 판단 모델</h2>
 <p>YOLO26n은 영상에서 장애물 후보의 클래스·박스·신뢰도를 얻는다. 경량 판단 모델은 <strong>표준 라이브러리 로지스틱 회귀</strong>(<code>logistic_regression_stdlib</code> v1)다. 독립 정답의 위험 후보 여부를 학습하고, 유효한 보정과 시간 짝짓기를 거친 후보에 위험 비교 점수를 붙인다.</p>
@@ -101,7 +115,7 @@ python3 &quot;$HOME/yll/tools/pi/run_sensors.py&quot; /dev/ttyUSB0 /dev/video0 \
 <li>입력은 검출 클래스·신뢰도, 정규화된 박스 위치·크기, 박스 안에 투영된 LiDAR 반사의 개수·최단 거리·중앙값·거리 폭, 센서 시각 차다.</li>
 <li>모델 JSON은 특징 순서, 학습 평균·스케일, 가중치·편향, 검증 분할에서 선택한 기준값과 가중치 해시를 담는다. 결측값은 학습 평균으로 채우고 관측 여부 마스크를 붙인다. 모델은 입력의 가중합을 시그모이드 점수로 변환한다.</li>
 <li>점수는 보정되지 않은 연구용 비교값이다. 영상 단독 후보의 거리는 미확정으로 두고, 배경 반사 대응이 불확실하면 모호 상태를 표시한다. 실측 근접 경고는 독립 판단 경로에서 유지한다.</li>
-<li>Pi 현장 가중치 검증은 보정과 기준선 확인 뒤 진행한다.</li>
+<li>실제 센서 대응에 대한 경량 판단 점수 검증은 외부·시간 보정과 현장 기준선 확인 뒤 진행한다.</li>
 </ul>
 <p><a href="../src/yll/dashboard/decision_model.py">경량 모델 구현</a> · <a href="../src/yll/feature_extractor.py">특징 추출</a> · <a href="../src/yll/training.py">학습 코드</a></p>
 </section>

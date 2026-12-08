@@ -1,8 +1,8 @@
 # 장비 기록. null = 현장 확인 전(TODO). 추정값을 채워 넣지 않는다 (docs/01 미확정 사항).
-# 확인 방법은 docs/27_PI_FIELD_PROCEDURES.md, docs/05_ROS2_TIMING_AND_QOS.md 참고.
+# 확인 방법은 archive/docs/27_PI_FIELD_PROCEDURES.md, docs/04_ROS2_YOLO_PIPELINE.md 참고.
 
 lidar:
-  model: RPLIDAR C1              # 구매처: 디바이스마트 KC인증 국내 재고 (docs/26_HARDWARE_LIST.md #1)
+  model: RPLIDAR C1              # 구매처: 디바이스마트 KC인증 국내 재고 (archive/docs/26_HARDWARE_LIST.md #1)
   firmware: null                 # TODO
   usb_serial_chip: CP2102N       # Pi /dev/serial/by-id 및 lsusb 10c4:ea60에서 확인
   serial_baudrate: null          # TODO: 460800으로 소개됨, 데이터시트·드라이버 설정으로 확인

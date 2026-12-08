@@ -1,4 +1,4 @@
-"""데이터 계약 v1 수락 시험 (docs/09)."""
+"""데이터 계약 v1 수락 시험 (archive/docs/09_DATA_AND_INTERFACE_CONTRACTS.md)."""
 
 from __future__ import annotations
 

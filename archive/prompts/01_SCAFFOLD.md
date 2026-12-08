@@ -2,7 +2,7 @@
 
 ## 그대로 복사할 구현 요청
 
-`AGENTS.md`와 `docs/01_REQUIREMENTS_SCOPE.md`, `docs/03_SYSTEM_ARCHITECTURE.md`, `docs/09_DATA_AND_INTERFACE_CONTRACTS.md`, `docs/12_TESTING_AND_SIMULATION.md`를 읽고 다음을 구현하라.
+`AGENTS.md`와 `docs/01_REQUIREMENTS_SCOPE.md`, `docs/03_SYSTEM_ARCHITECTURE.md`, `archive/docs/09_DATA_AND_INTERFACE_CONTRACTS.md`, `archive/docs/12_TESTING_AND_SIMULATION.md`를 읽고 다음을 구현하라.
 
 **목표:** Pi/ROS 실장비 없이도 unit test를 수행할 수 있는 `yll` Python 3.10 패키지 생성.
 

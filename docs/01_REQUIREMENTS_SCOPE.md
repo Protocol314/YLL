@@ -17,7 +17,7 @@
 | FR-11 | SHOULD | 1D 각도별 위험 섹터를 생성 | 방향 범위 모의 시험 |
 | FR-12 | SHOULD | rosbag2 재생과 오프라인 평가를 같은 파이프라인에서 지원 | 실측/재생 비교 |
 | FR-13 | COULD | 카메라 기반 바닥접점 거리 추정(정해진 조건만) | 정답 거리 비교 |
-| FR-14 | COULD | 실제 Jev API shadow-mode 비교 | 로컬 경로 결과 변화 0 확인 |
+| FR-14 | COULD | YOLO26n의 물체 클래스 확장과 벽·바닥·차도·보도 분할 | 현장 보류 세트의 사람 재현율과 표면별 IoU 확인 |
 | FR-15 | OUT | 무인 주행/모터 제어의 안전 보장 | 범위 밖 |
 | FR-16 | OUT | 미관측 지형에 대한 무조건적인 3D 거리 생성 | 범위 밖 |
 
@@ -45,7 +45,7 @@
 **MVP**: 오프라인 replay + YOLO26n + 투영 + 규칙 융합 + camera-only + 로컬 LR/MLP + 정량 평가.  
 **Stretch A**: 트래킹/1D CNN·Kalman 필터/온디바이스 CPU 최적화.  
 **Stretch B**: 실험적으로 검증된 바닥접점·단안 깊이/virtual costmap.  
-**Stretch C**: Jev shadow 비교, 완전 자율 주행 연동은 별도 안전성 프로젝트.
+**Stretch C**: 추가학습한 물체 검출과 표면 분할의 현장 정확도·Pi 처리량 비교. [추가학습 절차](11_COLAB_HANDOFF.md)
 
 ## 미확정 사항 기록
 

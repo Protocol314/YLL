@@ -2,7 +2,7 @@
 
 ## 구현 요청
 
-`docs/11_EVALUATION_PLAN.md`, `docs/12_TESTING_AND_SIMULATION.md`, `docs/13_PERFORMANCE_DEPLOYMENT.md`, `docs/16_ACCEPTANCE_CRITERIA.md`를 기준으로:
+`archive/docs/11_EVALUATION_PLAN.md`, `archive/docs/12_TESTING_AND_SIMULATION.md`, `docs/06_PERFORMANCE_DEPLOYMENT.md`, `archive/docs/16_ACCEPTANCE_CRITERIA.md`를 기준으로:
 
 - `EvaluationEvent`의 독립 GT를 읽는 검증 파서, 세션별 시험 분리 검사, 모든 baseline의 동일 로우데이터 재생 도구 생성.
 - 아래/위/평면 교차 사각지대별 이벤트 TP/FP/FN, Recall/FNR/Precision/F1, FA/min, unknown/stale 비율을 산출.

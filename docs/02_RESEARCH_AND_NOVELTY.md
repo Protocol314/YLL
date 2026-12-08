@@ -4,16 +4,15 @@
 
 | 연구 | 공개 사실·의미 | 이번 프로젝트와 차이 |
 |---|---|---|
-| Young & Simić (2015), *LIDAR and Monocular Based Overhanging Obstacle Detection* | 2D LiDAR의 낮은·매달린 물체 사각지대를 카메라로 보완한 명백한 선행연구 | '2D LiDAR+카메라로 위·아래 물체 발견'만으로 신규성 주장 불가 |
-| Fu et al. (2020), *Depth Completion via Inductive Fusion of Planar LIDAR and Monocular Camera* | 평면 LiDAR와 RGB 기반 깊이 보완을 학습 | 조밀한 깊이 복원과 본 프로젝트의 경량 의사결정은 목표 다름 |
-| Han et al. (2022), *Deep Reinforcement Learning for Robot Collision Avoidance With Self-State-Attention and Sensor Fusion* | 영상에서 얻은 거리 표현과 2D LiDAR 정보 결합 | 본 프로젝트는 주행 정책이 아니라 검출 오류·결측을 관리 |
-| Benayed et al. (2025), *LiDAR 2D and Camera Fusion for ADAS... YOLOv9 and ROS2* | 2D LiDAR+YOLO+ROS2 적용 사례 | 버전 교체 자체를 신규성으로 강조하지 않음 |
-| Abaza et al. (2026), *Lightweight Semantic-Aware Route Planning...* | 2D LiDAR+단안 영상, 각도 섹터 대응 | LiDAR 반사가 없는 영상 전용 후보를 중심 목표로 유지 |
-| D’Antona et al. (2026), *A Depth-Centric Review...* | 센서 깊이 밀도에 맞는 투영/후기 융합 선택의 중요성 | 후술한 최소 깊이 조건을 따르고 BEV·조밀한 3D 과장 금지 |
+| Young과 Simic [1] | 2D LiDAR가 놓치는 매달린 물체를 카메라로 보완 | 겹치는 연구 범위이며, YLL은 거리 미확정 상태와 실패 조건을 별도로 평가 |
+| Fu 외 [2] | 평면 LiDAR와 RGB로 조밀한 깊이 보완을 학습 | YLL은 탐지와 관측 출처·거리 상태를 평가 |
+| Han 외 [3] | 영상의 거리 표현과 2D LiDAR를 결합해 회피 정책을 학습 | YLL은 검출 오류와 센서 결측을 관리 |
+| Benayed 외 [4] | 2D LiDAR·YOLOv9·ROS 2 적용 | YLL은 스캔 평면 밖의 후보와 불확실한 거리 연결에 초점 |
+| Abaza 외 [5] | 2D LiDAR와 단안 영상의 각도 섹터 대응 | YLL은 LiDAR 반사가 없는 영상 전용 후보도 보존 |
+| D’Antona 외 [6] | 센서 깊이 밀도에 맞는 투영·후기 융합 방식 비교 | YLL은 단일 스캔 평면에서 관측 가능한 출력을 검증 |
+| Vats 외 [7] | 영상으로 LiDAR 검출 후보를 검증하는 후기 융합 | YLL은 영상 단독 후보와 LiDAR 실측 대응을 별도로 기록 |
 
-각 논문 세부 인용과 정확한 원문 링크는 `18_REFERENCES.md` 참고.
-
-Abaza et al. (2026)은 Pi 5 CPU 기반 YOLO26n의 평균 약 167ms 추론과 결합 모듈의 매우 작은 연산 부담을 서로 구분해 보고했다. 이는 **영상 추론과 융합 결정의 소요시간을 분리 측정**해야 한다는 근거이지, Pi 4 또는 본 프로젝트의 성능 예측값은 아니다. 논문 원문: <https://doi.org/10.3390/s26072232>.
+Abaza 외는 Pi 5 CPU에서 YOLO26n 추론이 평균 약 167 ms였다고 보고하고 융합 모듈의 소요시간을 별도로 제시했다 [5]. YLL도 Pi 4에서 영상 추론과 융합 시간을 각각 측정한다. [IEEE 참고문헌](09_REFERENCES.md)
 
 ## 비교 연구 문제
 

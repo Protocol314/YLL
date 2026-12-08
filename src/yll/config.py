@@ -32,13 +32,13 @@ class VisionConfig(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class RangeEstimationConfig(Record):
-    #: 영상 기반 거리 추정. 독립 검증 전에는 false (docs/04, FR-13).
+    #: 영상 기반 거리 추정. 독립 검증 전에는 false (docs/03, FR-13).
     image_estimator_enabled: bool
 
 
 @dataclass(frozen=True, kw_only=True)
 class JevConfig(Record):
-    #: 원격 Jev shadow 비교. 사용자 명시 허용 전에는 false (ADR-003, docs/14).
+    #: 원격 Jev shadow 비교. 사용자 명시 허용 전에는 false (ADR-003, docs/07).
     enabled: bool
 
 

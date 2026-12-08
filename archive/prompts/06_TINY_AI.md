@@ -2,7 +2,7 @@
 
 ## 구현 요청
 
-`docs/08_LIGHTWEIGHT_FUSION_AI.md`, `docs/10_DATASET_AND_LABELING.md`, `docs/11_EVALUATION_PLAN.md`를 기준으로 실행하라.
+`archive/docs/08_LIGHTWEIGHT_FUSION_AI.md`, `archive/docs/10_DATASET_AND_LABELING.md`, `archive/docs/11_EVALUATION_PLAN.md`를 기준으로 실행하라.
 
 1. 모듈 `feature_extractor.py`를 만들어 bbox/클래스/신뢰도/투영 ray 수/유효 거리 통계/각도/시간/보정 품질/결측 마스크를 추출한다.
 2. 스키마 v1 고정, `feature_order`, class vocabulary, normalizer 및 null-imputation+mask 규칙을 버전으로 보존한다.

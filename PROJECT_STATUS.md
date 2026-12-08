@@ -7,35 +7,35 @@
 - 소스 코드: **PHASE 01 완료**, **PHASE 02 오프라인 경로 완료**(세션 기록·재생, 광선 정규화, 시간 짝짓기). Pi의 ROS 2 동시 수신과 웹 단일 실행까지 확인했고, rosbag2 기록·재생은 현장 검증 대기.
 - YOLO26n 로컬 GPU 동작: **확인** (`.venv` torch 2.14.1+cu126, RTX 4060, 예제 이미지 1장 추론·계약 변환). 현장 장애물 검출 성능은 **미측정**
 - Colab: 사용자가 YOLO26n 학습과 별도 평가를 실행하고 복구 인계 기록·가중치를 전달했다. 원본 Colab ⑥ 로그에 학습 6,058장·검증 1,111장·손상 0건이 표시된다. 학습 `results.csv`에는 96개 epoch·누적 11,989초, `args.yaml`에는 목표 100 epoch·patience 30이 기록돼 있다. 사용자 완료 화면은 66 epoch가 최상이고 조기 종료됐다고 보고한다. 재시작 후 평가 기록의 Open Images val mAP50은 0.4321, mAP50–95는 0.2883이다([평가 manifest](results/summaries/colab/recovery_20261126T155859Z_0014d08c/evaluation_manifest.json)). 복구된 평가 데이터와 원래 학습 데이터의 동일성은 독립 확인 전이다.
+- 14만 장 본학습: `last.pt` 내부 지표에서 Epoch 100과 Open Images 검증 mAP50 0.52294, mAP50–95 0.31132를 확인했다. 320px NCNN으로 내보내 Pi의 `~/yll-models/yll_140k_epoch100/last_320_ncnn_model`에 전송했다. Pi 실시간 웹에서 AI ON의 영상 박스, OFF의 영상·LiDAR 연속 갱신과 새 YOLO 호출 중단을 확인했다. 현장 정확도와 장시간 지연은 측정 전이다.
 - 인계 검증: `best.pt`와 평가·변환 기록, PT→ONNX/NCNN 4종 해시가 일치했다. PC CPU에서 이미지 한 장의 320·640 각 형식 비교 로그는 [bench 기록](results/summaries/bench/colab_20261127/README.md)에 있다. Pi 성능이나 객체 검출 정확도 평가가 아니다.
-- 하드웨어: Pi 4B 8GB, C1 LiDAR, InnoMaker U20CAM 1080p, microSD 64GB 수령. Pi에서 C1의 CP2102N USB 브리지(`10c4:ea60`, `/dev/ttyUSB0`)와 U20CAM-1080p-S1(`0c45:6366`, `/dev/video0`·`/dev/video1`)의 USB 장치 및 `by-id` 링크를 확인했다. 단독 구동과 20초 동시 수신을 확인했고, 장시간 구동·고정·보정은 현장 검증 대기. [구매 목록](docs/26_HARDWARE_LIST.md) · [AI 탑재 전 런북](docs/25_PI_WEEKEND_RUNBOOK.md)
+- 하드웨어: Pi 4B 8GB, C1 LiDAR, InnoMaker U20CAM 1080p, microSD 64GB 수령. Pi에서 C1의 CP2102N USB 브리지(`10c4:ea60`, `/dev/ttyUSB0`)와 U20CAM-1080p-S1(`0c45:6366`, `/dev/video0`·`/dev/video1`)의 USB 장치 및 `by-id` 링크를 확인했다. 단독 구동과 20초 동시 수신을 확인했고, 장시간 구동·고정·보정은 현장 검증 대기. [구매 목록](archive/docs/26_HARDWARE_LIST.md) · [AI 탑재 전 런북](docs/13_PI_WEEKEND_RUNBOOK.md)
 - Pi 환경: Ubuntu Server 22.04와 ROS 2 Humble 설치, 휴대폰 핫스팟에서 Windows SSH 재접속, Pi 커널 `5.15.0-1114-raspi`, Pi 내부 ROS 2 예제 송수신 확인(2026-12-06 사용자 보고). 카메라 재시작에서 `Failed mapping device memory`를 관측한 뒤 640×480 YUYV V4L2 단독 캡처에서 29.50–29.52 fps를 확인했다. Pi에서 20초 동시 수신은 `/scan` 200건·10.00 Hz, `/camera/image_raw` 589건·29.45 Hz였다(사용자 로그). 센서·웹 단일 실행과 카메라·LiDAR 1:1 대시보드 적용도 확인했다(사용자 보고). rosbag과 보정은 Pi 검증 대기.
 - 개발 PC: Windows 11, RTX 4060 Laptop(드라이버 556.12). 프로젝트 `.venv`는 uv 관리형 CPython 3.12.13이다(py 런처의 3.12 항목은 깨져 있음). 시스템 Python 3.14(torch CPU 전용)는 건드리지 않는다. Python 3.10(ROS Humble) 실행은 미검증
-- **보드 단독 결정(ADR-011)**: YOLO26n NCNN/ONNX 내보내기와 PC CPU 검출 일치 확인 완료. Pi 4B의 모델 추론 속도와 정확도는 미측정. [Pi 벤치마크](docs/13_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)
-- 카메라 내부 보정: **모니터 패턴을 표시하기 직전에서 중단(2026-12-07 사용자 보고)**. 패턴 촬영, 보정 YAML 생성·적용 및 독립 실물 표적 확인이 남음. [모니터 내부 보정 절차](docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정)
+- **보드 단독 결정(ADR-011)**: YOLO26n NCNN/ONNX 내보내기와 PC CPU 검출 일치 확인 완료. Pi 4B의 모델 추론 속도와 정확도는 미측정. [Pi 벤치마크](docs/06_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)
+- 카메라 내부 보정: **모니터 패턴을 표시하기 직전에서 중단(2026-12-07 사용자 보고)**. 패턴 촬영, 보정 YAML 생성·적용 및 독립 실물 표적 확인이 남음. [모니터 내부 보정 절차](archive/docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정)
 - LiDAR·카메라 실측 외부 보정: **미실행**
 - 실험 데이터 수집: **미실행**
-- 실제 Jev API 테스트: **미실행, 선택**
 - 정량 성능: 사용자 인계의 Open Images 검증 결과는 있으나, **자체 현장·Pi 지연·융합 성능 측정값은 없음**
 
 ## 다음 작업
 
-**2026-12-08 재개 예정.** Windows에서 9×6 안쪽 교차점 패턴을 띄우고 같은 640×480 카메라 모드에서 촬영한다. 예비 `camera.yaml`과 독립 사진 오차를 기록하고 Pi의 `/camera/camera_info`에서 적용 여부를 확인한다. 실제 거리 비교에는 독립 실물 표적과 외부·시간 보정 검증을 거친다. [모니터 내부 보정 명령](docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정)
+**2026-12-08 재개 예정.** Windows에서 9×6 안쪽 교차점 패턴을 띄우고 같은 640×480 카메라 모드에서 촬영한다. 예비 `camera.yaml`과 독립 사진 오차를 기록하고 Pi의 `/camera/camera_info`에서 적용 여부를 확인한다. 실제 거리 비교에는 독립 실물 표적과 외부·시간 보정 검증을 거친다. [모니터 내부 보정 명령](archive/docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정)
 
 ### 진행 중인 작업
 
 | 갈래 | 내용 | 담당 | 상태 |
 |---|---|---|---|
-| A. YOLO26n 장애물 검출기 | 기존 Open Images 사전학습의 Drive 실행본은 `notebooks/YLL_colab_train_obstacles.ipynb`. 현재 절차는 `notebooks/`의 14만 장 데이터 생성 → 본학습 (docs/21) | 사람(Colab 실행) | 기존 학습·검증·변환 기록과 PC 1장 변환 스모크 확보. 14만 장 Colab 실행과 실제 리그·Pi 검증은 남음 |
-| B. 경량 판단 모델 | LiDAR·영상 대응 특징과 결측 마스크를 입력으로 쓰는 로컬 로지스틱 회귀 | 에이전트 | 합성 72장면 다양화·재학습에서 정답 매칭 45·미매칭 27. 대시보드의 비교용 점수 표시 경로를 로컬에서 확인했다. 실제 대응 신뢰도 학습과 평가 대기. [합성 실험](docs/23_SYNTHETIC_MISS_AND_DIVERSITY.md) |
-| C. 통합 대시보드 | 카메라 영상·YOLO 박스, LiDAR 극좌표와 각도별 근접 반사, 비교 조작, 마커 자세 | 에이전트 | Pi 단일 실행, 3 m 레이더의 거리별 색상과 1:1 화면 적용 확인(사용자 보고). 실제 가중치 비교와 마커 자세 시험 대기. [실습 절차](docs/27_PI_FIELD_PROCEDURES.md#52-단일-실행기-구현과-수락) |
-| D. 현장 보정·수집 | Pi의 C1·U20CAM 동시 구동, 내부·외부·시간 보정과 첫 녹화 | 함께 | 동시 실행기 시작과 20초 동시 수신 확인(사용자 로그). 실제 QoS 기록과 보정·첫 rosbag 수집 대기. [실습 절차](docs/27_PI_FIELD_PROCEDURES.md#d-센서-동시-실행과-수신) |
+| A. YOLO26n 장애물 검출기 | 14만 장 본학습과 Pi용 320px NCNN 배포 | 사용자(Colab)·Codex(Pi) | Epoch 100 저장, 변환·전송 무결성 및 실제 Pi 대시보드 AI 비교를 확인했다. 현장 정확도·장시간 부하 검증 대기 |
+| B. 경량 판단 모델 | LiDAR·영상 대응 특징과 결측 마스크를 입력으로 쓰는 로컬 로지스틱 회귀 | 에이전트 | 합성 72장면 다양화·재학습에서 정답 매칭 45·미매칭 27. 대시보드의 비교용 점수 표시 경로를 로컬에서 확인했다. 실제 대응 신뢰도 학습과 평가 대기. [합성 실험](docs/12_SYNTHETIC_EXPERIMENTS.md#2단계-실제-yolo의-합성-장면-검출) |
+| C. 통합 대시보드 | 카메라 영상·YOLO 박스, LiDAR 극좌표와 각도별 근접 반사, 비교 조작, 마커 자세 | 에이전트 | Pi 단일 실행, 3 m 레이더의 거리별 색상과 1:1 화면 적용 확인(사용자 보고). 실제 가중치 비교와 마커 자세 시험 대기. [실습 절차](archive/docs/27_PI_FIELD_PROCEDURES.md#52-단일-실행기-구현과-수락) |
+| D. 현장 보정·수집 | Pi의 C1·U20CAM 동시 구동, 내부·외부·시간 보정과 첫 녹화 | 함께 | 동시 실행기 시작과 20초 동시 수신 확인(사용자 로그). 실제 QoS 기록과 보정·첫 rosbag 수집 대기. [실습 절차](archive/docs/27_PI_FIELD_PROCEDURES.md#d-센서-동시-실행과-수신) |
 
 ## 보류 중
 
 - LiDAR·카메라의 발행 QoS와 `CameraInfo` 헤더를 Pi에서 확인한다.
-- [현장 절차의 센서 확인](docs/27_PI_FIELD_PROCEDURES.md#4-c1과-카메라-동시-실행) 후 `configs/hardware.yaml`과 `configs/ros.yaml`에 실측값을 기록한다.
-- [Pi 벤치마크](docs/13_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)에서 사전학습·Colab 학습 모델을 각각 PC 기준과 비교한다. PC 쪽 내보내기, 기준값, 스크립트는 준비되어 있다. 가속기 필요 여부는 Pi 측정 뒤 판단한다(ADR-011).
+- [현장 절차의 센서 확인](archive/docs/27_PI_FIELD_PROCEDURES.md#4-c1과-카메라-동시-실행) 후 `configs/hardware.yaml`과 `configs/ros.yaml`에 실측값을 기록한다.
+- [Pi 벤치마크](docs/06_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)에서 사전학습·Colab 학습 모델을 각각 PC 기준과 비교한다. PC 쪽 내보내기, 기준값, 스크립트는 준비되어 있다. 가속기 필요 여부는 Pi 측정 뒤 판단한다(ADR-011).
 
 ## 작업 로그
 
@@ -67,7 +67,7 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-12-01 | Codex | Open Images 14만 장 ZIP 생성 | 미커밋 | 주석·표본 JPEG HEAD, `python -B -m pytest -q -p no:cacheprovider`, Ruff·노트북 JSON 확인 | 241 passed. 가짜 다운로드 80장으로 중단·재개, 404 예비 표본 대체, 최종 ZIP 쌍·클래스 검증. 결과 경로는 14만 장 본학습 기본값과 일치 | 실제 Open Images 전체 주석 집계·14만 장 다운로드·Colab Drive 저장 미실행
 2026-12-01 | Codex | 현재 Colab 노트북 정리 | 미커밋 | PowerShell 원본 6개 SHA-256 대조, 노트북 JSON·문서 링크 확인, `python -B -m pytest -q -p no:cacheprovider`, Ruff | 기존 LiDAR 실험과 14만 장 데이터 생성·본학습은 `notebooks/`, 이전 소규모 학습·합성 융합·시간 측정은 `archive/notebooks/`로 이동. 전체 241 passed, 원본 내용 일치 | Colab 실행 사본의 ⑧·⑨ 교체 코드는 로컬 노트북 상태와 별개로 관리
 2026-12-01 | Codex | Drive Colab 실행본 로컬 보존 | 미커밋 | Drive 원본·보관 템플릿 SHA-256, ⑧·⑨ 코드 구문 및 복구 출력 대조, 문서 링크·검사 도구 경로, `python -B -m pytest -q -p no:cacheprovider`, Ruff | Drive에서 저장한 ⑧ 변환·⑨ 인계 실행본을 `notebooks/YLL_colab_train_obstacles.ipynb`에 보존. 중복 다운로드 2개 정리, LiDAR 템플릿 아카이브 이동, 현재 노트북 3개, 241 passed | 기존 Colab 실행은 재실행하지 않음
-2026-12-03 | Codex | Pi 실습 문서, 현장 대시보드·ROS 입력·외부 보정 CLI | 미커밋 | `python -m pytest -q`, Ruff·스키마, `node --check`, Windows 실제 로컬 NCNN 및 Chromium 모의 센서 | 근접 반사 구간 보존, 카메라 단독 미확정 거리와 원본 시각, JPEG·YOLO 박스 일치, 좁은 화면, 합성 재생, HTTP 허용 범위 확인. [현장 절차](docs/25_PI_WEEKEND_RUNBOOK.md), [ADR-015](docs/19_ADR_AND_CHANGELOG.md#adr-015-2026-12-03--pi-현장-관측과-원본-기록-분리) | 다음은 Pi 설치, C1·USB 카메라 동시 구동 및 지연, 실측 보정, 첫 세 rosbag과 PC·휴대폰 LAN 연결 검증
+2026-12-03 | Codex | Pi 실습 문서, 현장 대시보드·ROS 입력·외부 보정 CLI | 미커밋 | `python -m pytest -q`, Ruff·스키마, `node --check`, Windows 실제 로컬 NCNN 및 Chromium 모의 센서 | 근접 반사 구간 보존, 카메라 단독 미확정 거리와 원본 시각, JPEG·YOLO 박스 일치, 좁은 화면, 합성 재생, HTTP 허용 범위 확인. [현장 절차](docs/13_PI_WEEKEND_RUNBOOK.md), [ADR-015](archive/docs/19_ADR_AND_CHANGELOG.md#adr-015-2026-12-03--pi-현장-관측과-원본-기록-분리) | 다음은 Pi 설치, C1·USB 카메라 동시 구동 및 지연, 실측 보정, 첫 세 rosbag과 PC·휴대폰 LAN 연결 검증
 2026-12-04 | Codex | 저장소 정리 | 미커밋 | `pytest -q -p no:cacheprovider`, Ruff·스키마, Markdown 링크·SHA-256, 로컬 YOLO CPU 벤치마크 | 발표 문서와 생성 캐시 제거, 구매 목록·초기 문서·장비 원본·벤치마크 입력 이동. 251 tests, 로컬 링크 94개 통과. 새 입력 경로에서 기존 기준의 검출 5건 일치 | Pi 벤치마크 스크립트는 현장 실행 대기
 2026-12-04 | Codex | 문서 통합과 주말 실습 바로가기 | 미커밋 | `pytest -q -p no:cacheprovider`, `git diff --check`, Markdown 링크·제목 검사 | README 상단에 현장 절차 바로가기, Pi 배포·측정과 합성 실험 절차 통합, 초기 14일 계획·하드웨어 검토·v1 합성 실험 보관. 테스트 251개, 로컬 링크 131개·제목 바로가기 19개 확인 | 실제 설치·보정·녹화는 Pi 현장에서 확인
 2026-12-04 | Codex | `docs/` 재번호화 | 미커밋 | `pytest -q -p no:cacheprovider`, Ruff·스키마·Git diff 검사, Markdown·노트북 링크 검사 | 27개 파일명·제목을 00–26으로 정렬. 로컬 링크 137개·제목 바로가기 23개와 README 주말 링크 8개 확인, 테스트 251개 통과 | Pi 현장 실행은 다음 실습에서 확인
@@ -87,4 +87,7 @@ YYYY-MM-DD | 수행자/에이전트 | 단계 ID | 커밋 ID | 테스트 명령 |
 2026-12-06 | Codex | 가로형 화면·근거리 레이더·각도별 색상 | 미커밋 | `pytest -q -p no:cacheprovider`, Node 구문·`git diff --check`, Chrome 모의 센서 | 시험 305개 통과. Chrome 1280×720·1366×768·1920×1080에서 페이지 스크롤 없이 배치. 390×844는 세로 배치. 각 화면에서 비교 버튼 6회 전환 후 센서 카드·캔버스 크기 동일. 1·3·5 m 거리 변경, 각도별 최근접 색상, 독립 경고 유지 확인. 원형 격자·화면 표적·ChArUco 대안을 런북에 기록 | Pi 연결에서 비대화형 SSH 인증 실패. Pi에 웹 자산 복사 및 현장 화면·실물 보정 확인 대기
 2026-12-06 | 사용자(Pi 화면)·Codex | 센서 1:1 배치·위험 패널 가독성 | 미커밋 | 대시보드 테스트 46개, Chrome 모의 센서와 키보드 입력, `git diff --check` | 사용자 화면에서 이전 3 m 레이더와 거리별 색상을 확인했다. 새 화면은 좌우 센서 너비·높이를 같게 두고 44px 조작 영역과 읽기 쉬운 간격을 적용했다. 1920×1080에서 위험 요약을 첫 화면에 확인했다. 1366×768·1920×1080에서 Space로 상세를 열고 실시간 갱신 중 표 포커스와 스크롤 위치가 유지됐다 | 새 HTML·CSS의 Pi 적용과 실제 화면 확인 대기
 2026-12-07 | 사용자(Pi 화면)·Codex | 현장 인계 및 실행 런북 | 이번 변경 | `pytest -q -p no:cacheprovider`, Ruff, 스키마 검사, Node 구문 | 사용자가 Pi의 1:1 대시보드 적용을 확인했다. 모니터 패턴을 표시하기 직전에 멈췄다. 실행 런북 Markdown·HTML과 현장 세부 절차를 갱신했다. Windows에서 테스트 305개 및 정적 검사를 통과했다 | 12월 8일 패턴 촬영·예비 내부 보정·CameraInfo 확인부터 진행
+2026-12-08 | 사용자(Colab·SSH 인증)·Codex | Epoch 100 NCNN 배포와 AI 비교 | c15e526 | `tools/export_edge_models.py --imgsz 320 --formats ncnn`, `tools/bench_yolo.py`, Pi `sha256sum`, `run_sensors.py --weights`, 실시간 대시보드 및 임시 `predict()` 계측 | Windows 시험 이미지 한 장에서 PT·NCNN 검출 5개 일치. Pi 전송 4개 파일 해시 일치. 실시간 웹 AI ON에서 `person`·`obstacle` 박스 2개 표시, OFF에서 제거. Pi 계측에서 OFF 전환 후 5초간 새 호출 0회·카메라 프레임 11개·LiDAR 시각 10개 갱신, JPEG 응답 확인. AI OFF에서 두 센서가 켜진 상태로 실행 유지 | 현장 정확도, 보정·rosbag, 장시간 지연, 재부팅 이후 기동은 미검증
+2026-12-08 | Codex | YLL 현장 인식 추가학습 노트북 | 미커밋 | 노트북 7개 코드 셀 파싱, RTX 4060 합성 검출·분할 실행, 관련 pytest 9개, git diff 검사 | COCO 16종 검출과 ADE20K 5종 의미 분할을 두 경로로 구성했다. 실제 Epoch 100 last.pt의 person 가중치 전이, 합성 데이터로 각 1 epoch, 클래스별 평가와 320px NCNN 내보내기·CPU 추론·재사용을 확인했다 | 공개 데이터 본학습·Colab 런타임·Pi 마스크 표시와 현장 성능은 미검증
+2026-12-08 | Codex | 현행 docs 선별·통합·재번호화 | 미커밋 | Markdown·HTML·노트북 링크·앵커, IEEE 번호, pytest 305개, Ruff, 스키마, git diff 검사 | 활성 Markdown 28→14개, 00–13 연속. 기존 03+04·05+06·22+23+24 통합, 안전·Colab 인계 간소화, 참고문헌 형식 갱신. 기존 08과 다른 13개 문서는 archive/docs에 보관. 내부 링크 276개와 앵커 89개 확인 | 문서 및 참조 정리
 ```

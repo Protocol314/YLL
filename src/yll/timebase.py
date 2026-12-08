@@ -1,4 +1,4 @@
-"""시간 기준 유틸리티 (docs/05, docs/17 §1).
+"""시간 기준 유틸리티 (docs/04, docs/08 §1).
 
 촬영 시각과 처리 완료 시각은 다르다. 모든 시각은 정수 ns이며 같은 ``TimeDomain``끼리만 비교한다.
 """
@@ -70,7 +70,7 @@ def ray_stamp_ns(stamp_first_ray_ns: int, ray_index: int, time_increment_s: floa
     """``t_ray_i = header.stamp + i * time_increment``.
 
     ``time_increment_s``가 0 이하이면 드라이버가 광선별 시각을 주지 않은 것이므로 계산을
-    거부한다. 호출자는 ``static_scene_only`` 간략 모드로 명시 전환해야 한다(docs/05 §4).
+    거부한다. 호출자는 ``static_scene_only`` 간략 모드로 명시 전환한다(docs/04 시계·스캔 시간 정책).
     """
     if ray_index < 0:
         raise ValueError(f"ray_index must be >= 0, got {ray_index}")

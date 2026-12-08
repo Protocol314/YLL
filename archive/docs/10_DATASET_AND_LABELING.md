@@ -76,13 +76,13 @@ test_or_train_split, annotation_version, annotator_id
 
 | 순서 | 데이터 | 확보 방법 | 비고 |
 |---|---|---|---|
-| ① | 사전학습 모델 진단 | 실제 리그로 20~30개 장면을 찍어 로컬 `weights/yolo26n.pt`로 미탐·오탐 기록 | 학습 범위의 근거 (docs/06) |
-| ② | **직접 촬영 이미지 (핵심)** | 최종 카메라·장착 높이로 표적 촬영 → 0.5~1초 간격 프레임 추출 → CVAT/Label Studio/Roboflow Annotate로 YOLO 형식 라벨 | 장애물 없는 배경 이미지 0~10% 포함(오탐 감소). 사람이 나온 영상은 외부 서비스에 올리기 전 비식별·동의 확인(docs/14) |
+| ① | 사전학습 모델 진단 | 실제 리그로 20~30개 장면을 찍어 로컬 `weights/yolo26n.pt`로 미탐·오탐 기록 | 학습 범위의 근거 (docs/04) |
+| ② | **직접 촬영 이미지 (핵심)** | 최종 카메라·장착 높이로 표적 촬영 → 0.5~1초 간격 프레임 추출 → CVAT/Label Studio/Roboflow Annotate로 YOLO 형식 라벨 | 장애물 없는 배경 이미지 0~10% 포함(오탐 감소). 사람이 나온 영상은 외부 서비스에 올리기 전 비식별·동의 확인(docs/07) |
 | ③ | Open Images V7 일부 | FiftyOne으로 필요한 클래스만, 클래스당 수백~수천 장 | 확인한 클래스: Box, Stairs, Toy, Footwear, Chair, Table, Stool, Shelf, Bookcase, Cabinetry, Waste container, Cart, Ladder, Person, Suitcase, Backpack, Book, Door |
 | ④ | COCO | 이미 사전학습에 사용됨 | person·chair 등은 ①로 확인 후 추가 불필요할 수 있음 |
 | ⑤ | Roboflow Universe 실내·로봇청소기 데이터 | 페이지에서 YOLO 형식 내보내기 | 예: MYDATA_ROBOTVACUUM(케이블·양말, 32장). 품질·라이선스 데이터셋별 확인 |
 
-③은 `python -m yll.datasets.openimages --config configs/datasets/openimages_obstacles.yaml --out <폴더> [--dry-run]`으로 실행한다(묶음·그림 속 주석 이미지 제외, 배경 5%, ID 해시 분할, manifest·SHA256 기록). [이전 Colab 소규모 학습 노트북](../archive/notebooks/YLL_colab_train_obstacles.ipynb)에서 이 명령을 사용했다. 2026-11-24 validation 분할만으로 dry-run한 결과 장애물 이미지 3,323장(박스 obstacle 6,611·person 2,105)이 나왔다. 기본 설정(validation + test, 클래스당 최대 400장)은 이미지 7,169장(장애물 6,811 + 배경 358, 학습 6,058 / 검증 1,111), 박스 obstacle 15,467·person 3,257개, 약 2.2 GB(추정)다. 원본 클래스 중 Box는 244장뿐이어서 낮은 상자 표본을 늘리려면 `train` 분할을 추가한다(주석 CSV 2.26 GB, Colab 디스크에만 저장). 학습 클래스는 2클래스로 확정했다(ADR-012). 현재 14만 장은 [데이터 생성 노트북](../notebooks/YLL_colab_openimages_140k_dataset.ipynb)에서 공식 `train` 분할로 구성한다.
+③은 `python -m yll.datasets.openimages --config configs/datasets/openimages_obstacles.yaml --out <폴더> [--dry-run]`으로 실행한다(묶음·그림 속 주석 이미지 제외, 배경 5%, ID 해시 분할, manifest·SHA256 기록). [이전 Colab 소규모 학습 노트북](../notebooks/YLL_colab_train_obstacles.ipynb)에서 이 명령을 사용했다. 2026-11-24 validation 분할만으로 dry-run한 결과 장애물 이미지 3,323장(박스 obstacle 6,611·person 2,105)이 나왔다. 기본 설정(validation + test, 클래스당 최대 400장)은 이미지 7,169장(장애물 6,811 + 배경 358, 학습 6,058 / 검증 1,111), 박스 obstacle 15,467·person 3,257개, 약 2.2 GB(추정)다. 원본 클래스 중 Box는 244장뿐이어서 낮은 상자 표본을 늘리려면 `train` 분할을 추가한다(주석 CSV 2.26 GB, Colab 디스크에만 저장). 학습 클래스는 2클래스로 확정했다(ADR-012). 현재 14만 장은 [데이터 생성 노트북](../../notebooks/YLL_colab_openimages_140k_dataset.ipynb)에서 공식 `train` 분할로 구성한다.
 
 ③~⑤를 섞었으면 직접 촬영 데이터만으로 만든 동일한 독립 시험 세트에서 원본 가중치와 미세 조정 가중치를 비교한다. 성능이 오르지 않으면 섞지 않는다. 학습마다 seed, epoch, optimizer, batch, imgsz, 클래스 매핑을 기록한다. YOLO 학습에 이미 쓴 영상으로 학습형 융합을 독립 평가하지 않도록 위 세션 분할 규칙을 적용한다.
 

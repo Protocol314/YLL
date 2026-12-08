@@ -8,7 +8,7 @@ class VerticalFusionError(Exception):
 
 
 class SchemaValidationError(VerticalFusionError, ValueError):
-    """형식·타입·범위가 데이터 계약(docs/09)에 맞지 않음."""
+    """형식·타입·범위가 데이터 계약(archive/docs/09_DATA_AND_INTERFACE_CONTRACTS.md)에 맞지 않음."""
 
 
 class ContractViolationError(SchemaValidationError):

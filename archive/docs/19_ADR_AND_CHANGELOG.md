@@ -50,7 +50,7 @@
 - 이유: 사용자 지시, GitHub 저장소 `Protocol314/YLL`과 이름 일치. 로컬 최상위 폴더 이름은 바꾸지 않았다.
 
 ## ADR-009 (2026-11-24) — YOLO26n 학습·추론은 Colab 우선, 결과는 manifest로 인계
-- 결정: GPU 연동 실험은 [`YLL_colab_yolo26n_lidar.ipynb`](../archive/notebooks/YLL_colab_yolo26n_lidar.ipynb)에서 하고 `handoff_manifest.json`으로 돌려받는다. 템플릿의 현재 보관 위치와 장애물 학습 실행본은 [docs/21](21_COLAB_HANDOFF.md)에 있다.
+- 결정: GPU 연동 실험은 [`YLL_colab_yolo26n_lidar.ipynb`](../notebooks/YLL_colab_yolo26n_lidar.ipynb)에서 하고 `handoff_manifest.json`으로 돌려받는다. 템플릿의 현재 보관 위치와 장애물 학습 실행본은 [docs/21](../../docs/11_COLAB_HANDOFF.md)에 있다.
 - 이유: 로컬 Python 3.14의 torch가 CPU 전용(2.15.0+cpu). Colab 작업은 Claude/Codex 밖에서도 진행될 수 있으므로 계약 변환을 `yll.vision.frame_from_arrays` 하나로 고정.
 - 결과: 노트북 산출물은 촬영 시각이 있을 때만 계약 JSONL이 된다. Colab 처리 시간은 실시간 지연으로 쓰지 않는다.
 
@@ -68,7 +68,7 @@
 - 런타임 후보: Ultralytics 가이드는 Pi에서 NCNN을 권장(docs/18 #28). x86 PC CPU에서는 ONNX Runtime이 NCNN보다 빨랐다(입력 320 추론 5.5 ms vs 13.8 ms, `results/summaries/bench/pc_cpu`). ARM에서의 순위는 Pi에서 직접 잰다.
 - Pi 환경: Ubuntu 22.04 arm64 / Python 3.10용으로 `tools/pi/requirements-edge.txt` 고정(ultralytics 8.4.218, torch 2.14.1+cpu, ncnn 1.0.20261020, onnxruntime 1.23.2, numpy 2.2.6). PC에서 해석만 했고 Pi 설치는 미검증.
 - 발견: Ultralytics는 `.pt` 예측에서만 직사각형 letterbox(`rect`)를 쓴다. 고정 크기로 내보낸 모델과 비교하면 같은 이미지에서 신뢰도가 최대 0.18 달랐다. `rect=False`로 맞추면 PyTorch·ONNX·NCNN 검출이 일치(IoU 1.0, 신뢰도 차 0.0, 이미지 1장). 평가·Colab 추론도 `rect=False`로 통일.
-- 우노는 감지 경로에서 제외했다. [초기 하드웨어 검토](../archive/docs/23_HARDWARE_BOM.md)의 메모리·입력 비교와 [구매 목록의 경고 출력 구성](26_HARDWARE_LIST.md)을 참고한다.
+- 우노는 감지 경로에서 제외했다. [초기 하드웨어 검토](23_HARDWARE_BOM.md)의 메모리·입력 비교와 [구매 목록의 경고 출력 구성](26_HARDWARE_LIST.md)을 참고한다.
 
 ## ADR-012 (2026-11-24, 확정) — 배송 대기 중 YOLO 사전학습은 Open Images 부분집합, 2클래스
 - 결정(사용자 확정, 1단계 공개 데이터 사전학습): 장비가 오기 전 YOLO26n을 Open Images V7 일부로 사전학습한다. 기본 출력 클래스는 `obstacle`·`person` 2개(`configs/datasets/openimages_obstacles.yaml`). 낮은/매달린 구분은 이미지 클래스가 아니라 LiDAR·기하·판단 모델이 맡는다.
@@ -81,18 +81,18 @@
 - 이유: 실측 하드웨어가 없을 때도 실제 검출기 출력을 기존 순수 Python 대응·특징 경로와 연결하되, 임의 사진과 무관한 LiDAR/라벨을 이어 붙여 실측처럼 오인하지 않기 위함이다.
 - 분할: 검출 전에 세션/장면/합성 물체 계열을 묶어 분할하며 이미지 바이트 중복은 분할 간 거부한다. 유사한 직육면체 렌더러가 모든 분할에 사용되어 실세계 독립 일반화 근거는 아니다. 검출·정답 미매칭과 미검출은 별도 기록한다.
 - 환경: 추가 다운로드나 새 필수 core 의존성 없음. 기존 `.[vision]` 환경의 Ultralytics 8.4.218, NumPy 2.5.4, Pillow 13.0.0, Python 3.12.13을 사용했다(설치된 패키지 메타데이터에서 Ultralytics의 NumPy·Pillow 의존성을 확인). 함수 수준 지연 import 및 선택 테스트 skip으로 vision 미설치 core 경로를 유지한다. Python 3.10·ROS·Colab은 미검증.
-- 증거: [보관된 v1 실험](../archive/docs/25_YOLO_SYNTHETIC_EXPERIMENT.md), `results/summaries/yolo_synthetic/20261127_cpu_v1/audit.json`과 로컬 raw JSONL; 48개 도식 장면, 후보 37개. 개발 중 test 결과 노출로 blind test 아님.
+- 증거: [보관된 v1 실험](25_YOLO_SYNTHETIC_EXPERIMENT.md), `results/summaries/yolo_synthetic/20261127_cpu_v1/audit.json`과 로컬 raw JSONL; 48개 도식 장면, 후보 37개. 개발 중 test 결과 노출로 blind test 아님.
 
 ## ADR-014 (2026-11-27) — 합성 미검출 진단과 외관 조합 사전 분할
 - 결정: 기존 학습 분할의 미검출만 진단하고, 별도 개발용 외관 조합과 사전 지정된 최종 시험 조합을 나눠 동일 장면 기하에서 실제 YOLO와 합성 LiDAR·독립 GT를 연결한다. 경량 위험 점수만 재학습하며 YOLO 가중치와 실험 confidence 기준은 유지한다.
 - 이유: 기존 단색 도식 렌더의 외관 의존성과 YOLO 미검출을 조사하면서 검출 누락을 모델 평가에서 숨기지 않기 위함이다. 낮은 confidence 재추론은 진단용이며 운용 임계값 변경의 근거로 사용하지 않는다.
-- 증거: [docs/23](23_SYNTHETIC_MISS_AND_DIVERSITY.md), 로컬 진단 원본, 고정된 `plan.json`, `audit.json`, 개별 로그 및 두 회 실행 SHA 일치. 같은 렌더러·높이 조건을 공유하고 현장 데이터는 없으므로 실세계 blind/generalization 결과가 아니다.
+- 증거: [docs/23](../../docs/12_SYNTHETIC_EXPERIMENTS.md#2단계-실제-yolo의-합성-장면-검출), 로컬 진단 원본, 고정된 `plan.json`, `audit.json`, 개별 로그 및 두 회 실행 SHA 일치. 같은 렌더러·높이 조건을 공유하고 현장 데이터는 없으므로 실세계 blind/generalization 결과가 아니다.
 
 ## ADR-015 (2026-12-03) — Pi 현장 관측과 원본 기록 분리
 
 - 기본 설정은 Pi 내부 ROS 2 Humble과 읽기 전용 LAN 웹이다. 웹용 LiDAR는 0.5초 수신 구간의 방향별 최단 반사를 보존한다. 카메라 추론은 최신 프레임을 골라 Pi에서 실행하며 저속 JPEG와 같은 프레임의 숫자 검출 정보만 브라우저로 간다. rosbag2는 별도 프로세스에서 원본 토픽을 받는다.
 - 기하 대응은 외부 보정, 센서 프레임·해상도, 광선별 시간, 실측 시각차를 확인한 경로에서 수행한다. IPPE는 정지 표적의 평면 대응 후보를 적합하고 독립 대응점의 오차를 따로 계산한다. 화면의 근접 기준은 실험 시작값이다.
-- Windows 확인 환경은 Python 3.12.13, OpenCV 5.1.0, NumPy 2.5.4, Ultralytics 8.4.218, ncnn 1.0.20261020이다. 코어 의존성은 추가하지 않았다. Pi에서는 Humble의 `rclpy`와 USB 카메라 드라이버를 apt로 설치하고, 이미 고정한 [보드 추론 환경](../tools/pi/requirements-edge.txt)을 사용한다. Pi 패키지 버전과 속도는 [현장 절차](27_PI_FIELD_PROCEDURES.md)에서 확인한다.
+- Windows 확인 환경은 Python 3.12.13, OpenCV 5.1.0, NumPy 2.5.4, Ultralytics 8.4.218, ncnn 1.0.20261020이다. 코어 의존성은 추가하지 않았다. Pi에서는 Humble의 `rclpy`와 USB 카메라 드라이버를 apt로 설치하고, 이미 고정한 [보드 추론 환경](../../tools/pi/requirements-edge.txt)을 사용한다. Pi 패키지 버전과 속도는 [현장 절차](27_PI_FIELD_PROCEDURES.md)에서 확인한다.
 
 ## 변경 기록
 

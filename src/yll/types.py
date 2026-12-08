@@ -1,4 +1,4 @@
-"""데이터 계약 v1 (docs/09_DATA_AND_INTERFACE_CONTRACTS.md).
+"""데이터 계약 v1 (archive/docs/09_DATA_AND_INTERFACE_CONTRACTS.md).
 
 생성 시점에 강제하는 측정 정직성 불변식 (ADR-002, AGENTS.md 불변식 1–3, 8):
 
@@ -127,7 +127,7 @@ def _version_field():
 
 @dataclass(frozen=True, kw_only=True)
 class VisionDetection(Record):
-    """YOLO 검출 1건. ``bbox_xyxy_px``는 **원본 촬영 영상** 기준 픽셀 좌표(docs/06).
+    """YOLO 검출 1건. ``bbox_xyxy_px``는 **원본 촬영 영상** 기준 픽셀 좌표(docs/04).
 
     letterbox/resize 좌표는 반드시 원본으로 되돌린 뒤 담는다. 거리·높이 정보는 없다.
     """
@@ -148,7 +148,7 @@ class VisionDetection(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class VisionDetectionFrame(Record):
-    """영상 1프레임의 YOLO 추론 결과 (docs/09 §1).
+    """영상 1프레임의 YOLO 추론 결과 (archive/docs/09_DATA_AND_INTERFACE_CONTRACTS.md §1).
 
     - ``frame_id``: 이미지 프레임 식별자(예: ``cam_000123``). TF 좌표계 이름이 아니다.
     - ``camera_optical_frame``: TF 좌표계 이름.
@@ -198,7 +198,7 @@ class VisionDetectionFrame(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class ScanFrameRef(Record):
-    """원본 ``LaserScan``에 대한 기록·비교용 참조 래퍼 (docs/09 §2).
+    """원본 ``LaserScan``에 대한 기록·비교용 참조 래퍼.
 
     ``stamp_first_ray_ns``는 ``LaserScan.header.stamp``, 즉 **첫 광선의 측정 시각**이다.
     ``time_increment_s == 0``이면 드라이버가 광선별 시각을 제공하지 않은 것이므로
@@ -306,7 +306,7 @@ class LaserScanSample:
 
 @dataclass(frozen=True, kw_only=True)
 class LidarCluster(Record):
-    """유효 광선만으로 만든 각도 연속 군집 (docs/07 §1). 모든 거리는 LiDAR 실측값이다.
+    """유효 광선만으로 만든 각도 연속 군집 (docs/05 §1). 모든 거리는 LiDAR 실측값이다.
 
     ``ray_index_start > ray_index_end``이면 스캔 경계(-π/π)를 넘어 순환한 군집이다.
     ``stamp_ns``는 군집 대표 광선의 측정 시각이며 ``timing_quality=False``면 스캔 대표 시각이다.
@@ -426,7 +426,7 @@ _STALE_RULE = {
 
 @dataclass(frozen=True, kw_only=True)
 class FusedObject(Record):
-    """융합 결과 객체 (docs/09 §3). 출처·거리 상태·유효시간을 함께 싣는다.
+    """관측 출처·거리 상태·유효시간을 담는 융합 결과 객체.
 
     - ``measured_range_m``: LiDAR 실측값만. ``estimated_range_m``: 독립 검증된 영상 추정값만.
     - ``bearing_camera_rad``는 카메라 기준이며 ``bearing_laser_rad``로 복사하지 않는다(TC-L07).
@@ -553,9 +553,9 @@ class FeatureLabel(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class FeatureVector(Record):
-    """경량 판단기 입력 (docs/09 §4). 결측은 ``null`` + ``masks[name]=False``로 표현한다.
+    """경량 판단기 입력. 결측은 ``null`` + ``masks[name]=False``로 표현한다.
 
-    없는 LiDAR 값을 ``0.0``으로 채우지 않는다(docs/08 금지 사항).
+    결측 LiDAR 값은 ``0.0``과 구분한다.
     """
 
     schema_version: int = _version_field()
@@ -581,7 +581,7 @@ class FeatureVector(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class EvaluationEvent(Record):
-    """독립 정답 이벤트 1건 (docs/09 §5). ``true_distance_m``은 줄자 등 독립 계측값이다."""
+    """독립 정답 이벤트 1건. ``true_distance_m``은 줄자 등 독립 계측값이다."""
 
     schema_version: int = _version_field()
     session_id: str = spec(minLength=1)
@@ -622,9 +622,9 @@ class CalibrationRecord(Record):
     """카메라 내부(K, D) + LiDAR→카메라 외부(``T_camera_laser``) 보정 기록.
 
     - ``T_camera_laser``는 ``source_frame``(laser) 좌표를 ``target_frame``(camera optical)
-      좌표로 바꾸는 4×4 강체 변환이다. 방향을 뒤집어 쓰지 않는다(docs/04).
+      좌표로 바꾸는 4×4 강체 변환이다. 방향을 뒤집어 쓰지 않는다(docs/03).
     - ``images_rectified=True``면 YOLO 입력 영상이 이미 왜곡 보정된 것이므로 투영 시 ``D``를
-      다시 적용하지 않는다(docs/17 §2).
+      다시 적용하지 않는다(docs/08 §2).
     - ``is_synthetic=True``인 합성 fixture는 현장 검증(``is_validated``)을 주장할 수 없다.
     """
 
@@ -638,7 +638,7 @@ class CalibrationRecord(Record):
     distortion_model: DistortionModel
     distortion_coeffs: tuple[float, ...]
     images_rectified: bool
-    T_camera_laser: Mat4  # noqa: N815 - docs/04 표기 유지
+    T_camera_laser: Mat4  # noqa: N815 - docs/03 표기 유지
     intrinsic_rms_px: float | None = spec(minimum=0.0)
     extrinsic_heldout_residual_px: float | None = spec(minimum=0.0)
     sample_count: int | None = spec(minimum=0)
@@ -697,13 +697,13 @@ class CalibrationRecord(Record):
 
 @dataclass(frozen=True, kw_only=True)
 class SessionManifest(Record):
-    """기록 세션 디렉터리의 ``session.json`` (docs/09 부록, ADR-010).
+    """기록 세션 디렉터리의 ``session.json``.
 
     - ``clock_offset_camera_minus_lidar_ns``: 카메라 시계 − LiDAR 시계. 같은 호스트면 0,
       모르면 ``None``(이 경우 시간 정합을 신뢰하지 않는다).
     - ``stamp_reversals``: 기록 중 센서별 촬영 시각이 거꾸로 간 횟수. 원본은 그대로 기록하고
       재생 단계가 명시적으로 거부한다.
-    - ``static_scene_only``: 광선별 시각 없이 스캔 대표 시각을 쓰는 간략 모드 허용 여부(docs/05).
+    - ``static_scene_only``: 광선별 시각 없이 스캔 대표 시각을 쓰는 간략 모드 허용 여부(docs/04).
     """
 
     schema_version: int = _version_field()

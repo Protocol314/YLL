@@ -1,4 +1,6 @@
-"""Open Images V7 일부를 YOLO 형식 장애물 데이터셋으로 만든다 (docs/10 "YOLO 학습 데이터 확보" ③).
+"""Open Images V7 일부를 YOLO 형식 장애물 데이터셋으로 만든다.
+
+데이터 확보 절차는 archive/docs/10_DATASET_AND_LABELING.md의 ③을 참고한다.
 
 표준 라이브러리만 쓴다(Colab·PC 공용). 흐름:
 

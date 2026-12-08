@@ -1,6 +1,6 @@
 # 16. 2인 14일 실행 계획과 중간 점검
 
-> 초기 일정표. 현재 진행 순서와 수락 기준은 [프로젝트 상태](../../PROJECT_STATUS.md), [구현 백로그](../../docs/15_ENGINEERING_BACKLOG.md), [수락 기준](../../docs/16_ACCEPTANCE_CRITERIA.md)을 따른다.
+> 초기 일정표. 현재 진행 순서와 수락 기준은 [프로젝트 상태](../../PROJECT_STATUS.md), [구현 백로그](15_ENGINEERING_BACKLOG.md), [수락 기준](16_ACCEPTANCE_CRITERIA.md)을 따른다.
 
 ## 역할 분담
 

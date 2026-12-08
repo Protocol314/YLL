@@ -58,4 +58,4 @@
 
 ## 자동화 수락 테스트
 
-전체 테스트·스키마 검사와 합성 세션 재생 명령은 [README의 Windows 설치·시험](../README.md#windows-설치시험)에 있다. 현장 결합·실험 인수 기준은 [수락 기준](16_ACCEPTANCE_CRITERIA.md)에서 별도로 확인한다.
+전체 테스트·스키마 검사와 합성 세션 재생 명령은 [README의 Windows 설치·시험](../../README.md#windows-설치시험)에 있다. 현장 결합·실험 인수 기준은 [수락 기준](16_ACCEPTANCE_CRITERIA.md)에서 별도로 확인한다.

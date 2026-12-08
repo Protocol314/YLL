@@ -1,6 +1,6 @@
 # ROS 2 입력 설정 (장비 연결 후 rclpy 어댑터와 tools/pi 스크립트가 사용).
 # QoS는 하드코딩하지 않는다. reliability: auto 는 'ros2 topic info -v'로 확인한 publisher 값을 따른다는 뜻이다.
-# 실제 값은 tools/pi/inspect_ros_env.sh 출력으로 확인한 뒤 바꾼다 (docs/05).
+# 실제 값은 tools/pi/inspect_ros_env.sh 출력으로 확인한 뒤 바꾼다 (docs/04).
 schema_version: 1
 
 scan:

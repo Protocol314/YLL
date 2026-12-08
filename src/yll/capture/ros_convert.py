@@ -31,7 +31,7 @@ def laser_scan_from_msg(
     """``header.stamp``는 첫 광선 시각으로 그대로 옮긴다. ranges는 값 변경 없이 복사한다.
 
     ``angle_max``는 저장하지 않는다. 광선 각도는 항상 ``angle_min + i * angle_increment``로
-    계산한다(docs/07). 음수 ``time_increment`` 같은 비정상 메타데이터는 명시적으로 거부된다.
+    계산한다(docs/05). 음수 ``time_increment`` 같은 비정상 메타데이터는 명시적으로 거부된다.
     """
     return LaserScanSample(
         session_id=session_id,
