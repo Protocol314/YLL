@@ -21,6 +21,15 @@ def decode(value: bytes) -> str:
     return value.decode("utf-8")
 
 
+def public_path(path: str) -> bool:
+    name = path.rsplit("/", 1)[-1]
+    return (
+        name != "간단 발표.md"
+        and Path(name).suffix.lower() not in {".doc", ".docx", ".hwp", ".hwpx", ".ppt", ".pptx"}
+        and not (path.startswith("docs/") and "_REPORT_" in name)
+    )
+
+
 def build(ref: str) -> None:
     head = decode(git("rev-parse", "--verify", f"{ref}^{{commit}}").strip())
     commits = decode(git("rev-list", "--topo-order", head)).splitlines()
@@ -31,10 +40,14 @@ def build(ref: str) -> None:
         fields = git("show", "-s", "--format=%H%x00%P%x00%an%x00%aI%x00%s%x00%b", sha)
         parts = fields.rstrip(b"\n").split(b"\0", 5)
         commit, parents, author, date, subject, body = map(decode, parts)
-        changes = git("diff-tree", "--root", "--no-commit-id", "--name-status", "--no-renames", "-r", "-z", sha).split(b"\0")
+        changes = git(
+            "diff-tree", "--root", "--no-commit-id", "--name-status", "--no-renames",
+            "-r", "-z", sha
+        ).split(b"\0")
         files = [
-            {"status": decode(changes[i]), "path": decode(changes[i + 1])}
+            {"status": decode(changes[i]), "path": path}
             for i in range(0, len(changes) - 1, 2)
+            if public_path(path := decode(changes[i + 1]))
         ]
         records.append({"sha": commit, "short_sha": commit[:7], "parents": parents.split(),
                         "author": author, "date": date, "subject": subject, "body": body,
@@ -43,13 +56,16 @@ def build(ref: str) -> None:
         for entry in git("ls-tree", "-r", "-l", "-z", "--full-tree", sha).split(b"\0"):
             if not entry:
                 continue
-            info, path = entry.split(b"\t", 1)
+            info, raw_path = entry.split(b"\t", 1)
+            path = decode(raw_path)
+            if not public_path(path):
+                continue
             mode, kind, blob, size = info.split()
             if kind != b"blob":
                 raise ValueError(f"Unsupported Git object {decode(kind)} in commit {sha}")
             oid = decode(blob)
             blobs.add(oid)
-            tree[decode(path)] = {"oid": oid, "size": int(size), "mode": decode(mode)}
+            tree[path] = {"oid": oid, "size": int(size), "mode": decode(mode)}
         trees[sha] = tree
 
     blob_dir = DATA / "blobs"
@@ -78,6 +94,9 @@ def build(ref: str) -> None:
     (DATA / "repository.json").write_text(
         json.dumps(manifest, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
+    for asset in blob_dir.glob("*.bin"):
+        if asset.stem not in blobs:
+            asset.unlink()
     print(f"기준 커밋: {head}\n커밋 {len(records)}개, 고유 파일 객체 {len(blobs)}개")
 
 

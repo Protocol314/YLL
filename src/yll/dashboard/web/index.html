@@ -48,8 +48,24 @@
     <section class="workspace" aria-label="관측 화면">
       <article class="panel camera-panel">
         <div class="panel-head"><h2>카메라 영상 <span id="camera-detector-heading">+ YOLO</span></h2><span class="panel-tag" id="camera-tag">합성 영상</span></div>
-        <div class="camera-wrap" id="camera-wrap"><img id="camera-image" alt="합성 카메라 장면과 YOLO 검출 영역"><svg id="boxes" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg><div class="empty-image" id="empty-image">영상을 기다리는 중</div></div>
-        <div class="panel-foot"><span id="camera-model">모델 정보 확인 중</span><span id="detection-count">검출 —</span></div>
+        <div class="camera-wrap" id="camera-wrap">
+          <img id="camera-image" alt="합성 카메라 장면과 YOLO 검출 영역">
+          <svg id="boxes" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
+          <div class="empty-image" id="empty-image">영상을 기다리는 중</div>
+          <aside id="camera-analysis" class="camera-analysis" aria-labelledby="analysis-label" hidden>
+            <p id="analysis-label">YOLO 분석 프레임</p>
+            <div id="analysis-wrap" class="analysis-wrap">
+              <img id="analysis-image" alt="YOLO가 분석한 카메라 영상">
+              <svg id="analysis-boxes" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
+              <span id="analysis-empty">추론 대기</span>
+            </div>
+          </aside>
+        </div>
+        <div class="panel-foot">
+          <span id="camera-model">모델 정보 확인 중</span>
+          <span id="camera-fps" hidden>표시 — FPS</span>
+          <span id="detection-count">검출 —</span>
+        </div>
       </article>
       <article class="panel lidar-panel">
         <div class="panel-head"><h2>2D LiDAR <span id="lidar-sensor-heading">관측</span></h2><span class="panel-tag" id="lidar-tag">합성 스캔</span></div>
@@ -129,7 +145,18 @@
       </div>
     </section>
 
-    <section class="diagnostics"><div class="section-heading"><h2 id="diag-heading">재생 정보</h2></div><dl class="diagnostic-grid"><div><dt>장면 / 세션</dt><dd id="diag-scene">—</dd></div><div><dt>카메라 취득 시각</dt><dd id="diag-camera">—</dd></div><div><dt>LiDAR 첫 / 마지막 광선</dt><dd id="diag-scan">—</dd></div><div><dt>시간 기준</dt><dd id="diag-domain">—</dd></div><div><dt>보정 버전 / 검증</dt><dd id="diag-calibration">—</dd></div><div id="diag-split-item"><dt>데이터 분할</dt><dd id="diag-split">—</dd></div></dl></section>
+    <section class="diagnostics">
+      <div class="section-heading"><h2 id="diag-heading">재생 정보</h2></div>
+      <dl class="diagnostic-grid">
+        <div><dt>장면 / 세션</dt><dd id="diag-scene">—</dd></div>
+        <div><dt>카메라 취득 시각</dt><dd id="diag-camera">—</dd></div>
+        <div id="diag-preview-rate-item" hidden><dt>Pi JPEG 생성</dt><dd id="diag-preview-rate">— FPS</dd></div>
+        <div><dt>LiDAR 첫 / 마지막 광선</dt><dd id="diag-scan">—</dd></div>
+        <div><dt>시간 기준</dt><dd id="diag-domain">—</dd></div>
+        <div><dt>보정 버전 / 검증</dt><dd id="diag-calibration">—</dd></div>
+        <div id="diag-split-item"><dt>데이터 분할</dt><dd id="diag-split">—</dd></div>
+      </dl>
+    </section>
     <footer><strong>YLL<span>.</span></strong><p id="footer-copy">합성 데이터 기반 연구용 재생 화면 · 실물 환경 성능이나 안전성을 보증하지 않습니다.</p></footer>
   </main>
 </body>

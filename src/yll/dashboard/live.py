@@ -28,6 +28,7 @@ from .pose import invalidate_pose
 
 SOURCE_LABEL = "실시간 ROS 2 · Pi 로컬 관측"
 DISPLAY_STALE_S = 1.5
+RATE_WINDOW_S = 2.0
 SECTOR_COUNT = 24
 BINS_PER_SECTOR = 5
 LOGGER = logging.getLogger(__name__)
@@ -56,6 +57,15 @@ class CameraPacket:
 
 
 @dataclass(frozen=True)
+class PreviewPacket:
+    sequence: int
+    stamp_ns: int
+    received_at: float
+    jpeg: bytes
+    control_revision: int
+
+
+@dataclass(frozen=True)
 class ScanPacket:
     scan: NormalizedScan
     received_at: float
@@ -75,6 +85,7 @@ class LiveState:
         near_range_m: float = 1.0,
         decision_model: DecisionModel | None = None,
         pose_max_age_ns: int | None = None,
+        fast_preview: bool = False,
     ) -> None:
         if calibration is not None and (calibration.is_synthetic or calibration.images_rectified):
             raise ValueError("Requires physical calibration for raw camera images")
@@ -97,11 +108,17 @@ class LiveState:
         self._window: deque[tuple[LaserScanSample, float]] = deque(maxlen=64)
         self._recent: deque[LaserScanSample] = deque(maxlen=config.sync.scan_buffer_size)
         self._scan: ScanPacket | None = None
-        self._camera: deque[CameraPacket] = deque(maxlen=4)
+        # Keep exact-frame analysis JPEGs available for the display TTL at up to 10 Hz.
+        self._camera: deque[CameraPacket] = deque(maxlen=16)
         self._sequence = 0
+        self._fast_preview = fast_preview
+        self._preview: PreviewPacket | None = None
+        self._preview_sequence = 0
+        self._preview_times: deque[float] = deque(maxlen=64)
+        self._inference_times: deque[float] = deque(maxlen=32)
 
     def status(self) -> dict:
-        return _live_status(self.controls())
+        return {**_live_status(self.controls()), "fast_preview": self._fast_preview}
 
     def controls(self) -> LiveControls:
         with self._lock:
@@ -119,16 +136,49 @@ class LiveState:
             )
             if camera != previous.camera:
                 self._camera.clear()
+                self._preview = None
+                self._preview_times.clear()
+                self._inference_times.clear()
             elif ai != previous.ai:
+                self._inference_times.clear()
                 for index, packet in enumerate(tuple(self._camera)):
                     self._camera[index] = replace(
                         packet, objects=(), association_checked=False,
                         payload={
                             **packet.payload, "model_id": None, "detections": [],
                             "detection_status": "pending" if ai else "disabled",
+                            "inference_started_ns": None, "inference_finished_ns": None,
                         },
                     )
             return asdict(self._controls)
+
+    def update_preview(
+        self, jpeg: bytes, *, stamp_ns: int, control_revision: int | None = None,
+    ) -> None:
+        with self._lock:
+            controls = self._controls
+            if not self._fast_preview or not controls.camera or (
+                control_revision is not None and control_revision != controls.revision
+            ):
+                return
+            self._preview_sequence += 1
+            now = time.monotonic()
+            self._preview = PreviewPacket(
+                self._preview_sequence, stamp_ns, now, jpeg, controls.revision,
+            )
+            self._preview_times.append(now)
+
+    def latest_preview(self, after: int | None = None) -> PreviewPacket | None:
+        with self._lock:
+            item = self._preview
+            controls = self._controls
+            if (item is None or not controls.camera or item.control_revision != controls.revision
+                    or item.sequence == after):
+                return None
+        age = _age(time.monotonic(), time.time_ns(), item.received_at, item.stamp_ns)
+        if age > DISPLAY_STALE_S:
+            return None
+        return item
 
     def update_scan(self, scan: LaserScanSample) -> None:
         """Keep an immutable copy supplied by the adapter for each received scan."""
@@ -292,6 +342,8 @@ class LiveState:
             "model_id": frame.model_id if frame else None,
             "detections": [det.to_dict() for det in frame.detections] if frame else [],
             "detection_status": detection_status,
+            "inference_started_ns": _ns(frame.inference_started_ns) if frame else None,
+            "inference_finished_ns": _ns(frame.inference_finished_ns) if frame else None,
         }
         with self._lock:
             # Reject results from a frame that was being processed while controls changed.
@@ -299,8 +351,11 @@ class LiveState:
                 return
             self._sequence += 1
             camera["seq"] = self._sequence
+            now = time.monotonic()
+            if frame is not None and detection_status == "ready":
+                self._inference_times.append(now)
             self._camera.append(CameraPacket(
-                self._sequence, stamp_ns, time.monotonic(), jpeg, camera, tuple(objects),
+                self._sequence, stamp_ns, now, jpeg, camera, tuple(objects),
                 bool(candidates), controls.revision, camera_pose,
             ))
 
@@ -320,10 +375,19 @@ class LiveState:
             controls = self._controls
             scan = self._scan
             camera = self._camera[-1] if self._camera else None
+            preview = self._preview
+            if preview is not None and preview.control_revision != controls.revision:
+                preview = None
+            preview_times = tuple(self._preview_times)
+            inference_times = tuple(self._inference_times)
         now = time.monotonic()
         now_ns = time.time_ns()
         camera_age = _age(now, now_ns, camera.received_at, camera.stamp_ns) if camera else None
         scan_age = _age(now, now_ns, scan.received_at, scan.scan.scan_end_ns) if scan else None
+        preview_age = (
+            _age(now, now_ns, preview.received_at, preview.stamp_ns) if preview else None
+        )
+        preview_stale = preview_age is None or preview_age > DISPLAY_STALE_S
         camera_stale = camera_age is None or camera_age > DISPLAY_STALE_S
         lidar_stale = scan_age is None or scan_age > DISPLAY_STALE_S
         pose = camera.pose if camera else None
@@ -351,8 +415,16 @@ class LiveState:
             "calibration_validated": bool(self._calibration and self._calibration.is_validated),
             "decision_model_id": self._decision_model.model_id if self._decision_model else None,
             "camera_pose": pose,
+            "preview": {
+                "seq": preview.sequence if preview else None,
+                "stamp_ns": _ns(preview.stamp_ns) if preview else None,
+                "stale": preview_stale,
+                "age_ms": _ms(preview_age),
+                "fps": None if preview_stale else _fps(preview_times, now),
+            },
             "timestamps": {
-                "camera_capture_ns": str(camera.stamp_ns) if camera else None,
+                "camera_capture_ns": _ns(camera.stamp_ns) if camera
+                else _ns(preview.stamp_ns) if preview else None,
                 "scan_first_ray_ns": str(scan.scan.stamp_first_ray_ns) if scan else None,
                 "scan_end_ns": str(scan.scan.scan_end_ns) if scan else None,
                 "time_domain": TimeDomain.ROS_TIME.value,
@@ -363,6 +435,7 @@ class LiveState:
                 "detection_status": "pending" if controls.camera and controls.ai else "disabled",
                 **(camera.payload if camera else {}),
                 "stale": camera_stale, "age_ms": _ms(camera_age),
+                "inference_fps": _fps(inference_times, now) if controls.ai else None,
             },
             "lidar": {
                 "range_max_m": None, "rays": [], "ray_count": 0, "valid_count": 0,
@@ -392,6 +465,17 @@ def _live_status(controls: LiveControls) -> dict:
 
 def _ms(seconds: float | None) -> float | None:
     return None if seconds is None else round(seconds * 1000, 1)
+
+
+def _ns(value: int | None) -> str | None:
+    return None if value is None else str(value)
+
+
+def _fps(samples: tuple[float, ...], now: float) -> float | None:
+    recent = [instant for instant in samples if instant >= now - RATE_WINDOW_S]
+    if len(recent) < 2 or recent[-1] <= recent[0]:
+        return None
+    return round((len(recent) - 1) / (recent[-1] - recent[0]), 1)
 
 
 def _age(now: float, now_ns: int, received: float, stamp_ns: int) -> float:

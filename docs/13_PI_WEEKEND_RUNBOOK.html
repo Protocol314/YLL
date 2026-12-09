@@ -88,6 +88,7 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
   --weights &quot;$HOME/yll-models/yll_140k_epoch100/last_320_ncnn_model&quot;</code></pre>
 <p><code>시작 확인</code>이 출력되면 허용된 PC에서 <a href="http://192.168.43.180:8765/">Pi 대시보드</a>를 연다. 시작 상태는 <strong>카메라 ON · LiDAR ON · AI OFF</strong>다. 전경 실행기는 <code>Ctrl+C</code>로 종료한다. 백그라운드 실행기는 <code>ps -eo pid,args | grep '[r]un_sensors.py'</code>에서 해당 명령과 PID를 확인한 뒤 그 PID에 <code>SIGINT</code>를 보낸다. 센서와 웹 로그는 <code>~/yll-sensor-logs/run-*/</code>에 기록된다.</p>
 <div class="table-wrap" role="region" aria-label="선택 기능 실행 인자" tabindex="0"><table><thead><tr><th scope="col">선택 기능</th><th scope="col">실행 인자</th></tr></thead><tbody>
+<tr><td>Pi 미리보기 생성 속도·폭</td><td><code>--preview-hz</code> 기본 15, <code>--preview-width</code> 기본 480. <code>--camera-hz</code>는 YOLO·자세 분석 처리율 상한이다.</td></tr>
 <tr><td>카메라 내부 보정</td><td><code>--camera-info &lt;camera.yaml&gt;</code></td></tr>
 <tr><td>마커 기반 자세</td><td>내부 보정 인자에 <code>--pose-map &lt;markers.yaml&gt;</code> 추가</td></tr>
 <tr><td>무가중치 기준선</td><td><a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#51-무가중치-웹-대시보드-확인">센서 구동 중 무가중치 대시보드 실행</a></td></tr>
@@ -95,17 +96,17 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 </tbody></table></div>
 <h3>AI 전환 확인</h3>
 <ol>
-<li>카메라와 LiDAR를 켜 둔 채 <strong>AI ON</strong>을 누른다. 학습한 물체를 비추면 영상 박스와 클래스·신뢰도가 표시된다. 12월 8일에는 <code>person</code>과 <code>obstacle</code> 박스 두 개를 확인했다.</li>
-<li><strong>AI OFF</strong>를 누른다. 박스가 사라지고 카메라 영상과 LiDAR 레이더가 계속 갱신된다. 같은 Pi의 별도 계측에서 전환 직전의 추론이 끝난 뒤 5초 동안 새 YOLO <code>predict()</code> 호출 <strong>0회</strong>, 카메라 프레임 <strong>11개</strong>, LiDAR 관측 시각 갱신 <strong>10회</strong>를 확인했다.</li>
+<li>카메라와 LiDAR를 켜 둔 채 <strong>AI ON</strong>을 누른다. 라이브 영상 옆의 분석 영역에서 모델이 실제 처리한 프레임과 영상 박스, 클래스·신뢰도를 확인한다. 12월 8일의 기존 버전에서 <code>person</code>과 <code>obstacle</code> 박스를 확인했다.</li>
+<li><strong>AI OFF</strong>를 누른다. 분석 영역이 닫히고 카메라 영상과 LiDAR 레이더가 계속 갱신된다. 기존 버전의 Pi 계측에서 전환 직전의 추론이 끝난 뒤 5초 동안 새 YOLO <code>predict()</code> 호출 <strong>0회</strong>, 카메라 프레임 <strong>11개</strong>, LiDAR 관측 시각 갱신 <strong>10회</strong>를 확인했다.</li>
 </ol>
-<p>이 확인은 토글과 센서 수신에 대한 짧은 실기기 시험이다. 다음은 <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정">모니터 내부 보정</a>, 독립 표적을 쓴 외부·시간 보정, <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#7-첫-3개-장면-녹화">첫 세 장면 녹화</a>다. <a href="../PROJECT_STATUS.md">현재 작업 상태와 검증 기록</a></p>
+<p>기존 수치는 짧은 실기기 시험 기록이다. 새 버전의 Pi JPEG·브라우저 표시·YOLO 추론 FPS는 각각 현장에서 측정한다. 이번 시연은 체커보드 검증을 생략하고 LiDAR 실측 거리를 사용한다. <a href="06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인">영상 속도 확인</a> · <a href="../PROJECT_STATUS.md">작업 상태</a></p>
 </section>
 <section id="ros2" aria-labelledby="ros2-heading"><h2 id="ros2-heading">ROS 2에서 작동하는 방식</h2>
 <div class="table-wrap" role="region" aria-label="구성 역할" tabindex="0"><table><thead><tr><th scope="col">구성</th><th scope="col">역할</th></tr></thead><tbody>
 <tr><td>C1 드라이버</td><td><code>/scan</code>에 <code>sensor_msgs/msg/LaserScan</code> 발행</td></tr>
 <tr><td>USB 카메라 드라이버</td><td><code>/camera/image_raw</code>에 <code>sensor_msgs/msg/Image</code>, <code>/camera/camera_info</code>에 <code>sensor_msgs/msg/CameraInfo</code> 발행</td></tr>
 <tr><td><a href="../tools/pi/run_sensors.py">올인원 실행기</a></td><td>센서와 웹을 시작하고 <a href="../tools/pi/check_sensor_topics.py">수신 확인 도구</a>로 두 원본 헤더가 갱신되는지 확인</td></tr>
-<tr><td><a href="../src/yll/dashboard/live_ros.py">라이브 어댑터</a>와 <a href="../src/yll/dashboard/server.py">웹 서버</a></td><td>Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최근 스캔의 15° 구간별 유효 최단 거리와 같은 영상 프레임의 JPEG·검출을 브라우저에 제공한다.</td></tr>
+<tr><td><a href="../src/yll/dashboard/live_ros.py">라이브 어댑터</a>와 <a href="../src/yll/dashboard/server.py">웹 서버</a></td><td>Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최신 카메라 JPEG를 추론과 독립적으로 제공한다. 분석 결과는 같은 취득 프레임의 JPEG와 박스를 짝지어 표시하며, 15° 구간별 LiDAR 요약은 별도로 갱신한다.</td></tr>
 </tbody></table></div>
 <p>브라우저의 스위치는 비교에 사용할 입력과 AI 처리를 조절한다. ROS 원본 토픽과 취득 시각을 보존한다. LiDAR를 비교에서 꺼도 별도 실측 근접 경고를 표시한다. 각도별 거리 색상과 레이더 배율은 표시 설정이다. <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#53-센서ai-비교와-레이더-표시-설정">화면 조작</a></p>
 </section>

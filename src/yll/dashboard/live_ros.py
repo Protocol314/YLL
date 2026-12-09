@@ -35,6 +35,10 @@ class LivePublisher(Protocol):
 
     def update_scan(self, scan: LaserScanSample) -> None: ...
 
+    def update_preview(
+        self, jpeg: bytes, *, stamp_ns: int, control_revision: int | None = None,
+    ) -> None: ...
+
     def update_camera(
         self,
         frame: VisionDetectionFrame | None,
@@ -111,13 +115,15 @@ def _load_yolo(weights: Path) -> Any:
 class _LatestCameraWorker:
     """카메라 프레임을 한 개만 보관하고 ROS 스핀과 분리해 처리한다."""
 
-    def __init__(self, process: Callable[[Any], None], rate_hz: float) -> None:
+    def __init__(
+        self, process: Callable[[Any], None], rate_hz: float, *, name: str = "yll-camera",
+    ) -> None:
         self._condition = Condition()
         self._pending: Any = None
         self._closed = False
         self._process = process
         self._period = 1.0 / rate_hz
-        self._thread = Thread(target=self._run, name="yll-camera", daemon=True)
+        self._thread = Thread(target=self._run, name=name, daemon=True)
 
     def start(self) -> None:
         self._thread.start()
@@ -156,6 +162,7 @@ def run_ros(
     image_topic: str = "/image_raw",
     weights: Path | None = None,
     camera_hz: float = 2.0,
+    preview_hz: float | None = None,
     preview_width: int = 480,
     imgsz: int = 320,
     jpeg_quality: int = 70,
@@ -170,6 +177,8 @@ def run_ros(
     """Humble 메인 스레드에서 스핀한다. 이미지와 숫자는 동일한 촬영 프레임에서 얻는다."""
     if not math.isfinite(camera_hz) or not 0 < camera_hz <= 30:
         raise ValueError("camera_hz는 0Hz 초과, 30Hz 이하여야 합니다.")
+    if preview_hz is not None and not 0 < preview_hz <= 30:
+        raise ValueError("preview_hz는 0Hz 초과, 30Hz 이하여야 합니다.")
     if preview_width <= 0 or imgsz <= 0 or not 0 <= jpeg_quality <= 100:
         raise ValueError("미리보기 폭, imgsz, JPEG 품질을 확인하세요.")
     if not 0 <= confidence <= 1:
@@ -222,20 +231,43 @@ def run_ros(
             controls is not None and controls.revision == camera_controls().revision
         )
 
-    def process_camera(job: tuple[Any, LiveControls | None]) -> None:
-        nonlocal model, model_error
-        msg, controls = job
-        if not camera_current(controls):
-            return
+    def read_camera(msg: Any) -> tuple[Any, int, str] | None:
         try:
             stamp_ns = stamp_ns_from_header(msg.header)
             optical_frame = str(msg.header.frame_id)
             if not optical_frame:
                 raise ValueError("Image header.frame_id가 비어 있습니다.")
-            image = _decode_image(msg, cv2, np)
+            return _decode_image(msg, cv2, np), stamp_ns, optical_frame
         except (ValueError, TypeError, cv2.error) as exc:
             warn("카메라 메시지 해석 실패", exc)
+            return None
+
+    def process_preview(job: tuple[Any, LiveControls | None]) -> None:
+        msg, controls = job
+        if not camera_current(controls) or (decoded := read_camera(msg)) is None:
             return
+        image, stamp_ns, _ = decoded
+        try:
+            jpeg = _encode_preview(image, cv2, preview_width, jpeg_quality)
+        except (ValueError, cv2.error) as exc:
+            warn("카메라 미리보기 변환 실패", exc)
+            return
+        if camera_current(controls):
+            publisher.update_preview(
+                jpeg, stamp_ns=stamp_ns, control_revision=controls.revision if controls else None,
+            )
+
+    preview_worker = (
+        _LatestCameraWorker(process_preview, preview_hz, name="yll-preview")
+        if preview_hz is not None and publish_preview else None
+    )
+
+    def process_camera(job: tuple[Any, LiveControls | None]) -> None:
+        nonlocal model, model_error
+        msg, controls = job
+        if not camera_current(controls) or (decoded := read_camera(msg)) is None:
+            return
+        image, stamp_ns, optical_frame = decoded
         height, width = image.shape[:2]
         frame_id = f"image_{next(frame_ids):08d}"
         should_predict = weights is not None and (controls is None or controls.ai)
@@ -253,9 +285,12 @@ def run_ros(
             return
         if should_predict and model is not None:
             try:
+                started_ns = time.time_ns()
                 result = model.predict(
                     image, device="cpu", imgsz=imgsz, conf=confidence, verbose=False, save=False
                 )[0]
+                finished_ns = time.time_ns()
+                valid_clock = stamp_ns <= started_ns <= finished_ns
                 if result.orig_shape != (height, width) or result.boxes is None:
                     raise ValueError("탐지 결과 좌표를 원본 영상과 맞출 수 없습니다.")
                 boxes = result.boxes
@@ -273,13 +308,15 @@ def run_ros(
                     min_confidence=confidence,
                     camera_optical_frame=optical_frame,
                     calibration_id=publisher.calibration_id,
+                    inference_started_ns=started_ns if valid_clock else None,
+                    inference_finished_ns=finished_ns if valid_clock else None,
                 )
             except Exception as exc:
                 vision_error = "YOLO 추론에 실패했습니다."
                 warn(vision_error, exc)
         if not camera_current(controls):
             return
-        if publish_preview:
+        if publish_preview and (preview_worker is None or frame is not None):
             try:
                 jpeg = _encode_preview(image, cv2, preview_width, jpeg_quality)
             except (ValueError, cv2.error) as exc:
@@ -310,7 +347,12 @@ def run_ros(
     def on_camera(msg: Any) -> None:
         controls = camera_controls() if camera_controls is not None else None
         if controls is None or controls.camera:
-            worker.submit((msg, controls))
+            job = (msg, controls)
+            if preview_worker is not None:
+                preview_worker.submit(job)
+            if (preview_worker is None or pose_estimator is not None
+                    or (weights is not None and (controls is None or controls.ai))):
+                worker.submit(job)
 
     qos = QoSProfile(
         history=qos_profile_sensor_data.history,
@@ -320,21 +362,23 @@ def run_ros(
     )
     rclpy.init(args=ros_args if ros_args is not None else [])
     node = None
-    started = False
+    started = []
     try:
         node = rclpy.create_node("yll_dashboard")
         node.create_subscription(LaserScan, scan_topic, on_scan, qos)
         node.create_subscription(Image, image_topic, on_camera, qos)
-        worker.start()
-        started = True
+        for camera_worker in (worker, preview_worker):
+            if camera_worker is not None:
+                camera_worker.start()
+                started.append(camera_worker)
         if ready is not None:
             ready.set()
         rclpy.spin(node)
     except (KeyboardInterrupt, ExternalShutdownException):
         pass
     finally:
-        if started:
-            worker.close()
+        for camera_worker in reversed(started):
+            camera_worker.close()
         if node is not None:
             node.destroy_node()
         rclpy.try_shutdown()

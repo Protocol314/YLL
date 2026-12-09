@@ -6,6 +6,7 @@ import http.client
 import io
 import json
 import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -161,6 +162,29 @@ def test_live_routes_only_serve_allowed_client_and_matching_preview(http_server)
     http_server.allowed_client_ips = {"192.168.0.10"}
     assert get(http_server, "/")[0] == 403
     assert get(http_server, "/api/live/preview?seq=7")[0] == 403
+
+
+def test_fast_preview_uses_live_authorization_and_avoids_repeated_jpegs(http_server) -> None:
+    state = LiveState(dashboard.load_fusion_config("configs/fusion.yaml"), fast_preview=True)
+    http_server.live = state
+    assert json.loads(get(http_server, "/api/live/status")[2])["fast_preview"] is True
+    assert get(http_server, "/api/live/preview")[0] == 204
+    state.update_preview(b"jpeg", stamp_ns=time.time_ns(), control_revision=0)
+    status, headers, body = get(http_server, "/api/live/preview?after=0")
+    assert status == 200 and headers["Content-Type"] == "image/jpeg" and body == b"jpeg"
+    assert headers["Cache-Control"] == "no-store"
+    assert headers["X-YLL-Preview-Sequence"] == "1"
+    assert headers["X-YLL-Control-Revision"] == "0"
+    assert headers["X-YLL-Session-ID"] == state.session_id
+    status, _, body = get(http_server, "/api/live/preview?after=1")
+    assert status == 204 and body == b""
+    assert get(http_server, "/api/live/preview?seq=1")[0] == 404
+    assert get(http_server, "/api/live/preview?after=1&seq=1")[0] == 400
+    assert get(http_server, "/api/live/preview?after=-1")[0] == 400
+    assert get(http_server, "/api/live/preview?after=")[0] == 400
+    assert get(http_server, "/api/live/preview", {"Sec-Fetch-Site": "cross-site"})[0] == 403
+    state.set_controls(camera=False, lidar=True, ai=False)
+    assert get(http_server, "/api/live/preview")[0] == 204
 
 
 @pytest.mark.parametrize("bind, clients", [

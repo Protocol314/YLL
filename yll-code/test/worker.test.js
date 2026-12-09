@@ -36,6 +36,17 @@ test("커밋별 트리와 과거 파일의 실제 Git blob이 연결된다", asy
   }
 });
 
+test("과거 학교 자료를 파일 목록과 다운로드에서 제외한다", async () => {
+  const path = "간단 발표.md";
+  assert.ok(repo.commits.every((commit) => commit.files.every((file) => file.path !== path)));
+  assert.ok(Object.values(repo.trees).every((tree) => !Object.hasOwn(tree, path)));
+  const archived = repo.commits.find((commit) => commit.sha.startsWith("39b2c53"));
+  if (archived) {
+    const response = await call(`/api/download?commit=${archived.sha}&path=${encodeURIComponent(path)}`);
+    assert.equal(response.status, 404);
+  }
+});
+
 test("텍스트와 바이너리 확인, 경로 및 직접 자산 접근 제한", async () => {
   const tree = repo.trees[repo.head];
   const textPath = Object.keys(tree).find((path) => path.endsWith(".py"));

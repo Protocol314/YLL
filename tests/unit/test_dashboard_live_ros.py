@@ -61,7 +61,9 @@ def test_local_artifact_validation(tmp_path: Path) -> None:
         live_ros.model_artifact_sha256(directory)
 
 
-@pytest.mark.parametrize("mode", ("default", "ai_off", "camera_off", "toggle_during_predict"))
+@pytest.mark.parametrize(
+    "mode", ("default", "ai_off", "camera_off", "toggle_during_predict", "fast_during_predict"),
+)
 def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) -> None:
     np = pytest.importorskip("numpy")
     cv2 = pytest.importorskip("cv2")
@@ -89,8 +91,11 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) 
     )
     update = Event()
     changed_controls = Event()
+    predict_started, finish_predict = Event(), Event()
+    first_raw_ready, raw_frames_ready = Event(), Event()
     controls = LiveControls(mode != "camera_off", True, mode != "ai_off", True, 3)
     seen: list = []
+    fast_frames: list = []
     subscriptions: dict = {}
     submitted = []
     submit = live_ros._LatestCameraWorker.submit
@@ -104,6 +109,13 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) 
     def on_camera(frame, jpeg, **metadata) -> None:
         seen.append((frame, jpeg, metadata))
         update.set()
+
+    def on_preview(jpeg, **metadata) -> None:
+        fast_frames.append((jpeg, metadata))
+        if len(fast_frames) == 1:
+            first_raw_ready.set()
+        elif len(fast_frames) == 2:
+            raw_frames_ready.set()
 
     def create_subscription(_type, topic, callback, qos) -> None:
         assert qos.depth == 1
@@ -132,7 +144,22 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) 
         subscriptions["/scan"](scan_msg)
         subscriptions["/scan"](scan_msg)
         subscriptions["/image_raw"](image)
-        if mode == "toggle_during_predict":
+        if mode == "fast_during_predict":
+            try:
+                assert predict_started.wait(timeout=2.0)
+                assert first_raw_ready.wait(timeout=2.0)
+                next_stamp = SimpleNamespace(sec=42, nanosec=456)
+                later_image = SimpleNamespace(**vars(image))
+                later_image.header = SimpleNamespace(
+                    stamp=next_stamp, frame_id="camera_optical_frame",
+                )
+                subscriptions["/image_raw"](later_image)
+                assert raw_frames_ready.wait(timeout=2.0)
+                assert seen == []
+            finally:
+                finish_predict.set()
+            assert update.wait(timeout=2.0)
+        elif mode == "toggle_during_predict":
             assert changed_controls.wait(timeout=2.0)
         elif mode != "camera_off":
             assert update.wait(timeout=2.0)
@@ -141,6 +168,9 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) 
 
     def detect(frame, **_kwargs) -> list:
         nonlocal controls
+        if mode == "fast_during_predict":
+            predict_started.set()
+            assert finish_predict.wait(timeout=3.0)
         if mode == "toggle_during_predict":
             controls = replace(controls, ai=False, revision=controls.revision + 1)
             changed_controls.set()
@@ -167,9 +197,11 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) 
         calibration_id="cal-v1",
         update_scan=raw_scans.append,
         update_camera=on_camera,
+        update_preview=on_preview,
     )
     live_ros.run_ros(
         publisher, weights=weights, preview_width=2,
+        preview_hz=15.0 if mode == "fast_during_predict" else None,
         camera_controls=None if mode == "default" else lambda: controls,
     )
 
@@ -198,4 +230,9 @@ def test_camera_and_scan_keep_ros_acquisition_data(tmp_path, monkeypatch, mode) 
     assert frame.calibration_id == "cal-v1"
     assert frame.image_size_px == (metadata["width"], metadata["height"]) == (4, 4)
     assert frame.detections[0].bbox_xyxy_px == (0.5, 1.0, 3.5, 3.0)
-    assert "control_revision" not in metadata
+    assert frame.stamp_ns <= frame.inference_started_ns <= frame.inference_finished_ns
+    if mode == "fast_during_predict":
+        assert [entry["stamp_ns"] for _, entry in fast_frames] == [42_000_000_123, 42_000_000_456]
+        assert all(entry["control_revision"] == 3 for _, entry in fast_frames)
+    else:
+        assert "control_revision" not in metadata

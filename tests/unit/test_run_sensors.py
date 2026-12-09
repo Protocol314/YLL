@@ -123,6 +123,7 @@ def test_launcher_uses_local_topics_and_loads_web_from_checkout(monkeypatch, tmp
                 sys.executable, "-m", "yll.dashboard.server", "--live", "--bind", "192.168.43.180",
                 "--port", "8765", "--fusion-config", str(repo / "configs/fusion.yaml"),
                 "--allow-client", "192.168.43.176", "--allow-client", "192.168.43.177",
+                "--preview-hz", "20.0", "--preview-width", "320", "--camera-hz", "4.0",
             ]
         else:
             assert list(commands) == ["lidar", "camera", "receive"]
@@ -135,5 +136,6 @@ def test_launcher_uses_local_topics_and_loads_web_from_checkout(monkeypatch, tmp
         args.extend((
             "--dashboard-bind", "192.168.43.180", "--allow-client", "192.168.43.176",
             "--allow-client", "192.168.43.177",
+            "--preview-hz", "20", "--preview-width", "320", "--camera-hz", "4",
         ))
     assert run_sensors.main(args) == 0

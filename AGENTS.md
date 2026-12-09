@@ -1,6 +1,6 @@
 # AGENTS.md — YLL 공통 구현 계약
 
-YLL은 단일 평면 2D LiDAR, RGB 카메라, YOLO26n과 로컬 경량 판단 모델을 쓰는 2인 연구 프로젝트다. 보유한 RPLIDAR C1, Pi 4B의 ROS 2 Humble, RTX 4060급 노트북을 기준으로 작업한다. 문서와 사용자 응답은 한국어로, 코드 이름과 타입은 영어로 작성한다. [연구 범위](docs/01_REQUIREMENTS_SCOPE.md)
+YLL은 단일 평면 2D LiDAR, RGB 카메라, YOLO26n과 로컬 경량 판단 모델을 쓰는 2인 연구 프로젝트다. 보유한 RPLIDAR C1과 Pi 4B의 ROS 2 Humble을 현장 기준으로 삼는다. 모델 개발에는 Google Colab의 T4·A100·G4 런타임을 사용했다. 문서와 사용자 응답은 한국어로, 코드 이름과 타입은 영어로 작성한다. [연구 범위](docs/01_REQUIREMENTS_SCOPE.md) · [Colab 인계](docs/11_COLAB_HANDOFF.md)
 
 ## 필수 불변식
 

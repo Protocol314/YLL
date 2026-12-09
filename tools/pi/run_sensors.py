@@ -161,6 +161,9 @@ def main(argv: list[str] | None = None) -> int:
         "--allow-client", type=IPv4Address, metavar="IPV4", action="append", default=[],
         help="대시보드 접속을 허용할 기기의 사설 IPv4 (반복 가능)",
     )
+    parser.add_argument("--preview-hz", type=float, help="라이브 영상 목표 Hz (기본 15)")
+    parser.add_argument("--preview-width", type=int, help="JPEG 미리보기 폭 상한 (기본 480)")
+    parser.add_argument("--camera-hz", type=float, help="YOLO·자세 분석의 처리율 상한 (기본 5)")
     parser.add_argument("--camera-info", type=Path, help="카메라 내부 보정 YAML")
     parser.add_argument("--pose-map", type=Path, help="대시보드 자세용 실측 ArUco 기준 지도")
     parser.add_argument("--weights", type=Path, help="검증할 로컬 YOLO26n 가중치 또는 NCNN 폴더")
@@ -172,6 +175,16 @@ def main(argv: list[str] | None = None) -> int:
         dashboard = dashboard_command(args.dashboard_bind, args.allow_client)
     except ValueError as exc:
         parser.error(str(exc))
+    rate_options = (
+        ("--preview-hz", args.preview_hz, 0.5, 30),
+        ("--preview-width", args.preview_width, 160, 960),
+        ("--camera-hz", args.camera_hz, 0.5, 10),
+    )
+    for option, value, minimum, maximum in rate_options:
+        if value is not None and not minimum <= value <= maximum:
+            parser.error(f"{option}은 {minimum} 이상 {maximum} 이하여야 합니다.")
+        if value is not None and dashboard is None:
+            parser.error(f"{option}에는 --dashboard-bind를 지정하세요.")
     if dashboard is None and any((
         args.pose_map, args.weights, args.decision_model, args.calibration,
         args.clock_offset_ns is not None,
@@ -192,6 +205,9 @@ def main(argv: list[str] | None = None) -> int:
         parser.error(f"로컬 YOLO 가중치를 찾을 수 없습니다: {args.weights}")
     camera_info = args.camera_info.expanduser().resolve() if args.camera_info else None
     if dashboard is not None:
+        for option, value, _, _ in rate_options:
+            if value is not None:
+                dashboard.extend((option, str(value)))
         for option, path in (
             ("--weights", args.weights), ("--calibration", args.calibration),
             ("--decision-model", args.decision_model), ("--pose-map", args.pose_map),

@@ -125,3 +125,32 @@ def test_camera_commit_rechecks_revision_after_association(monkeypatch):
     state.update_camera(_camera_frame(state), b"jpeg", stamp_ns=STAMP, frame_id="image-one",
                         width=640, height=480, control_revision=0)
     assert state.snapshot()["camera"]["seq"] is None
+
+
+def test_fast_preview_is_latest_only_and_fenced_by_camera_controls(monkeypatch):
+    monkeypatch.setattr(live.time, "time_ns", lambda: STAMP + 100_000_000)
+    state = live.LiveState(load_fusion_config("configs/fusion.yaml"), fast_preview=True)
+    assert state.status()["fast_preview"]
+    assert state.latest_preview() is None
+    state.update_preview(b"one", stamp_ns=STAMP, control_revision=0)
+    first = state.latest_preview()
+    state.update_preview(b"two", stamp_ns=STAMP + 1, control_revision=0)
+    latest = state.latest_preview(after=first.sequence)
+    assert (latest.jpeg, latest.sequence) == (b"two", first.sequence + 1)
+    assert state.latest_preview(after=latest.sequence) is None
+    assert state.latest_preview(after=1000) == latest
+    view = state.snapshot()
+    assert view["preview"]["stamp_ns"] == str(STAMP + 1)
+    assert view["preview"]["seq"] == latest.sequence
+    assert view["camera"]["seq"] is None
+
+    state.set_controls(camera=False, lidar=True, ai=False)
+    assert state.latest_preview() is None
+    state.set_controls(camera=True, lidar=True, ai=False)
+    state.update_preview(b"late", stamp_ns=STAMP, control_revision=0)
+    assert state.latest_preview() is None
+    state.update_preview(b"three", stamp_ns=STAMP, control_revision=2)
+    assert state.latest_preview().jpeg == b"three"
+    monkeypatch.setattr(live.time, "time_ns", lambda: STAMP + 2_000_000_000)
+    assert state.latest_preview() is None
+    assert state.snapshot()["preview"]["stale"]

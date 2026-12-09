@@ -3,8 +3,16 @@
 const $ = (id) => document.getElementById(id);
 const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
 const state = { session: null, frame: null, timer: null, request: 0, index: 0, busy: false, verificationId: null };
-const live = { preview: null, controls: null, controlToken: null, controlError: "", saving: false, sessionId: null, lidarView: null };
+const live = {
+  preview: null, raw: null, rawExpiry: null, rawTimes: [], fastPreview: false,
+  controls: null, controlToken: null, controlError: "", saving: false, sessionId: null, lidarView: null,
+};
 const livePollMs = 500;
+const rawPollMs = 1000 / 15;
+const rawStaleMs = 1500;
+const fpsWindowMs = 2000;
+const mainCameraView = { image: "camera-image", wrap: "camera-wrap", boxes: "boxes", empty: "empty-image" };
+const analysisCameraView = { image: "analysis-image", wrap: "analysis-wrap", boxes: "analysis-boxes", empty: "analysis-empty" };
 const comparisonInputs = { camera: "compare-camera", lidar: "compare-lidar", ai: "compare-ai" };
 const defaultLidarView = { range: 3, near: 0.5, mid: 1.5 };
 const distanceColors = { near: "#ff6b78", mid: "#f5ce59", far: "#6bdaa5" };
@@ -24,11 +32,11 @@ function showNotice(message) {
   notice.classList.remove("error");
   if (notice.textContent !== message) notice.textContent = message;
 }
-function request(path) {
+function request(path, timeoutMs = 3000) {
   const isLive = path.startsWith("/api/live/");
   const headers = !isLive && token ? { "X-YLL-Token": token } : {};
   const options = { headers, cache: "no-store" };
-  if (isLive) options.signal = AbortSignal.timeout?.(3000);
+  if (isLive) options.signal = AbortSignal.timeout?.(timeoutMs);
   return fetch(path, options);
 }
 async function getJson(path, missing = undefined) {
@@ -260,7 +268,10 @@ function renderSummary(summary = {}) {
 }
 
 function renderDiagnostics(frame) {
-  setText("diag-camera", timestamp(frame.timestamps?.camera_capture_ns));
+  const preview = live.fastPreview ? frame.preview : null;
+  setText("diag-camera", timestamp(preview?.stamp_ns ?? frame.timestamps?.camera_capture_ns));
+  const fps = preview?.fps;
+  setText("diag-preview-rate", !preview?.stale && finite(fps) && fps >= 0 ? `${fps.toFixed(1)} FPS` : "— FPS");
   setText("diag-scan", `${timestamp(frame.timestamps?.scan_first_ray_ns)} / ${timestamp(frame.timestamps?.scan_end_ns)}`);
   setText("diag-domain", frame.timestamps?.time_domain);
   setText("diag-calibration", `${safeText(frame.calibration_id)} / ${frame.calibration_validated === true ? "검증됨" : frame.calibration_validated === false ? "미검증" : "검증 여부 미제공"}`);
@@ -332,6 +343,16 @@ function readComparisonStatus(status) {
   const value = status?.control_token;
   if (typeof value !== "string" || !/^[A-Za-z0-9_-]{1,128}$/.test(value)) return;
   if (value !== live.controlToken) live.controls = null;
+  const fast = status.fast_preview === true;
+  if (fast !== live.fastPreview) {
+    clearPreview("카메라 프레임을 기다리는 중");
+    clearRawPreview("카메라 프레임을 기다리는 중");
+    live.fastPreview = fast;
+    $("camera-analysis").hidden = true;
+    $("camera-fps").hidden = !fast;
+    $("diag-preview-rate-item").hidden = !fast;
+    setText("camera-detector-heading", fast ? "· 실시간" : "+ YOLO");
+  }
   live.controlToken = value;
   syncComparisonControls(status.controls);
 }
@@ -361,7 +382,10 @@ async function saveComparisonControls(key) {
       sensorLabel("camera-tag", false, false, true);
     }
     if (!live.controls.camera || !live.controls.ai) {
-      $("boxes").replaceChildren();
+      if (live.fastPreview) {
+        clearPreview("추론 대기");
+        $("camera-analysis").hidden = true;
+      } else $("boxes").replaceChildren();
       setText("detection-count", "검출 —");
     }
     if (!live.controls.camera || !live.controls.ai || (lidar && !live.controls.lidar)) {
@@ -419,13 +443,97 @@ function renderCameraPose(pose, excluded = false) {
   setText("pose-heading", heading ? `${bearing}°${direction ? ` ${direction}` : ""}` : "—");
 }
 
+function clearCameraImage(view, frame, message) {
+  $(view.image).removeAttribute("src");
+  $(view.boxes).replaceChildren();
+  $(view.wrap).classList.remove("has-image");
+  if (frame) URL.revokeObjectURL(frame.url);
+  setText(view.empty, message);
+}
+
 function clearPreview(message) {
-  $("camera-image").removeAttribute("src");
-  $("boxes").replaceChildren();
-  $("camera-wrap").classList.remove("has-image");
-  if (live.preview) URL.revokeObjectURL(live.preview.url);
+  clearCameraImage(live.fastPreview ? analysisCameraView : mainCameraView, live.preview, message);
   live.preview = null;
-  setText("empty-image", message);
+}
+
+function clearRawPreview(message) {
+  clearTimeout(live.rawExpiry);
+  clearCameraImage(mainCameraView, live.raw, message);
+  live.raw = null;
+  live.rawTimes = [];
+  setText("camera-fps", "표시 — FPS");
+}
+
+async function decodeJpeg(response, id, alt) {
+  if (!response.ok || response.headers.get("Content-Type") !== "image/jpeg") {
+    throw new Error("preview unavailable");
+  }
+  const url = URL.createObjectURL(await response.blob());
+  const image = new Image();
+  image.id = id;
+  image.alt = alt;
+  image.src = url;
+  try {
+    await image.decode();
+    return {image, url};
+  } catch (error) {
+    URL.revokeObjectURL(url);
+    throw error;
+  }
+}
+
+function replaceCameraImage(view, next, previous) {
+  $(view.image).replaceWith(next.image);
+  $(view.wrap).classList.add("has-image");
+  if (previous) URL.revokeObjectURL(previous.url);
+}
+
+function headerInteger(response, name) {
+  const value = response.headers.get(name);
+  if (!value || !/^\d{1,16}$/.test(value)) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) ? number : null;
+}
+
+function refreshPreviewRate(now) {
+  while (live.rawTimes.length && live.rawTimes[0] < now - fpsWindowMs) live.rawTimes.shift();
+  const elapsed = now - live.rawTimes[0];
+  const rate = live.rawTimes.length >= 2 && elapsed >= 500
+    ? ((live.rawTimes.length - 1) * 1000 / elapsed).toFixed(1) : "—";
+  setText("camera-fps", `표시 ${rate} FPS`);
+}
+
+async function pollRawPreview() {
+  const started = performance.now();
+  try {
+    const revision = live.controls?.revision, session = live.sessionId;
+    const isCurrent = () => live.fastPreview && !live.saving && live.controls?.camera === true
+      && live.controls.revision === revision && live.sessionId === session;
+    if (!session || !isCurrent()) return;
+    const query = live.raw ? `?after=${live.raw.seq}` : "";
+    const response = await request(`/api/live/preview${query}`, 1000);
+    if (response.status === 204 || !isCurrent()) return;
+    const seq = headerInteger(response, "X-YLL-Preview-Sequence");
+    if (seq === null || seq === live.raw?.seq
+      || headerInteger(response, "X-YLL-Control-Revision") !== revision
+      || response.headers.get("X-YLL-Session-ID") !== session) return;
+    const next = await decodeJpeg(response, mainCameraView.image, "실시간 USB 카메라 영상");
+    if (!isCurrent()) {
+      URL.revokeObjectURL(next.url);
+      return;
+    }
+    replaceCameraImage(mainCameraView, next, live.raw);
+    live.raw = {seq, url: next.url};
+    live.rawTimes.push(performance.now());
+    clearTimeout(live.rawExpiry);
+    live.rawExpiry = setTimeout(() => clearRawPreview("카메라 영상 갱신 지연"), rawStaleMs);
+  } catch (_) {
+    // One dropped response can be followed by a fresh frame before expiry.
+  } finally {
+    if (live.fastPreview) refreshPreviewRate(performance.now());
+    const period = live.fastPreview ? rawPollMs : livePollMs;
+    setTimeout(pollRawPreview, Math.max(0, period - (performance.now() - started)));
+  }
 }
 
 function cameraDetections(camera) {
@@ -434,47 +542,50 @@ function cameraDetections(camera) {
 }
 
 async function renderLiveCamera(camera) {
+  const fast = live.fastPreview;
+  const view = fast ? analysisCameraView : mainCameraView;
   if (live.controls?.camera === false) {
     setText("camera-model", "카메라 비교 제외");
     setText("detection-count", "검출 —");
+    $("camera-analysis").hidden = true;
+    if (fast) clearRawPreview("카메라 비교 제외");
     return clearPreview("카메라 비교 제외");
   }
   const revision = live.controls?.revision;
+  const session = live.sessionId;
+  const isCurrent = () => live.fastPreview === fast && live.sessionId === session
+    && live.controls?.revision === revision && live.controls?.camera !== false;
   const detections = cameraDetections(camera);
   const stale = camera?.seq != null && camera?.stale === true;
   const aiExcluded = live.controls?.ai_available && !live.controls.ai;
   const inference = stale ? "카메라 관측 지연"
     : aiExcluded ? "AI 비교 제외" : inferenceLabels[camera?.detection_status] || "YOLO 추론 대기";
   setText("camera-model", [inference, camera?.model_id].filter(Boolean).join(" · "));
-  setText("detection-count", !stale && !aiExcluded && camera?.detection_status === "ready" ? `검출 ${detections.length}개` : "검출 —");
+  const analyzed = !stale && !aiExcluded && camera?.detection_status === "ready";
+  const fps = camera?.inference_fps;
+  const rate = analyzed && finite(fps) && fps >= 0 ? ` · 추론 ${fps.toFixed(1)} FPS` : "";
+  setText("detection-count", analyzed ? `검출 ${detections.length}개${rate}` : "검출 —");
+  $("camera-analysis").hidden = !fast || live.controls?.ai !== true;
+  if (fast && !analyzed) return clearPreview(stale ? "결과 갱신 지연" : inference);
   if (stale) return clearPreview("카메라 입력이 지연되었습니다.");
   const { seq, width, height, preview_available: available } = camera || {};
   if (!available || !Number.isSafeInteger(seq) || seq < 0 || !finite(width) || !finite(height) || width <= 0 || height <= 0) {
     return clearPreview(seq == null ? "카메라 프레임을 기다리는 중" : "영상 미리보기 없음");
   }
   if (live.preview?.seq === seq) return;
-  let url;
   try {
     const response = await request(`/api/live/preview?seq=${seq}`);
-    if (!response.ok || response.headers.get("Content-Type") !== "image/jpeg") throw new Error("preview unavailable");
-    url = URL.createObjectURL(await response.blob());
-    const image = new Image();
-    image.id = "camera-image";
-    image.alt = "USB 카메라 미리보기와 같은 프레임의 YOLO 검출 영역";
-    image.src = url;
-    await image.decode();
-    if (live.controls?.revision !== revision || live.controls?.camera === false) {
-      URL.revokeObjectURL(url);
+    if (!isCurrent()) return;
+    const next = await decodeJpeg(response, view.image, "카메라 영상과 같은 프레임의 YOLO 검출 영역");
+    if (!isCurrent()) {
+      URL.revokeObjectURL(next.url);
       return;
     }
-    if (live.preview) URL.revokeObjectURL(live.preview.url);
-    $("camera-image").replaceWith(image);
-    renderBoxes($("boxes"), cameraDetections(camera), width, height);
-    $("camera-wrap").classList.add("has-image");
-    live.preview = { seq, url };
+    replaceCameraImage(view, next, live.preview);
+    live.preview = {seq, url: next.url};
+    renderBoxes($(view.boxes), cameraDetections(camera), width, height);
   } catch (_) {
-    if (url) URL.revokeObjectURL(url);
-    if (live.controls?.revision === revision) clearPreview("현재 프레임의 미리보기를 불러올 수 없습니다.");
+    if (isCurrent()) clearPreview("프레임을 불러올 수 없습니다.");
   }
 }
 
@@ -489,12 +600,13 @@ function renderLive(frame, connected = true) {
   const lidarExcluded = live.controls?.lidar === false;
   const currentLidar = lidarExcluded || lidar?.stale ? null : lidar;
   const associated = frame.fusion?.mode === "association";
-  const cameraAvailable = camera?.seq != null;
+  const cameraObservation = live.fastPreview ? frame.preview : camera;
+  const cameraAvailable = cameraObservation?.seq != null;
   const lidarAvailable = (lidar?.ray_count ?? 0) > 0;
   const lidarDelayed = lidarAvailable && lidar?.stale === true;
   const cameraExcluded = live.controls?.camera === false;
   state.frame = { lidar: currentLidar, risk_sectors: frame.risk_sectors };
-  sensorLabel("camera-tag", cameraAvailable, !connected || (cameraAvailable && camera?.stale === true), cameraExcluded);
+  sensorLabel("camera-tag", cameraAvailable, !connected || (cameraAvailable && cameraObservation?.stale === true), cameraExcluded);
   sensorLabel("lidar-tag", lidarAvailable, !connected || lidarDelayed, lidarExcluded);
   if (!connected) showError("라즈베리파이에서 관측 데이터를 받지 못했습니다. 연결을 다시 확인하는 중입니다.");
   else if (!frame.calibration_validated) showNotice("카메라와 LiDAR의 보정 검증이 필요합니다. 영상 박스의 거리는 미확정입니다.");
@@ -522,6 +634,8 @@ async function pollLive() {
   try {
     const frame = await getJson("/api/live/frame");
     if (live.sessionId !== null && frame.session_id !== live.sessionId) {
+      clearPreview("새 카메라 세션을 기다리는 중");
+      if (live.fastPreview) clearRawPreview("새 카메라 세션을 기다리는 중");
       live.controlToken = null;
       live.controls = null;
     }
@@ -539,6 +653,8 @@ async function pollLive() {
     renderComparisonControls();
     renderLive({}, false);
     clearPreview("카메라 연결 확인 중");
+    if (live.fastPreview) clearRawPreview("카메라 연결 확인 중");
+    $("camera-analysis").hidden = true;
     setText("camera-model", "카메라 상태 확인 중");
     setText("detection-count", "검출 —");
   } finally {
@@ -566,6 +682,7 @@ function startLive(status) {
   updateLidarView();
   showNotice("실시간 센서 데이터를 받는 중입니다.");
   pollLive();
+  pollRawPreview();
 }
 async function loadScene(index) {
   if (!state.session) return;

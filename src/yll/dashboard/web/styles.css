@@ -170,6 +170,16 @@ html:has(body.live-mode){scrollbar-gutter:stable}
 .live-mode .distance-legend{gap:4px 12px;padding:0 14px 10px;font-size:.875rem}
 .live-mode .camera-wrap,.live-mode .camera-wrap.has-image{display:grid;place-items:center;min-height:0}
 .live-mode .camera-wrap img{position:absolute;inset:0;height:100%;object-fit:contain}
+.camera-analysis{
+  position:absolute;right:.65rem;bottom:.65rem;z-index:1;
+  width:clamp(100px,34%,210px);border:1px solid #777;background:#161616
+}
+.camera-analysis p{margin:0;padding:3px 7px;color:#ececec;font-size:.75rem}
+.analysis-wrap{position:relative;display:grid;place-items:center;aspect-ratio:4/3;background:#080808}
+.analysis-wrap span{color:#bdbdbd;font-size:.75rem}
+.analysis-wrap.has-image span{visibility:hidden}
+.live-mode #camera-fps{white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}
+.live-mode .camera-panel .panel-foot{gap:8px}
 .live-mode .plot-front{top:4px;font-size:.875rem}
 .live-mode .camera-pose{grid-area:pose;gap:6px 12px;padding:12px 14px;border-top:1px solid #333}
 .live-mode .camera-pose h2{font-size:1rem}

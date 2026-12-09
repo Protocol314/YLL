@@ -31,7 +31,7 @@ rig:
 compute:
   collection_host: null          # TODO: raspberry_pi_4b | laptop
   pi: {model: Raspberry Pi 4B 8GB, os: Ubuntu 22.04 arm64, ros: humble}
-  laptop: {gpu: RTX 4060 Laptop, os: Windows 11, ros: null}
+  laptop: {os: Windows 11, ros: null}
 
 platform:
   robot_height_m: null           # TODO: 충돌 체적 정의용

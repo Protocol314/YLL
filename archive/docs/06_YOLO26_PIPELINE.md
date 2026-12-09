@@ -51,6 +51,6 @@ results = model.predict(source="data/bench/bus.jpg", imgsz=640, conf=0.20)
 
 ## 성능/이식성
 
-- RTX 4060에서 실측 `preprocess / inference / postprocess / decode / transfer` 구간의 시간을 따로 측정.
+- 현장 지연은 Pi CPU에서 전처리·추론·후처리·출력 시각을 구분해 측정한다.
 - 내보내기 형식과 검출 일치 확인은 [Pi 배포·벤치마크](../../docs/06_PERFORMANCE_DEPLOYMENT.md)를 따른다.
 - 해당 모델과 라이브러리의 라이선스(AGPL-3.0 등)는 `14_RISKS_SAFETY_LICENSE.md` 준수.

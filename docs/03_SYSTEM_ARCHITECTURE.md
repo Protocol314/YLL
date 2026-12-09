@@ -30,7 +30,8 @@ flowchart TD
 ## 물리적 배치
 
 - **Pi 4B**는 Ubuntu 22.04 arm64·ROS 2 Humble에서 원본 토픽과 같은 호스트의 대시보드를 구동한다. 현장 원본은 rosbag2로 기록한다. [Pi 실행 런북](13_PI_WEEKEND_RUNBOOK.md)
-- **RTX 4060 노트북**은 학습·가중치 변환과 오프라인 재생 검증에 사용한다. 무선 ROS 연결을 추가할 때는 PC/Pi 간 DDS 발견과 양쪽 시계를 별도로 확인한다. [성능·배포](06_PERFORMANCE_DEPLOYMENT.md)
+- **Google Colab**의 T4·A100·G4 런타임을 모델 개발에 번갈아 사용했다. [Colab 인계](11_COLAB_HANDOFF.md)
+- **Windows PC**는 가중치 변환, CPU 기준 추론, 오프라인 재생 검증에 사용한다. 무선 ROS 연결을 추가할 때는 PC/Pi 간 DDS 발견과 양쪽 시계를 별도로 확인한다. [성능·배포](06_PERFORMANCE_DEPLOYMENT.md)
 - 라이다 스캔면·카메라 광축이 움직이지 않도록 한 판에 고정하고 장착 높이와 센서 중심 간 오프셋을 기록한다. [현장 장착·장치 식별](../archive/docs/27_PI_FIELD_PROCEDURES.md#3-고정과-장치-번호-확인)
 
 ## 출력 채널

@@ -46,6 +46,7 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 
 | 선택 기능 | 실행 인자 |
 | --- | --- |
+| Pi 미리보기 생성 속도·폭 | `--preview-hz` 기본 15, `--preview-width` 기본 480. `--camera-hz`는 YOLO·자세 분석 처리율 상한이다. |
 | 카메라 내부 보정 | `--camera-info <camera.yaml>` |
 | 마커 기반 자세 | 내부 보정 인자에 `--pose-map <markers.yaml>` 추가 |
 | 무가중치 기준선 | [센서 구동 중 무가중치 대시보드 실행](../archive/docs/27_PI_FIELD_PROCEDURES.md#51-무가중치-웹-대시보드-확인) |
@@ -53,10 +54,40 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 
 ### AI 전환 확인
 
-1. 카메라와 LiDAR를 켜 둔 채 **AI ON**을 누른다. 학습한 물체를 비추면 영상 박스와 클래스·신뢰도가 표시된다. 12월 8일에는 `person`과 `obstacle` 박스 두 개를 확인했다.
-2. **AI OFF**를 누른다. 박스가 사라지고 카메라 영상과 LiDAR 레이더가 계속 갱신된다. 같은 Pi의 별도 계측에서 전환 직전의 추론이 끝난 뒤 5초 동안 새 YOLO `predict()` 호출 **0회**, 카메라 프레임 **11개**, LiDAR 관측 시각 갱신 **10회**를 확인했다.
+1. 카메라와 LiDAR를 켜 둔 채 **AI ON**을 누른다. 라이브 영상 옆의 분석 영역에서 모델이 실제 처리한 프레임과 영상 박스, 클래스·신뢰도를 확인한다. 12월 8일의 기존 버전에서 `person`과 `obstacle` 박스를 확인했다.
+2. **AI OFF**를 누른다. 분석 영역이 닫히고 카메라 영상과 LiDAR 레이더가 계속 갱신된다. 기존 버전의 Pi 계측에서 전환 직전의 추론이 끝난 뒤 5초 동안 새 YOLO `predict()` 호출 **0회**, 카메라 프레임 **11개**, LiDAR 관측 시각 갱신 **10회**를 확인했다.
 
-이 확인은 토글과 센서 수신에 대한 짧은 실기기 시험이다. 다음은 [모니터 내부 보정](../archive/docs/27_PI_FIELD_PROCEDURES.md#모니터-내부-보정), 독립 표적을 쓴 외부·시간 보정, [첫 세 장면 녹화](../archive/docs/27_PI_FIELD_PROCEDURES.md#7-첫-3개-장면-녹화)다. [현재 작업 상태와 검증 기록](../PROJECT_STATUS.md)
+기존 수치는 짧은 실기기 시험 기록이다. 새 버전의 Pi JPEG·브라우저 표시·YOLO 추론 FPS는 각각 현장에서 측정한다. 이번 시연은 체커보드 검증을 생략하고 LiDAR 실측 거리를 사용한다. [영상 속도 확인](06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인) · [작업 상태](../PROJECT_STATUS.md)
+
+### 같은 프레임에서 두 검출기 비교
+
+기존 Epoch 100 검출기와 새 16종 검출기를 각각 320px NCNN으로 실행한다. Windows에서 [현재 Pi 주소](#windows-powershell에서-복사)를 `$PiSsh`에 지정하고 저장소 루트에서 아래 명령을 실행한다. `bus.jpg`는 동작 확인에 사용한 공개 예제다. 현장 사진으로 비교할 때는 Pi에 이미 보관한 파일의 경로를 `IMAGE`에 지정한다. [검증된 NCNN 인계](11_COLAB_HANDOFF.md#현장-인식-추가학습-결과)
+
+```powershell
+$ExportRoot = '.\weights\scene_v2_train50k01'
+ssh $PiSsh 'mkdir -p ~/yll/tools ~/yll-models/scene_v2_train50k01 ~/yll-test'
+scp -r "$ExportRoot\detect" "$ExportRoot\semantic" "${PiSsh}:yll-models/scene_v2_train50k01/"
+scp .\tools\bench_yolo.py "${PiSsh}:yll/tools/"
+scp .\data\bench\bus.jpg "${PiSsh}:yll-test/"
+ssh $PiSsh
+```
+
+Pi SSH에서 같은 이미지·입력 크기·신뢰도 기준으로 순차 실행한다. 두 로그에 검출 박스와 지연 시간이 기록된다.
+
+```bash
+PY="$HOME/yll-edge-venv/bin/python"
+IMAGE="$HOME/yll-test/bus.jpg"
+BASE="$HOME/yll-models/yll_140k_epoch100/last_320_ncnn_model"
+NEW="$HOME/yll-models/scene_v2_train50k01/detect/detect_best_320_ncnn_model"
+OUT=$(mktemp -d "$HOME/yll-test/scene-v2-ab.XXXXXX")
+COMMON=(--imgsz 320 --image "$IMAGE" --conf 0.25 --warmup 5 --runs 20)
+sha256sum "$IMAGE" > "$OUT/input.sha256" &&
+"$PY" "$HOME/yll/tools/bench_yolo.py" --model "$BASE" "${COMMON[@]}" --out "$OUT/baseline.json" &&
+"$PY" "$HOME/yll/tools/bench_yolo.py" --model "$NEW" "${COMMON[@]}" --out "$OUT/detect.json" &&
+printf '%s\n' "$OUT"
+```
+
+`person`은 기존 ID 1, 새 ID 0이므로 각 모델의 `metadata.yaml`을 참조해 클래스 이름으로 비교한다. 새 모델에는 범용 `obstacle` 클래스가 없어 기존 장애물 박스는 장면의 같은 물체 위치에서 비교한다. 보고할 때 멀리 있는 사람, 낮은 장애물, 새 모델의 16종에 없는 물체도 따로 기록한다. 지연은 두 JSON의 `ms.wall`을 사용하고, 정밀도와 재현율은 정답을 표시한 공통 시험 장면에서 계산한다.
 
 ## ROS 2에서 작동하는 방식
 
@@ -65,7 +96,7 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 | C1 드라이버 | `/scan`에 `sensor_msgs/msg/LaserScan` 발행 |
 | USB 카메라 드라이버 | `/camera/image_raw`에 `sensor_msgs/msg/Image`, `/camera/camera_info`에 `sensor_msgs/msg/CameraInfo` 발행 |
 | [올인원 실행기](../tools/pi/run_sensors.py) | 센서와 웹을 시작하고 [수신 확인 도구](../tools/pi/check_sensor_topics.py)로 두 원본 헤더가 갱신되는지 확인 |
-| [라이브 어댑터](../src/yll/dashboard/live_ros.py)와 [웹 서버](../src/yll/dashboard/server.py) | Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최근 스캔의 15° 구간별 유효 최단 거리와 같은 영상 프레임의 JPEG·검출을 브라우저에 제공한다. |
+| [라이브 어댑터](../src/yll/dashboard/live_ros.py)와 [웹 서버](../src/yll/dashboard/server.py) | Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최신 카메라 JPEG를 추론과 독립적으로 제공한다. 분석 결과는 같은 취득 프레임의 JPEG와 박스를 짝지어 표시하며, 15° 구간별 LiDAR 요약은 별도로 갱신한다. |
 
 브라우저의 스위치는 비교에 사용할 입력과 AI 처리를 조절한다. ROS 원본 토픽과 취득 시각을 보존한다. LiDAR를 비교에서 꺼도 별도 실측 근접 경고를 표시한다. 각도별 거리 색상과 레이더 배율은 표시 설정이다. [화면 조작](../archive/docs/27_PI_FIELD_PROCEDURES.md#53-센서ai-비교와-레이더-표시-설정)
 

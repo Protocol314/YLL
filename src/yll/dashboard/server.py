@@ -112,10 +112,14 @@ class DashboardHandler(BaseHTTPRequestHandler):
         # 요청 URL이나 인증 헤더를 터미널에 기록하지 않는다.
         pass
 
-    def _send(self, status: HTTPStatus, body: bytes, content_type: str) -> None:
+    def _send(
+        self, status: HTTPStatus, body: bytes, content_type: str,
+        *, headers: dict[str, str] | None = None,
+    ) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        self.send_header("Content-Length", str(len(body)))
+        if status != HTTPStatus.NO_CONTENT:
+            self.send_header("Content-Type", content_type)
+            self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-store")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Content-Security-Policy", CONTENT_SECURITY_POLICY)
@@ -123,8 +127,11 @@ class DashboardHandler(BaseHTTPRequestHandler):
         self.send_header("X-Frame-Options", "DENY")
         self.send_header("Cross-Origin-Resource-Policy", "same-origin")
         self.send_header("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+        for name, value in (headers or {}).items():
+            self.send_header(name, value)
         self.end_headers()
-        self.wfile.write(body)
+        if body:
+            self.wfile.write(body)
 
     def _error(self, status: HTTPStatus, message: str) -> None:
         self._send(status, message.encode("utf-8"), "text/plain; charset=utf-8")
@@ -275,25 +282,47 @@ class DashboardHandler(BaseHTTPRequestHandler):
         elif route == "/api/live/frame" and not query:
             result = live.snapshot()
         elif route == "/api/live/preview":
-            try:
-                args = parse_qs(query, strict_parsing=True, max_num_fields=1)
-                value, = args["seq"]
-                if not value.isascii() or not value.isdecimal() or len(value) > 12:
-                    raise ValueError("invalid preview sequence")
-            except (KeyError, ValueError):
-                self._error(HTTPStatus.BAD_REQUEST, "올바른 영상 번호가 필요합니다.")
-                return
-            jpeg = live.preview(int(value))
-            if jpeg is None:
-                self._error(HTTPStatus.NOT_FOUND, "해당 미리보기 프레임이 없습니다.")
-                return
-            self._send(HTTPStatus.OK, jpeg, "image/jpeg")
+            self._send_live_preview(live, query)
             return
         else:
             self._error(HTTPStatus.BAD_REQUEST, "요청이 올바르지 않습니다.")
             return
         body = json.dumps(result, ensure_ascii=False, allow_nan=False).encode("utf-8")
         self._send(HTTPStatus.OK, body, "application/json; charset=utf-8")
+
+    def _send_live_preview(self, live: LiveState, query: str) -> None:
+        key, sequence = "after", None
+        if query:
+            try:
+                args = parse_qs(query, strict_parsing=True, max_num_fields=1)
+                (key, (value,)), = args.items()
+                if (key not in ("after", "seq") or len(value) > 12
+                        or not value.isascii() or not value.isdecimal()):
+                    raise ValueError("invalid preview sequence")
+                sequence = int(value)
+            except ValueError:
+                self._error(HTTPStatus.BAD_REQUEST, "올바른 영상 번호가 필요합니다.")
+                return
+        if key == "seq":
+            jpeg = live.preview(sequence)
+            if jpeg is None:
+                self._error(HTTPStatus.NOT_FOUND, "해당 미리보기 프레임이 없습니다.")
+                return
+            self._send(HTTPStatus.OK, jpeg, "image/jpeg")
+            return
+
+        preview = live.latest_preview(sequence)
+        if preview is None:
+            self._send(HTTPStatus.NO_CONTENT, b"", "image/jpeg")
+            return
+        self._send(
+            HTTPStatus.OK, preview.jpeg, "image/jpeg",
+            headers={
+                "X-YLL-Preview-Sequence": str(preview.sequence),
+                "X-YLL-Control-Revision": str(preview.control_revision),
+                "X-YLL-Session-ID": live.session_id,
+            },
+        )
 
 
 def _run_live(args: argparse.Namespace) -> None:
@@ -314,6 +343,7 @@ def _run_live(args: argparse.Namespace) -> None:
         calibration=calibration, clock_offset_ns=args.clock_offset_ns,
         near_range_m=args.near_range_m, decision_model=decision_model,
         pose_max_age_ns=estimator.max_age_ns if estimator else None,
+        fast_preview=not args.no_preview,
     )
     stop = threading.Event()
     with DashboardServer(
@@ -328,7 +358,8 @@ def _run_live(args: argparse.Namespace) -> None:
             run_ros(
                 live, scan_topic=args.scan_topic, image_topic=args.image_topic,
                 weights=args.weights,
-                camera_hz=args.camera_hz, preview_width=args.preview_width, imgsz=args.imgsz,
+                camera_hz=args.camera_hz, preview_hz=args.preview_hz,
+                preview_width=args.preview_width, imgsz=args.imgsz,
                 model_sha256=args.model_sha256, publish_preview=not args.no_preview,
                 camera_controls=live.controls, pose_estimator=estimator,
             )
@@ -348,7 +379,10 @@ def main() -> None:
     parser.add_argument("--scan-topic", default="/scan")
     parser.add_argument("--image-topic", default="/camera/image_raw")
     parser.add_argument("--scan-hz", type=float, default=2.0)
-    parser.add_argument("--camera-hz", type=float, default=2.0)
+    parser.add_argument(
+        "--camera-hz", type=float, default=5.0, help="카메라 분석 입력 속도 상한(Hz)",
+    )
+    parser.add_argument("--preview-hz", type=float, default=15.0, help="실시간 영상 송출 목표(Hz)")
     parser.add_argument("--preview-width", type=int, default=480)
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--imgsz", type=int, default=320)
@@ -366,7 +400,8 @@ def main() -> None:
     if not 1 <= args.port <= 65535:
         parser.error("포트는 1부터 65535까지 지정해야 합니다.")
     if args.live:
-        if (not 0.5 <= args.scan_hz <= 5.0 or not 0.5 <= args.camera_hz <= 5.0
+        if (not 0.5 <= args.scan_hz <= 5.0 or not 0.5 <= args.camera_hz <= 10.0
+                or not 0.5 <= args.preview_hz <= 30.0
                 or not 0.05 <= args.near_range_m <= 12.0 or not 160 <= args.preview_width <= 960
                 or not 160 <= args.imgsz <= 640 or args.imgsz % 32):
             parser.error("실시간 표시 속도·거리·이미지 크기의 허용 범위를 확인하세요.")

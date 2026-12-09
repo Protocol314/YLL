@@ -25,7 +25,7 @@
 **신규성 경계:** 2D LiDAR와 카메라 융합, 과거의 수직 사각지대 보완, 학습형 후기 융합은 이미 연구된 분야이다. ‘최초’·‘3D LiDAR 성능 대체’라는 표현은 하지 않는다. 참고: `docs/02_RESEARCH_AND_NOVELTY.md`.
 
 ## 5. 조건·산출물
-- 2명, 약 14일; RPLIDAR C1, Raspberry Pi 4B 8GB, Ubuntu 22.04, ROS 2 Humble을 사용한다. 개발·학습은 PC·Colab에서 진행하고, 최종 시연은 [Pi 단독 배포](06_PERFORMANCE_DEPLOYMENT.md)를 목표로 한다.
+- 2명, 약 14일. RPLIDAR C1, Raspberry Pi 4B 8GB, Ubuntu 22.04, ROS 2 Humble을 사용한다. 모델 개발에는 Google Colab의 T4·A100·G4 런타임을 번갈아 사용했다. 최종 시연은 [Pi 단독 배포](06_PERFORMANCE_DEPLOYMENT.md)를 목표로 한다.
 - 예산 최대 100만 원이지만 **추가 구매 최소**; 외부 API를 포함하지 않는 MVP.
 - 산출물: 소스·설정·데이터 스키마·세션 기록·4종 비교 평가·실측 지연 로그·시연 동영상·발표 자료.
 - 운용 범위: 정지/저속 통제 실험, **안전 인증 또는 자율 제어 아님**.
