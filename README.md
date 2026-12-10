@@ -1,18 +1,64 @@
-# YLL (YOLO–LiDAR–Lightweight AI)
+# YLL · YOLO–LiDAR–Lightweight AI
 
-RPLIDAR C1과 RGB 카메라를 Raspberry Pi 4에서 함께 구동해 2D LiDAR의 수직 사각지대에서 장애물 미탐을 줄일 수 있는지 연구한다. YOLO26n은 영상에서 장애물 후보를 검출하고, 로컬 로지스틱 회귀 모델은 영상과 LiDAR의 대응 후보에 비교용 점수를 붙인다. [연구 개요](docs/00_PROJECT_BRIEF.md) · [현재 상태와 다음 작업](PROJECT_STATUS.md) · [Git 기록 아카이브](yll-code/README.md)
+**Raspberry Pi 4에서 카메라와 2D LiDAR로 사람·물체·주행 표면을 인식하는 경량 비전 연구**
 
-## Raspberry Pi 4 현장 구동
+![YOLO26n](https://img.shields.io/badge/vision-YOLO26n-2563eb) ![Raspberry Pi 4](https://img.shields.io/badge/edge-Raspberry%20Pi%204-c51a4a) ![ROS 2 Humble](https://img.shields.io/badge/ROS%202-Humble-22314e) ![NCNN](https://img.shields.io/badge/inference-NCNN%20320px-16a085) ![Research](https://img.shields.io/badge/status-research-f59e0b)
 
-[실행 런북 Markdown](docs/13_PI_WEEKEND_RUNBOOK.md) · [실행 런북 HTML](docs/13_PI_WEEKEND_RUNBOOK.html) · [설치·보정·녹화 절차](archive/docs/27_PI_FIELD_PROCEDURES.md)
+YLL은 RGB 카메라의 객체 검출과 표면 분할, RPLIDAR C1의 거리 관측을 결합하는 프로젝트다. 소형 모빌리티에 탑재할 수 있도록 YOLO26n 계열 모델을 추가학습하고 320px NCNN으로 변환했다. LiDAR와 카메라의 시간·공간 보정과 실제 환경에서의 융합 성능을 검증하고 있다.
 
-Ubuntu 22.04·ROS 2 Humble을 설치한 Pi 4B에 **14만 장 데이터셋의 Epoch 100 YOLO26n**을 320px NCNN으로 배포했다. 모델은 Pi의 `~/yll-models/yll_140k_epoch100/last_320_ncnn_model`에 있다. 재부팅 후에는 [Pi 올인원 실행 명령](docs/13_PI_WEEKEND_RUNBOOK.md#pi-ssh에서-올인원-실행)으로 카메라·LiDAR·웹을 시작한다. HTML 런북은 내려받은 저장소에서 브라우저로 열 수 있다.
+[모델 명세](docs/16_YLL_VISION_MODELS.md) · [학습과 평가](docs/11_COLAB_HANDOFF.md#현장-인식-추가학습-결과) · [Pi 실행 가이드](docs/13_PI_WEEKEND_RUNBOOK.md) · [프로젝트 상태](PROJECT_STATUS.md)
 
-같은 네트워크의 허용된 PC에서 [Pi 대시보드](http://192.168.43.180:8765/)에 접속한다. 12월 8일 실기기에서 AI ON으로 `person`·`obstacle` 박스를 확인했다. AI OFF에서는 새 YOLO 추론이 중단되고 영상과 LiDAR가 계속 갱신됐다. [검증 기록](docs/13_PI_WEEKEND_RUNBOOK.md#ai-전환-확인)
+## 모델과 가중치
 
-다음 현장 작업은 [영상 표시 속도 측정](docs/06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인)과 같은 장면의 AI 적용 전후 장애물 인식 비교다. 체커보드 검증은 이번 시연에서 생략하고 거리는 LiDAR 실측을 사용한다. 현장 정확도와 장시간 지연은 측정 대기다.
+| 모델 | 출력 | 학습 | 검증 | 가중치 |
+| --- | --- | --- | --- | --- |
+| 기준 검출기 | 사람·장애물 박스 | Open Images 119,000장, 100 epochs | 21,000장 | 로컬 `weights/yll_140k_epoch100/` 및 Pi |
+| 현장 객체 검출기 | 사람·차량·생활 물체 등 16종 박스 | COCO 50,000장, 20 epochs | 2,000장 | [320px NCNN 모델](models/scene_v2/detect/) |
+| 표면 분할기 | 벽·바닥·도로·보도·기타의 픽셀 마스크 | ADE20K·COCO-Stuff 50,000장, 20 epochs | 2,000장 | [320px NCNN 모델](models/scene_v2/semantic/) |
 
-## Windows 설치·시험
+공개 NCNN 폴더에는 실가중치 `model.ncnn.bin`, 구조 파일 `model.ncnn.param`, 메타데이터와 변환 매니페스트가 있다. PyTorch 원본 `best.pt`와 학습 기록은 [검출 Drive 폴더](https://drive.google.com/drive/folders/1KMihNxltmDdBYBZNboLDvlTGxwsMCMOu)와 [분할 Drive 폴더](https://drive.google.com/drive/folders/1KuDQTsmoKhiPDx6lxCXKmjOTS3P9BK-1)에 있다. Drive 접근에는 해당 계정의 권한이 필요할 수 있다. 모델의 클래스, 파라미터와 SHA-256은 [영상 모델 명세](docs/16_YLL_VISION_MODELS.md)에 기록했다.
+
+객체 검출기는 기존 14만 장 데이터셋의 최종 가중치에서 추가학습했다. 표면 분할기는 별도 가중치와 데이터로 학습한 독립 모델이다. 모델 가중치의 라이선스와 데이터셋 사용 조건은 [라이선스 문서](docs/07_RISKS_SAFETY_LICENSE.md)를 확인한다.
+
+## 학습 결과
+
+![객체 검출 및 의미 분할 모델의 20 epoch 공개 검증 곡선](results/summaries/colab/scene_v2_train50k01/training_curves.png)
+
+위 그래프는 각 20 epoch 학습 중 512px 공개 검증 기록을 표시한다. 원본은 [검출 CSV](results/summaries/colab/scene_v2_train50k01/detect_results.csv)와 [분할 CSV](results/summaries/colab/scene_v2_train50k01/semantic_results.csv)다. 각 데이터셋의 검증 이미지 2,000장과 Colab T4 런타임을 사용했다.
+
+| 모델 | 지표 | `best.pt` 512px | `best.pt` 320px |
+| --- | --- | ---: | ---: |
+| 객체 검출 | mAP50 | 0.4740 | 0.3867 |
+| 객체 검출 | mAP50–95 | 0.3240 | 0.2617 |
+| 표면 분할 | mIoU | 0.6630 | 0.6300 |
+| 표면 분할 | 픽셀 정확도 | 0.8908 | 0.8784 |
+
+표의 수치는 PyTorch `best.pt`로 얻은 공개 검증 결과다. NCNN 변환본은 Colab과 Windows CPU에서 출력 형식을 확인했다. 신규 두 모델의 Pi 지연과 현장 정확도는 측정 전이다. 기준 모델의 Open Images 검증과 신규 모델의 검증은 데이터와 클래스가 다르므로, 현장 비교에는 같은 장면과 정답을 사용한다. [평가 기록](docs/11_COLAB_HANDOFF.md#현장-인식-추가학습-결과)
+
+## 시스템 구성
+
+```mermaid
+flowchart LR
+    Camera[RGB 카메라] --> Detection[객체 검출]
+    Camera --> Segmentation[표면 분할]
+    Lidar[RPLIDAR C1] --> Scan[원본 LaserScan]
+    Detection --> Association[시간·공간 대응 및 융합]
+    Scan --> Association
+    Association --> Dashboard[로컬 웹 대시보드]
+    Detection --> Dashboard
+```
+
+기준 검출기는 Pi 4B의 대시보드에서 AI ON의 박스 표시와 AI OFF의 추론 중단을 확인했다. AI OFF에서도 영상과 LiDAR 갱신이 유지됐다. 신규 검출기와 분할기는 Pi 배치와 실측을 준비하고 있으며, 분할 마스크의 대시보드 연결이 필요하다. [실기기 기록과 비교 절차](docs/13_PI_WEEKEND_RUNBOOK.md)
+
+원본 `/scan`을 보존하고, 영상에만 나타난 객체의 거리는 검증된 대응이 확보될 때까지 미확정으로 둔다. 카메라 내부 보정과 LiDAR 외부·시간 보정, 독립 현장 데이터 평가가 후속 실험이다. [시스템 구조](docs/03_SYSTEM_ARCHITECTURE.md) · [LiDAR 대응](docs/05_LIDAR_ASSOCIATION.md)
+
+## 시작하기
+
+Pi의 Ubuntu 22.04와 ROS 2 Humble 설치부터 센서 구동, 대시보드 및 녹화까지 [Pi 실행 런북](docs/13_PI_WEEKEND_RUNBOOK.md)에 정리했다. 웹 대시보드는 Pi와 같은 네트워크에서 Pi의 현재 IP 주소와 포트 `8765`로 접속한다.
+
+모델의 학습·평가·변환은 [현장 인식 Colab 노트북](notebooks/YLL_colab_yolo26n_scene_finetune.ipynb)과 [Colab 인계 가이드](docs/11_COLAB_HANDOFF.md)를 사용한다. 기존 기준 검출기의 학습은 [14만 장 본학습 노트북](notebooks/YLL_colab_yolo26n_140k_finetune.ipynb)에 있다.
+
+Windows에서 개발 환경과 오프라인 시험을 실행한다.
 
 ```powershell
 uv venv .venv --python 3.12
@@ -22,57 +68,18 @@ uv pip install --python .venv\Scripts\python.exe -e ".[dev,dashboard]"
 .venv\Scripts\python.exe -m yll.schema --out schemas --check
 ```
 
-`dashboard` 옵션은 합성 재생 시험에 필요한 NumPy·Pillow를 설치한다. 아래 예시는 센서나 가중치 없이 합성 세션을 만든다. 재실행 시 새 세션·출력 이름을 쓴다.
+## 저장소 안내
 
-```powershell
-.venv\Scripts\python.exe -m yll.mock.session --out data\sessions\MOCK_S001
-.venv\Scripts\python.exe -m yll.capture.replay --session data\sessions\MOCK_S001 --out results\replay\MOCK_S001.jsonl
-```
+| 경로 | 내용 |
+| --- | --- |
+| [docs/](docs/) | 연구 범위, 구조, 보정, 실험, 모델과 실행 가이드 |
+| [notebooks/](notebooks/) | 데이터 준비, 학습, 평가, 모델 변환 |
+| [models/scene_v2/](models/scene_v2/) | 객체 검출·표면 분할의 320px NCNN 모델과 변환 기록 |
+| [src/yll/](src/yll/) · [tools/](tools/) | 센서 처리, 융합, 대시보드와 실행 도구 |
+| [configs/](configs/) · [schemas/](schemas/) | 시스템 설정과 데이터 계약 |
+| [results/summaries/](results/summaries/) | 학습 및 실험 요약과 근거 |
+| [tests/](tests/) · [fixtures/](fixtures/) | 자동 시험과 합성 입력 |
+| [archive/](archive/) | 이전 문서와 실험 기록 |
+| [yll-code/](yll-code/) | Git 기록 열람용 웹 앱 |
 
-## Colab 작업
-
-소형 AI 모델 개발에는 **Google Colab의 T4·A100·G4 런타임**을 번갈아 사용했다. Windows PC에서는 모델 변환·CPU 비교·오프라인 재생을 검증하고, 현장 추론은 Pi 4B CPU에서 실행한다.
-
-[14만 장 데이터 준비](notebooks/YLL_colab_openimages_140k_dataset.ipynb) → [본학습·재개](notebooks/YLL_colab_yolo26n_140k_finetune.ipynb) → [Epoch 100 모델 변환·배포](archive/docs/27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델) 순서로 진행했다. 원본 `last.pt`와 내보내기 결과는 로컬 `weights/`에 둔다. [Colab 실행·인계 절차](docs/11_COLAB_HANDOFF.md)
-
-사람·차량·생활용품의 박스 검출과 벽·바닥·도로·보도의 픽셀 분할은 [현장 인식 추가학습 노트북](notebooks/YLL_colab_yolo26n_scene_finetune.ipynb)에서 실행한다. 검출과 분할에 학습 이미지 5만 장씩을 배정한다. Drive 데이터 준비·복원부터 모델별 검증과 320px NCNN 변환까지 포함한다.
-
-검출기와 의미 분할기는 각각 박스와 픽셀 클래스를 출력하는 소형 비전 모델이다. Colab 노트북과 Python 소스만 모은 구성은 [YLL-Python-Code](https://github.com/Protocol314/YLL-Python-Code)에서 확인할 수 있다.
-
-## 에이전트 작업
-
-공통 계약과 작업 순서는 [AGENTS.md](AGENTS.md), Claude Code 진입점은 [CLAUDE.md](CLAUDE.md)에 있다. 구현 단계나 담당자를 바꿀 때는 아래 작업 프롬프트와 프로젝트 상태를 사용한다.
-
-## 문서 찾아보기
-
-| 목적 | 문서 |
-|---|---|
-| 연구 목표·범위·핵심 가설 | [00](docs/00_PROJECT_BRIEF.md), [01](docs/01_REQUIREMENTS_SCOPE.md), [02](docs/02_RESEARCH_AND_NOVELTY.md) |
-| 시스템 순서도·센서 보정 | [03](docs/03_SYSTEM_ARCHITECTURE.md) |
-| ROS 2 시간·QoS·YOLO 영상 처리와 LiDAR 대응 | [04](docs/04_ROS2_YOLO_PIPELINE.md), [05](docs/05_LIDAR_ASSOCIATION.md) |
-| Pi 성능·배포와 실험 안전·라이선스 | [06](docs/06_PERFORMANCE_DEPLOYMENT.md), [07](docs/07_RISKS_SAFETY_LICENSE.md) |
-| 구현 수식·의사코드와 IEEE 참고문헌 | [08](docs/08_ALGORITHMS_PSEUDOCODE.md), [09](docs/09_REFERENCES.md) |
-| Colab 인계와 영상 모델 명세 | [11](docs/11_COLAB_HANDOFF.md), [16](docs/16_YLL_VISION_MODELS.md) |
-| 합성 실험·미검출 진단·대시보드 | [12](docs/12_SYNTHETIC_EXPERIMENTS.md) |
-| Pi 실행과 AI 토글 | [13 Markdown](docs/13_PI_WEEKEND_RUNBOOK.md), [13 HTML](docs/13_PI_WEEKEND_RUNBOOK.html) |
-
-[프로젝트 상태](PROJECT_STATUS.md) · [구현 시작·재개](prompts/00_MASTER_START.md) · [작업 인수인계](prompts/CONTEXT_HANDOFF.md) · [독립 연구 검토](prompts/INDEPENDENT_REVIEW.md) · [현장 수집 체크리스트](checklists/FIELD_CAPTURE.md)
-
-## 저장소 구조
-
-```text
-.
-├── docs/                     # 현행 설계·실험·구동 가이드
-├── prompts/ · checklists/    # 구현 순서와 현장 점검
-├── src/yll/ · tools/         # 융합·대시보드 소스와 실행 도구
-├── configs/ · schemas/       # 설정과 데이터 계약
-├── tests/ · fixtures/        # 테스트와 합성 입력
-├── notebooks/                # 현재 Colab 작업과 인계 실행본
-├── results/                  # 실험 기록, 요약만 Git 추적
-├── archive/                  # 이전 문서·노트북·프롬프트·체크리스트
-├── data/                     # 로컬 입력과 하드웨어 원본, Git 제외
-├── weights/                  # 로컬 가중치·내보내기 결과, Git 제외
-└── yll-code/                 # Git 기록을 열람하는 별도 웹 앱
-```
-
-로컬 벤치마크 입력은 `data/bench/bus.jpg`, 기본 가중치는 `weights/yolo26n.pt`에 둔다. 견적서 원본과 센서 확인 자료는 각각 `data/hardware/quotes/`, `data/hardware/checks/`에 모은다. 자료·가중치는 `.gitignore`의 제외 규칙을 따른다. [보관 문서](archive/docs/) · [실험 안전과 공개 범위](docs/07_RISKS_SAFETY_LICENSE.md)
+[연구 개요](docs/00_PROJECT_BRIEF.md) · [실험 및 안전](docs/07_RISKS_SAFETY_LICENSE.md) · [합성 실험](docs/12_SYNTHETIC_EXPERIMENTS.md) · [참고문헌](docs/09_REFERENCES.md) · [기여 지침](AGENTS.md)

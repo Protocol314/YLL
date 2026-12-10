@@ -1,0 +1,23 @@
+description: Ultralytics YOLO26n-sem model trained on /content/yll_scene_v2/semantic_5816edc04aad7525/data.yaml
+author: Ultralytics
+date: "2026-12-09T11:03:11.396858+00:00"
+version: "8.4.218"
+license: AGPL-3.0 License (https://ultralytics.com/license)
+docs: https://docs.ultralytics.com
+stride: 32
+task: semantic
+head: SemanticSegment
+batch: 1
+imgsz:
+- 320
+- 320
+names:
+  0: other
+  1: wall
+  2: floor
+  3: road
+  4: sidewalk
+args:
+  quantize: null
+channels: 3
+end2end: false

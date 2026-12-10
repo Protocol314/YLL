@@ -1,0 +1,38 @@
+{
+  "task": "detect",
+  "input_px": 320,
+  "input_shape": [
+    1,
+    3,
+    320,
+    320
+  ],
+  "precision": "FP32",
+  "class_names": [
+    "person",
+    "bicycle",
+    "car",
+    "motorcycle",
+    "bus",
+    "truck",
+    "bench",
+    "backpack",
+    "bottle",
+    "chair",
+    "potted_plant",
+    "suitcase",
+    "dining_table",
+    "traffic_light",
+    "stop_sign",
+    "dog"
+  ],
+  "ultralytics": "8.4.218",
+  "source_sha256": "fdc27169f7ca99786c95bc4a87cdae0375b1a6b37fe6d2e5b90cdabea37601cb",
+  "files": {
+    "metadata.yaml": "a41d251d1698fb3b1875f9911f7686453a54e7793b37fe2611d88717fb1350a9",
+    "model.ncnn.bin": "8e7201270f8d3ab341ccb656259b9278b2883b5f927189a4f31de7130e54baf9",
+    "model.ncnn.param": "c9e2117909efb4c7e57a2bd27ca545cef993ee8fa808bfbe277f39e5ce104f32",
+    "model_ncnn.py": "df3ccc87481866d51054d5bac0b1f207fd392d69f51ccc50d6bb3036aff2fe5f"
+  },
+  "cpu_smoke_output": "boxes"
+}

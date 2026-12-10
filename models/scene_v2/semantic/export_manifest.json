@@ -1,0 +1,27 @@
+{
+  "task": "semantic",
+  "input_px": 320,
+  "input_shape": [
+    1,
+    3,
+    320,
+    320
+  ],
+  "precision": "FP32",
+  "class_names": [
+    "other",
+    "wall",
+    "floor",
+    "road",
+    "sidewalk"
+  ],
+  "ultralytics": "8.4.218",
+  "source_sha256": "cf5d361ea10d483b681b6be4dc8da31a1597d164e2a404391e997709d8060c0c",
+  "files": {
+    "metadata.yaml": "0e80142c77a7c2f074c5be7b3b919c5061a33d57f8c0dc27da09f03c39b57221",
+    "model.ncnn.bin": "b5b6a3433752ad53080ba8b0216da9c3722c861dcd29535a4b2b81fe072839ef",
+    "model.ncnn.param": "1e43420aca6880b3ccb544e7d7f6bb0e9812a6d6ff592fa1d733f56fa693f02f",
+    "model_ncnn.py": "1bada0051c71cc47ef34b3236edfff55e18aa9bc03ff2c20f2197cf14e6421bb"
+  },
+  "cpu_smoke_output": "semantic_mask"
+}
