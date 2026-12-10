@@ -8,6 +8,8 @@ YLL은 RGB 카메라의 객체 검출과 표면 분할, RPLIDAR C1의 거리 관
 
 [모델 명세](docs/16_YLL_VISION_MODELS.md) · [학습과 평가](docs/11_COLAB_HANDOFF.md#현장-인식-추가학습-결과) · [Pi 실행 가이드](docs/13_PI_WEEKEND_RUNBOOK.md) · [프로젝트 상태](PROJECT_STATUS.md)
 
+[YLL-Python-Code](https://github.com/Protocol314/YLL-Python-Code)에서 Colab 노트북과 Python 코드만 모아 볼 수 있다.
+
 ## 모델과 가중치
 
 | 모델 | 출력 | 학습 | 검증 | 가중치 |
