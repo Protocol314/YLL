@@ -60,6 +60,14 @@ Pi 4B에서 320px NCNN 검출·의미 분할 모델을 같은 카메라 프레�
 
 센서 정보에서 카메라 취득 시각과 LiDAR 첫·마지막 광선 시각은 화면의 첫 관측이 속한 분의 시작을 기준으로 `42s 123ms`처럼 표시한다. API와 기록에는 원본 나노초 시각을 보존한다. [캡처와 센서 시각](docs/13_PI_WEEKEND_RUNBOOK.md#카메라-캡처와-센서-시각)
 
+## Pi 4B 현장 검증 결과
+
+2026-12-14에 AI OFF·ON을 각각 20초간 측정했다. 15 Hz 미리보기와 브라우저 표시 경로 개선 후 Chrome 표시 평균은 OFF 8.80 → 13.60 FPS, ON 8.35 → 13.60 FPS였고 두 구간 모두 10 FPS 기준을 충족했다.
+
+첫 세 현장 bag의 `/scan`, 카메라 영상, `CameraInfo`는 저장본과 재생본의 메시지 수·원본 헤더가 일치했다. Pi에서 동일 영상 15장씩 비교한 결과 현재 YOLO 모델은 두 표적 장면에서 객체 박스를 생성하지 않았다. 독립 표적 보정과 B0–B4 실측 비교는 대기 중이다.
+
+[현장 검증 상세](docs/23_PI_FIELD_RESULTS.md) · [수치 요약 JSON](results/summaries/bench/pi_20261214_field_results.json)
+
 ## 시작하기
 
 Pi의 Ubuntu 22.04와 ROS 2 Humble 설치부터 센서 구동, 대시보드 및 녹화까지 [Pi 실행 런북](docs/13_PI_WEEKEND_RUNBOOK.md)에 정리했다. 웹 대시보드는 Pi와 같은 네트워크에서 Pi의 현재 IP 주소와 포트 `8765`로 접속한다.
