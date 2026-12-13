@@ -73,8 +73,8 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 ### 카메라 캡처와 센서 시각
 
 1. 카메라 패널에 영상이 표시되면 **캡처**를 누른다. 현재 영상, 수신 상태, 표시 FPS와 분석 상태를 담은 `yll-camera-*.png`가 버튼을 누른 기기의 브라우저 다운로드에 저장된다.
-2. AI ON에서는 분석 창이 표시된 상태에서 캡처한다. 객체 박스·신뢰도, 의미 분할 마스크·범례, 검출 수와 추론 FPS가 함께 저장된다. 실기기 예시는 표시 10.1 FPS, `chair` 신뢰도 40%, 검출 1개, 추론 1.7 FPS였다. [AI ON 캡처](../results/summaries/bench/pi_20261214_dashboard/ai-on.png)
-3. AI OFF에서는 분석 창이 닫힌 상태에서 캡처한다. 실기기 예시에는 원본 영상, `수신 중`, 표시 9.8 FPS가 저장됐다. LiDAR 갱신과 새 추론 호출 수는 위 전환 시험에서 확인한다. [AI OFF 캡처](../results/summaries/bench/pi_20261214_dashboard/ai-off.png)
+2. AI ON에서는 분석 창이 표시된 상태에서 캡처한다. 약 3 m 거리의 실내 장면에서 의자 4개·테이블 1개의 검출 박스와 신뢰도, 벽·바닥 마스크와 범례가 저장됐다. 표시 9.6 FPS, 추론 1.3 FPS였다. [AI ON 캡처](../results/summaries/bench/pi_20261214_dashboard/ai-on.png)
+3. AI OFF에서는 분석 창이 닫힌 상태에서 캡처한다. 같은 장면의 원본 영상, `수신 중`, 표시 10.5 FPS가 저장됐다. LiDAR 갱신과 새 추론 호출 수는 위 전환 시험에서 확인한다. [AI OFF 캡처](../results/summaries/bench/pi_20261214_dashboard/ai-off.png)
 
 센서 정보의 카메라 취득 시각과 LiDAR 첫·마지막 광선 시각은 화면의 첫 관측이 속한 분의 시작을 공통 기준으로 `42s 123ms`처럼 표시한다. 이 기준부터 지난 초는 60초를 넘어도 이어서 표시된다. API와 기록에는 원본 나노초 시각을 보존한다.
 

@@ -49,12 +49,14 @@ YLL은 RGB 카메라의 객체 검출과 표면 분할, RPLIDAR C1의 거리 관
 
 Pi 4B에서 320px NCNN 검출·의미 분할 모델을 같은 카메라 프레임에 실행한다. 카메라 패널의 **캡처** 버튼을 누르면 현재 영상, 수신 상태, 표시 FPS와 AI 분석 정보를 PNG로 내려받는다.
 
+아래 두 캡처는 약 3 m 거리에서 촬영한 같은 실내 장면이다.
+
 | AI ON · 객체 박스와 의미 분할 | AI OFF · 원본 영상 |
 | --- | --- |
-| ![AI ON 화면. 의자 박스와 벽 분할 마스크가 보인다.](results/summaries/bench/pi_20261214_dashboard/ai-on.png) | ![AI OFF 화면. 원본 영상과 수신 상태가 보인다.](results/summaries/bench/pi_20261214_dashboard/ai-off.png) |
-| 표시 10.1 FPS · 검출 1개(`chair`, 신뢰도 40%) · 추론 1.7 FPS | 표시 9.8 FPS · 분석 창 닫힘 |
+| ![AI ON 화면의 의자와 테이블 검출 박스, 벽·바닥 분할 마스크](results/summaries/bench/pi_20261214_dashboard/ai-on.png) | ![AI OFF 화면의 같은 실내 장면 원본 영상과 수신 상태](results/summaries/bench/pi_20261214_dashboard/ai-off.png) |
+| 표시 9.6 FPS · 검출 5개(의자 4개·테이블 1개) · 추론 1.3 FPS | 표시 10.5 FPS · 분석 창 닫힘 |
 
-2026-12-14 한국시간에 U20CAM과 RPLIDAR C1을 연결해 전환을 시험했다. **AI OFF**에서 진행 중이던 추론이 끝난 뒤 6초 동안 검출과 분할의 새 추론 호출은 각각 **0회**였다. 그동안 카메라 미리보기는 **25회**, LiDAR 관측은 **12회** 갱신됐다. AI를 켜자 두 모델의 추론이 재개됐다. 표의 FPS는 캡처 순간에 표시된 값이다. [Pi 계측 요약](results/summaries/bench/pi_20261214_scene_v2_dual.json) · [전환 시험 절차](docs/13_PI_WEEKEND_RUNBOOK.md#ai-전환-확인)
+2026-12-14 한국시간에 U20CAM과 RPLIDAR C1을 연결해 별도로 전환을 시험했다. **AI OFF**에서 진행 중이던 추론이 끝난 뒤 6초 동안 검출과 분할의 새 추론 호출은 각각 **0회**였다. 그동안 카메라 미리보기는 **25회**, LiDAR 관측은 **12회** 갱신됐다. AI를 켜자 두 모델의 추론이 재개됐다. 표의 FPS는 캡처 순간에 표시된 값이다. [Pi 계측 요약](results/summaries/bench/pi_20261214_scene_v2_dual.json) · [전환 시험 절차](docs/13_PI_WEEKEND_RUNBOOK.md#ai-전환-확인)
 
 센서 정보에서 카메라 취득 시각과 LiDAR 첫·마지막 광선 시각은 화면의 첫 관측이 속한 분의 시작을 기준으로 `42s 123ms`처럼 표시한다. API와 기록에는 원본 나노초 시각을 보존한다. [캡처와 센서 시각](docs/13_PI_WEEKEND_RUNBOOK.md#카메라-캡처와-센서-시각)
 
