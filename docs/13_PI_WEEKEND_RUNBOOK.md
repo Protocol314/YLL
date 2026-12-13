@@ -59,7 +59,7 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 2. **AI OFF**를 누른다. 분석 영역이 닫히고 카메라 영상과 LiDAR 레이더가 계속 갱신된다.
 3. 다시 **AI ON**을 눌러 분석 영역과 두 모델의 추론이 재개되는지 확인한다.
 
-2026-12-14에 Pi 4B의 실제 U20CAM 카메라와 RPLIDAR C1을 연결해 시험했다. 두 모델은 320px FP32 NCNN을 사용했고, AI ON에서 한 프레임에 객체 박스 1개와 벽 마스크가 함께 표시됐다. AI OFF 후 진행 중이던 추론이 끝난 시점부터 6초간 아래 항목을 계측했다. PC 브라우저에서도 분석 영역이 닫힌 동안 영상이 갱신되고 LiDAR가 수신 중으로 표시되는 것을 확인했다. AI ON으로 돌아가자 두 모델이 추론을 재개했다. [Pi 계측 요약](../results/summaries/bench/pi_20261214_scene_v2_dual.json)
+2026-12-14 한국시간에 Pi 4B, U20CAM, RPLIDAR C1, 320px FP32 NCNN 두 모델로 시험했다. AI ON에서 같은 분석 프레임에 객체 박스 1개와 벽 마스크가 함께 표시됐다. AI OFF 후 진행 중이던 추론이 끝난 시점부터 6초간 아래 항목을 계측했다. PC의 Brave에서도 분석 영역이 닫힌 동안 카메라 영상과 LiDAR 관측이 갱신됐다. AI를 다시 켜자 두 모델이 추론을 재개했다. [Pi 계측 요약](../results/summaries/bench/pi_20261214_scene_v2_dual.json)
 
 | AI OFF 6초 구간 | 관측 |
 | --- | ---: |
@@ -69,6 +69,16 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 | LiDAR 관측 시각 갱신 | 12회 |
 
 이 시험의 집계값은 AI 전환 검증에 사용한다. 장시간 영상 표시 속도와 모델별 추론 지연은 별도 실험에서 측정한다. [영상 속도 확인](06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인)
+
+### 카메라 캡처와 센서 시각
+
+1. 카메라 패널에 영상이 표시되면 **캡처**를 누른다. 현재 영상, 수신 상태, 표시 FPS와 분석 상태를 담은 `yll-camera-*.png`가 버튼을 누른 기기의 브라우저 다운로드에 저장된다.
+2. AI ON에서는 분석 창이 표시된 상태에서 캡처한다. 객체 박스·신뢰도, 의미 분할 마스크·범례, 검출 수와 추론 FPS가 함께 저장된다. 실기기 예시는 표시 10.1 FPS, `chair` 신뢰도 40%, 검출 1개, 추론 1.7 FPS였다. [AI ON 캡처](../results/summaries/bench/pi_20261214_dashboard/ai-on.png)
+3. AI OFF에서는 분석 창이 닫힌 상태에서 캡처한다. 실기기 예시에는 원본 영상, `수신 중`, 표시 9.8 FPS가 저장됐다. LiDAR 갱신과 새 추론 호출 수는 위 전환 시험에서 확인한다. [AI OFF 캡처](../results/summaries/bench/pi_20261214_dashboard/ai-off.png)
+
+센서 정보의 카메라 취득 시각과 LiDAR 첫·마지막 광선 시각은 화면의 첫 관측이 속한 분의 시작을 공통 기준으로 `42s 123ms`처럼 표시한다. 이 기준부터 지난 초는 60초를 넘어도 이어서 표시된다. API와 기록에는 원본 나노초 시각을 보존한다.
+
+**자세 입력 대기**가 계속되면 현재 카메라 해상도와 초점에서 얻은 내부 보정 YAML과 위치를 실측한 ArUco 마커 지도를 확인한다. 두 파일을 `--camera-info`와 `--pose-map`에 지정하고 등록한 마커를 카메라 시야에 둔다. 진북 방위에는 진북에 정렬한 마커 지도가 필요하다. [카메라 자세 보정 절차](../archive/docs/27_PI_FIELD_PROCEDURES.md#8-카메라-자세와-동서남북-구현)
 
 ### 같은 프레임에서 두 검출기 비교
 

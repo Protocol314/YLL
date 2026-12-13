@@ -1,5 +1,5 @@
 <!doctype html>
-<!-- Source: 25_PI_WEEKEND_RUNBOOK.md -->
+<!-- Source: 13_PI_WEEKEND_RUNBOOK.md -->
 <html lang="ko">
 <head>
 <meta charset="utf-8">
@@ -95,14 +95,22 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 <tr><td>무가중치 기준선</td><td><a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#51-무가중치-웹-대시보드-확인">센서 구동 중 무가중치 대시보드 실행</a></td></tr>
 <tr><td>경량 판단 점수</td><td>YOLO 실행 인자에 <code>--decision-model &lt;판단 모델 JSON&gt;</code>, <code>--calibration &lt;검증된 리그 보정 기록&gt;</code>, <code>--clock-offset-ns &lt;실측한 카메라−LiDAR 시간차&gt;</code>를 추가한다.</td></tr>
 </tbody></table></div>
-<h3>AI 전환 확인</h3>
+<h3 id="ai-전환-확인">AI 전환 확인</h3>
 <ol>
 <li>카메라와 LiDAR를 켜 둔 채 <strong>AI ON</strong>을 누른다. <strong>객체 검출 · 의미 분할</strong> 영역에서 같은 카메라 프레임의 박스와 색상 마스크를 확인한다. 벽은 주황색, 바닥은 청록색, 도로는 보라색, 보도는 녹색이다.</li>
 <li><strong>AI OFF</strong>를 누른다. 분석 영역이 닫히고 카메라 영상과 LiDAR 레이더가 계속 갱신된다.</li>
 <li>다시 <strong>AI ON</strong>을 눌러 분석 영역과 두 모델의 추론이 재개되는지 확인한다.</li>
 </ol>
-<p>2026-12-14에 Pi 4B의 실제 U20CAM 카메라와 RPLIDAR C1로 시험했다. AI ON에서 같은 프레임에 객체 박스 1개와 벽 마스크가 표시됐다. AI OFF 후 진행 중 추론 종료 시점부터 6초간 새 검출·분할 호출은 각각 <strong>0회</strong>, 카메라 영상은 <strong>25회</strong>, LiDAR 관측 시각은 <strong>12회</strong> 갱신됐다. PC 브라우저에서도 영상과 LiDAR 표시가 유지됐고, 다시 AI ON으로 전환하자 두 모델이 추론을 재개했다. <a href="../results/summaries/bench/pi_20261214_scene_v2_dual.json">Pi 계측 요약</a></p>
+<p>2026-12-14 한국시간에 Pi 4B, U20CAM, RPLIDAR C1, 320px FP32 NCNN 두 모델로 시험했다. AI ON에서 같은 분석 프레임에 객체 박스 1개와 벽 마스크가 함께 표시됐다. AI OFF에서 진행 중이던 추론이 끝난 뒤 6초 동안 검출과 분할의 새 추론 호출은 각각 <strong>0회</strong>였다. 그동안 카메라 미리보기는 <strong>25회</strong>, LiDAR 관측은 <strong>12회</strong> 갱신됐다. PC의 Brave에서도 분석 영역이 닫힌 동안 두 센서가 갱신됐고, AI를 다시 켜자 두 모델이 추론을 재개했다. <a href="../results/summaries/bench/pi_20261214_scene_v2_dual.json">Pi 계측 요약</a></p>
 <p>이 시험의 집계값은 AI 전환 검증에 사용한다. 장시간 영상 표시 속도와 모델별 추론 지연은 별도 실험에서 측정한다. <a href="06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인">영상 속도 확인</a></p>
+<h3 id="카메라-캡처와-센서-시각">카메라 캡처와 센서 시각</h3>
+<ol>
+<li>카메라 패널에 영상이 표시되면 <strong>캡처</strong>를 누른다. 현재 영상, 수신 상태, 표시 FPS와 분석 상태를 담은 <code>yll-camera-*.png</code>가 버튼을 누른 기기의 브라우저 다운로드에 저장된다.</li>
+<li>AI ON에서 분석 창이 보일 때 저장하면 객체 박스·신뢰도, 의미 분할 마스크·범례, 검출 수와 추론 FPS가 포함된다. 실기기 예시는 표시 10.1 FPS, <code>chair</code> 신뢰도 40%, 검출 1개, 추론 1.7 FPS였다. <a href="../results/summaries/bench/pi_20261214_dashboard/ai-on.png">AI ON 캡처</a></li>
+<li>AI OFF에서 분석 창이 닫힌 뒤 저장한다. 실기기 예시에는 원본 영상, <code>수신 중</code>, 표시 9.8 FPS가 저장됐다. <a href="../results/summaries/bench/pi_20261214_dashboard/ai-off.png">AI OFF 캡처</a></li>
+</ol>
+<p>센서 정보의 카메라 취득 시각과 LiDAR 첫·마지막 광선 시각은 화면의 첫 관측이 속한 분의 시작을 공통 기준으로 <code>42s 123ms</code>처럼 표시한다. 60초를 넘어도 초 값은 이어서 표시된다. API와 기록에는 원본 나노초 시각을 보존한다.</p>
+<p><strong>자세 입력 대기</strong>가 계속되면 카메라 내부 보정 파일과 실측 ArUco 마커 지도를 <code>--camera-info</code>와 <code>--pose-map</code>으로 연결한다. 진북 방위에는 진북에 정렬한 마커 지도가 필요하다. <a href="../archive/docs/27_PI_FIELD_PROCEDURES.md#8-카메라-자세와-동서남북-구현">카메라 자세 보정 절차</a></p>
 </section>
 <section id="ros2" aria-labelledby="ros2-heading"><h2 id="ros2-heading">ROS 2에서 작동하는 방식</h2>
 <div class="table-wrap" role="region" aria-label="구성 역할" tabindex="0"><table><thead><tr><th scope="col">구성</th><th scope="col">역할</th></tr></thead><tbody>

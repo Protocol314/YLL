@@ -51,9 +51,20 @@ flowchart LR
     Segmentation --> Dashboard
 ```
 
-Pi 4B 대시보드는 검출·의미 분할 320px NCNN을 같은 카메라 프레임에 실행해 분석 화면에 객체 박스와 표면 마스크를 함께 표시한다. 라이브 영상과 LiDAR는 독립적으로 갱신한다. 2026-12-14 실기기에서 **AI ON**으로 박스와 벽 마스크를 확인했다. **AI OFF**에서 진행 중인 추론이 끝난 뒤 6초 동안 검출·분할 모델의 새 추론은 각각 **0회**, 카메라 영상은 **25회**, LiDAR 관측은 **12회** 갱신됐다. AI를 다시 켜자 두 모델이 추론을 재개했다. [Pi 실행과 검증 절차](docs/13_PI_WEEKEND_RUNBOOK.md#ai-전환-확인) · [Pi 계측 요약](results/summaries/bench/pi_20261214_scene_v2_dual.json)
-
 원본 `/scan`을 보존하고, 영상에만 나타난 객체의 거리는 검증된 대응이 확보될 때까지 미확정으로 둔다. 카메라 내부 보정과 LiDAR 외부·시간 보정, 독립 현장 데이터 평가가 후속 실험이다. [시스템 구조](docs/03_SYSTEM_ARCHITECTURE.md) · [LiDAR 대응](docs/05_LIDAR_ASSOCIATION.md)
+
+## Pi 대시보드 실측
+
+Pi 4B에서 320px NCNN 검출·의미 분할 모델을 같은 카메라 프레임에 실행한다. 카메라 패널의 **캡처** 버튼을 누르면 현재 영상, 수신 상태, 표시 FPS와 AI 분석 정보를 PNG로 내려받는다.
+
+| AI ON · 객체 박스와 의미 분할 | AI OFF · 원본 영상 |
+| --- | --- |
+| ![AI ON 화면. 의자 박스와 벽 분할 마스크가 보인다.](results/summaries/bench/pi_20261214_dashboard/ai-on.png) | ![AI OFF 화면. 원본 영상과 수신 상태가 보인다.](results/summaries/bench/pi_20261214_dashboard/ai-off.png) |
+| 표시 10.1 FPS · 검출 1개(`chair`, 신뢰도 40%) · 추론 1.7 FPS | 표시 9.8 FPS · 분석 창 닫힘 |
+
+2026-12-14 한국시간에 U20CAM과 RPLIDAR C1을 연결해 전환을 시험했다. **AI OFF**에서 진행 중이던 추론이 끝난 뒤 6초 동안 검출과 분할의 새 추론 호출은 각각 **0회**였다. 그동안 카메라 미리보기는 **25회**, LiDAR 관측은 **12회** 갱신됐다. AI를 켜자 두 모델의 추론이 재개됐다. 표의 FPS는 캡처 순간에 표시된 값이다. [Pi 계측 요약](results/summaries/bench/pi_20261214_scene_v2_dual.json) · [전환 시험 절차](docs/13_PI_WEEKEND_RUNBOOK.md#ai-전환-확인)
+
+센서 정보에서 카메라 취득 시각과 LiDAR 첫·마지막 광선 시각은 화면의 첫 관측이 속한 분의 시작을 기준으로 `42s 123ms`처럼 표시한다. API와 기록에는 원본 나노초 시각을 보존한다. [캡처와 센서 시각](docs/13_PI_WEEKEND_RUNBOOK.md#카메라-캡처와-센서-시각)
 
 ## 시작하기
 

@@ -47,7 +47,14 @@
 
     <section class="workspace" aria-label="관측 화면">
       <article class="panel camera-panel">
-        <div class="panel-head"><h2>카메라 영상 <span id="camera-detector-heading">+ YOLO</span></h2><span class="panel-tag" id="camera-tag">합성 영상</span></div>
+        <div class="panel-head">
+          <h2>카메라 영상 <span id="camera-detector-heading">+ YOLO</span></h2>
+          <div class="camera-actions">
+            <span class="panel-tag" id="camera-tag">합성 영상</span>
+            <button type="button" id="capture-camera" aria-label="현재 카메라 화면을 PNG로 저장" disabled hidden>캡처</button>
+            <span id="capture-status" class="sr-only" role="status"></span>
+          </div>
+        </div>
         <div class="camera-wrap" id="camera-wrap">
           <img id="camera-image" alt="합성 카메라 장면과 YOLO 검출 영역">
           <svg id="boxes" aria-hidden="true" preserveAspectRatio="xMidYMid meet"></svg>
@@ -89,13 +96,14 @@
 
     <section class="camera-pose" id="camera-pose" hidden aria-labelledby="pose-heading-label">
       <h2 id="pose-heading-label">카메라 자세</h2>
-      <span id="pose-status">자세 기준 보정 필요</span>
+      <span id="pose-status">자세 입력 대기</span>
       <dl>
         <div><dt>롤</dt><dd id="pose-roll">—</dd></div>
         <div><dt>피치</dt><dd id="pose-pitch">—</dd></div>
         <div><dt>요</dt><dd id="pose-yaw">—</dd></div>
         <div><dt>진북 방위</dt><dd id="pose-heading">—</dd></div>
       </dl>
+      <span id="pose-hint">카메라 내부 보정 파일과 실측한 기준 마커 지도를 연결하세요.</span>
     </section>
 
     <section class="controls" id="replay-controls" aria-label="재생 제어">
@@ -155,10 +163,10 @@
       <div class="section-heading"><h2 id="diag-heading">재생 정보</h2></div>
       <dl class="diagnostic-grid">
         <div><dt>장면 / 세션</dt><dd id="diag-scene">—</dd></div>
-        <div><dt>카메라 취득 시각</dt><dd id="diag-camera">—</dd></div>
+        <div><dt>카메라 취득 시각</dt><dd id="diag-camera" aria-describedby="diag-clock-note">—</dd></div>
         <div id="diag-preview-rate-item" hidden><dt>Pi JPEG 생성</dt><dd id="diag-preview-rate">— FPS</dd></div>
-        <div><dt>LiDAR 첫 / 마지막 광선</dt><dd id="diag-scan">—</dd></div>
-        <div><dt>시간 기준</dt><dd id="diag-domain">—</dd></div>
+        <div><dt>LiDAR 첫 / 마지막 광선</dt><dd id="diag-scan" aria-describedby="diag-clock-note">—</dd></div>
+        <div><dt>시간 기준</dt><dd id="diag-domain">—</dd><dd id="diag-clock-note"><small>이 화면의 첫 관측이 속한 분의 시작부터 표시</small></dd></div>
         <div><dt>보정 버전 / 검증</dt><dd id="diag-calibration">—</dd></div>
         <div id="diag-split-item"><dt>데이터 분할</dt><dd id="diag-split">—</dd></div>
       </dl>

@@ -119,6 +119,7 @@ button:focus-visible,input:focus-visible{outline-color:#fff}
 .camera-pose dl,.camera-pose dl>div{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0}
 .camera-pose dl>div{gap:5px}
 .camera-pose dd{margin:0;font-size:.85rem;font-variant-numeric:tabular-nums}
+.camera-pose #pose-hint{flex-basis:100%}
 
 html:has(body.live-mode){scrollbar-gutter:stable}
 .live-mode .page{
@@ -170,6 +171,10 @@ html:has(body.live-mode){scrollbar-gutter:stable}
 .live-mode .distance-legend{gap:4px 12px;padding:0 14px 10px;font-size:.875rem}
 .live-mode .camera-wrap,.live-mode .camera-wrap.has-image{display:grid;place-items:center;min-height:0}
 .live-mode .camera-wrap img{position:absolute;inset:0;height:100%;object-fit:contain}
+.camera-actions{display:flex;align-items:center;gap:6px}
+#capture-camera{padding:4px 8px;border:1px solid #666;background:#202020;color:#eee;font-size:.875rem;white-space:nowrap;cursor:pointer}
+#capture-camera:hover:not(:disabled){background:#eee;color:#0a0a0a}
+#capture-camera:disabled{opacity:.45;cursor:default}
 .camera-analysis{
   position:absolute;right:.65rem;bottom:.65rem;z-index:1;
   width:clamp(100px,34%,210px);border:1px solid #777;background:#161616

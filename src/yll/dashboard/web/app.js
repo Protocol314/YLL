@@ -7,6 +7,10 @@ const live = {
   preview: null, raw: null, rawExpiry: null, rawTimes: [], fastPreview: false,
   controls: null, controlToken: null, controlError: "", saving: false, sessionId: null, lidarView: null,
 };
+const sensorClock = { sessionId: null, timeDomain: null, originNs: null };
+const nanosecondsPerMillisecond = 1_000_000n;
+const millisecondsPerSecond = 1_000n;
+const nanosecondsPerMinute = 60n * millisecondsPerSecond * nanosecondsPerMillisecond;
 const livePollMs = 500;
 const rawPollMs = 1000 / 15;
 const rawStaleMs = 1500;
@@ -47,7 +51,33 @@ async function getJson(path, missing = undefined) {
 }
 function setEnabled(enabled) { for (const id of ["play", "previous", "next", "timeline"]) $(id).disabled = !enabled; }
 function stop() { if (state.timer) clearInterval(state.timer); state.timer = null; $("play-icon").textContent = "▶"; $("play-label").textContent = "재생"; $("play").setAttribute("aria-label", "재생"); }
-function timestamp(value) { return value === null || value === undefined ? "미제공" : `${String(value)} ns`; }
+function parseSensorStamp(value) {
+  if (typeof value === "string" && /^\d+$/.test(value)) return BigInt(value);
+  if (Number.isSafeInteger(value) && value >= 0) return BigInt(value);
+  return null;
+}
+
+function updateSensorClock(sessionId, timeDomain, stamps) {
+  let earliest = null;
+  for (const stamp of stamps) {
+    if (stamp !== null && (earliest === null || stamp < earliest)) earliest = stamp;
+  }
+  if (earliest === null) return;
+  if (sensorClock.originNs !== null && sensorClock.sessionId === sessionId && sensorClock.timeDomain === timeDomain) return;
+  sensorClock.sessionId = sessionId;
+  sensorClock.timeDomain = timeDomain;
+  sensorClock.originNs = earliest - earliest % nanosecondsPerMinute;
+}
+
+function formatSensorStamp(stamp) {
+  if (stamp === null || sensorClock.originNs === null) return "미제공";
+  const offset = stamp - sensorClock.originNs;
+  const elapsedMs = (offset < 0n ? -offset : offset) / nanosecondsPerMillisecond;
+  const sign = offset < 0n && elapsedMs !== 0n ? "-" : "";
+  const seconds = elapsedMs / millisecondsPerSecond;
+  const milliseconds = String(elapsedMs % millisecondsPerSecond).padStart(3, "0");
+  return `${sign}${seconds}s ${milliseconds}ms`;
+}
 function displayRange(object, isLive) {
   if (finite(object.measured_range_m)) return [`${object.measured_range_m.toFixed(2)} m`, isLive ? "LiDAR 관측 거리" : "합성 LiDAR 관측 거리"];
   if (finite(object.estimated_range_m)) return [`${object.estimated_range_m.toFixed(2)} m`, "추정 거리"];
@@ -269,10 +299,14 @@ function renderSummary(summary = {}) {
 
 function renderDiagnostics(frame) {
   const preview = live.fastPreview ? frame.preview : null;
-  setText("diag-camera", timestamp(preview?.stamp_ns ?? frame.timestamps?.camera_capture_ns));
+  const camera = parseSensorStamp(preview?.stamp_ns ?? frame.timestamps?.camera_capture_ns);
+  const firstRay = parseSensorStamp(frame.timestamps?.scan_first_ray_ns);
+  const lastRay = parseSensorStamp(frame.timestamps?.scan_end_ns);
+  updateSensorClock(frame.session_id, frame.timestamps?.time_domain, [camera, firstRay, lastRay]);
+  setText("diag-camera", formatSensorStamp(camera));
   const fps = preview?.fps;
   setText("diag-preview-rate", !preview?.stale && finite(fps) && fps >= 0 ? `${fps.toFixed(1)} FPS` : "— FPS");
-  setText("diag-scan", `${timestamp(frame.timestamps?.scan_first_ray_ns)} / ${timestamp(frame.timestamps?.scan_end_ns)}`);
+  setText("diag-scan", `${formatSensorStamp(firstRay)} / ${formatSensorStamp(lastRay)}`);
   setText("diag-domain", frame.timestamps?.time_domain);
   setText("diag-calibration", `${safeText(frame.calibration_id)} / ${frame.calibration_validated === true ? "검증됨" : frame.calibration_validated === false ? "미검증" : "검증 여부 미제공"}`);
 }
@@ -431,24 +465,31 @@ function renderCameraPose(pose, excluded = false) {
   const direction = heading ? poseDirections.get(pose.cardinal) : undefined;
   const status = excluded ? "카메라 비교 제외" : valid
     ? reference + (pose.reference === "TRUE_NORTH" && !heading ? " · 방위 미확정" : "")
-    : poseReasons.get(pose?.reason) || poseUnavailable.get(pose?.status) || "자세 기준 보정 필요";
+    : poseReasons.get(pose?.reason) || poseUnavailable.get(pose?.status) || "자세 입력 대기";
   const details = [status];
   if (valid && pose.reason === "RPY_SINGULAR") details.push("롤·요 미확정");
   const error = pose?.reprojection_error_px;
   if (!excluded && finite(error) && error >= 0) details.push(`재투영 오차 ${error.toFixed(2)} px`);
   setText("pose-status", details.join(" · "));
+  const hint = excluded ? "" : !pose
+    ? "카메라 내부 보정 파일과 실측한 기준 마커 지도를 연결하세요."
+    : pose.reason === "MARKER_NOT_VISIBLE" ? "등록한 기준 마커를 카메라 시야에 넣으세요." : "";
+  setText("pose-hint", hint);
+  $("pose-hint").hidden = !hint;
   for (const axis of ["roll", "pitch", "yaw"]) {
     const degrees = pose?.[`${axis}_deg`];
     setText(`pose-${axis}`, valid && finite(degrees) ? `${degrees.toFixed(1)}°` : "—");
   }
   const bearing = heading ? ((Math.round(pose.heading_deg * 10) % 3600) / 10).toFixed(1) : null;
-  setText("pose-heading", heading ? `${bearing}°${direction ? ` ${direction}` : ""}` : "—");
+  setText("pose-heading", heading ? `${bearing}°${direction ? ` ${direction}` : ""}`
+    : valid && pose.reference === "LOCAL" ? "진북 기준 필요" : "—");
 }
 
 function clearCameraImage(view, frame, message) {
   $(view.image).removeAttribute("src");
   $(view.boxes).replaceChildren();
   $(view.wrap).classList.remove("has-image");
+  if (view === mainCameraView) $("capture-camera").disabled = true;
   if (frame) URL.revokeObjectURL(frame.url);
   setText(view.empty, message);
 }
@@ -496,7 +537,161 @@ async function decodeJpeg(response, id, alt) {
 function replaceCameraImage(view, next, previous) {
   $(view.image).replaceWith(next.image);
   $(view.wrap).classList.add("has-image");
+  if (view === mainCameraView) $("capture-camera").disabled = false;
   if (previous) URL.revokeObjectURL(previous.url);
+}
+
+function drawCapturedFrame(context, view) {
+  const image = $(view.image);
+  if (!image.naturalWidth || !image.naturalHeight) return;
+  const { left, top, width, height } = image.getBoundingClientRect();
+  const scale = Math.min(width / image.naturalWidth, height / image.naturalHeight);
+  const drawnWidth = image.naturalWidth * scale;
+  const drawnHeight = image.naturalHeight * scale;
+  context.drawImage(image, left + (width - drawnWidth) / 2, top + (height - drawnHeight) / 2, drawnWidth, drawnHeight);
+
+  const svg = $(view.boxes);
+  const matrix = svg.getScreenCTM();
+  if (!matrix || !svg.childElementCount) return;
+  const viewport = svg.getBoundingClientRect();
+  const font = getComputedStyle(svg).fontFamily;
+  context.save();
+  context.beginPath();
+  context.rect(viewport.left, viewport.top, viewport.width, viewport.height);
+  context.clip();
+  context.transform(matrix.a, matrix.b, matrix.c, matrix.d, matrix.e, matrix.f);
+  context.textBaseline = "alphabetic";
+  for (const box of svg.querySelectorAll("rect")) {
+    context.strokeStyle = box.getAttribute("stroke");
+    context.lineWidth = Number(box.getAttribute("stroke-width"));
+    context.strokeRect(box.x.baseVal.value, box.y.baseVal.value, box.width.baseVal.value, box.height.baseVal.value);
+  }
+  for (const label of svg.querySelectorAll("text")) {
+    context.font = `bold ${label.getAttribute("font-size")}px ${font}`;
+    context.fillStyle = label.getAttribute("fill");
+    context.strokeStyle = label.getAttribute("stroke");
+    context.lineWidth = Number(label.getAttribute("stroke-width"));
+    context.lineJoin = "round";
+    const x = Number(label.getAttribute("x")), y = Number(label.getAttribute("y"));
+    context.strokeText(label.textContent, x, y);
+    context.fillText(label.textContent, x, y);
+  }
+  context.restore();
+}
+
+function drawCapturedAnalysis(context) {
+  const analysis = $("camera-analysis");
+  if (analysis.hidden) return;
+  const bounds = analysis.getBoundingClientRect();
+  const style = getComputedStyle(analysis);
+  context.fillStyle = style.borderColor;
+  context.fillRect(bounds.left, bounds.top, bounds.width, bounds.height);
+  const border = parseFloat(style.borderTopWidth);
+  context.fillStyle = style.backgroundColor;
+  context.fillRect(bounds.left + border, bounds.top + border, bounds.width - 2 * border, bounds.height - 2 * border);
+  const wrap = $("analysis-wrap").getBoundingClientRect();
+  context.fillStyle = getComputedStyle($("analysis-wrap")).backgroundColor;
+  context.fillRect(wrap.left, wrap.top, wrap.width, wrap.height);
+  drawCapturedFrame(context, analysisCameraView);
+
+  const drawLabel = (el, inset = 0) => {
+    const box = el.getBoundingClientRect();
+    const textStyle = getComputedStyle(el);
+    context.font = `${textStyle.fontSize} ${textStyle.fontFamily}`;
+    context.fillStyle = textStyle.color;
+    context.fillText(el.textContent, box.left + inset, box.top + box.height / 2, box.width - inset);
+  };
+  const label = $("analysis-label");
+  drawLabel(label, parseFloat(getComputedStyle(label).paddingLeft));
+  if (!$("analysis-image").naturalWidth) drawLabel($("analysis-empty"));
+  if (!$("semantic-legend").hidden) {
+    for (const item of $("semantic-legend").children) {
+      const box = item.getBoundingClientRect();
+      const swatch = getComputedStyle(item, "::before");
+      const size = parseFloat(swatch.width);
+      context.fillStyle = swatch.backgroundColor;
+      context.fillRect(box.left, box.top + (box.height - size) / 2, size, size);
+      drawLabel(item, size + parseFloat(getComputedStyle(item).columnGap));
+    }
+  }
+}
+
+function captureCamera() {
+  const button = $("capture-camera");
+  const image = $(mainCameraView.image);
+  if (button.disabled || !image.naturalWidth || !image.naturalHeight) return;
+  const status = $("capture-status");
+  status.textContent = "";
+  button.textContent = "캡처";
+  const reportFailure = () => {
+    button.textContent = "다시 시도";
+    status.textContent = "카메라 화면을 저장하지 못했습니다.";
+  };
+  try {
+    const bounds = $(mainCameraView.wrap).getBoundingClientRect();
+    const width = Math.max(720, Math.ceil(bounds.width));
+    const scale = width / bounds.width;
+    const head = 48, foot = 48, body = Math.ceil(bounds.height * scale);
+    const canvas = document.createElement("canvas");
+    canvas.width = 2 * width;
+    canvas.height = 2 * (head + body + foot);
+    const context = canvas.getContext("2d", { alpha: false });
+    context.scale(2, 2);
+    context.textBaseline = "middle";
+    const font = getComputedStyle(button).fontFamily;
+    context.fillStyle = "#0a0a0a";
+    context.fillRect(0, 0, width, head + body + foot);
+    context.fillStyle = "#080808";
+    context.fillRect(0, head, width, body);
+
+    // Paint the displayed frames before asynchronous encoding can overlap the next preview update.
+    context.save();
+    context.beginPath();
+    context.rect(0, head, width, body);
+    context.clip();
+    context.translate(-bounds.left * scale, head - bounds.top * scale);
+    context.scale(scale, scale);
+    drawCapturedFrame(context, mainCameraView);
+    drawCapturedAnalysis(context);
+    context.restore();
+
+    context.font = `bold 18px ${font}`;
+    context.fillStyle = "#ededed";
+    context.fillText(`카메라 영상 ${$("camera-detector-heading").textContent}`, 14, head / 2);
+    const badge = $("camera-tag"), badgeStyle = getComputedStyle(badge);
+    context.font = `14px ${font}`;
+    const badgeWidth = context.measureText(badge.textContent).width + 20;
+    context.fillStyle = badgeStyle.backgroundColor;
+    context.fillRect(width - badgeWidth - 14, 9, badgeWidth, 30);
+    context.fillStyle = badgeStyle.color;
+    context.fillText(badge.textContent, width - badgeWidth - 4, head / 2);
+
+    const metrics = ["camera-fps", "detection-count"].map($).filter((el) => !el.hidden);
+    context.fillStyle = "#bdbdbd";
+    let right = width - 14;
+    const baseline = head + body + foot / 2;
+    for (const element of metrics.reverse()) {
+      right -= context.measureText(element.textContent).width;
+      context.fillText(element.textContent, right, baseline);
+      right -= 16;
+    }
+    context.fillText($("camera-model").textContent, 14, baseline, right - 14);
+
+    const filename = `yll-camera-${new Date().toISOString().replaceAll(":", "-")}.png`;
+    canvas.toBlob((blob) => {
+      if (!blob) return reportFailure();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      document.body.append(link);
+      link.click();
+      link.remove();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+      status.textContent = "카메라 PNG 다운로드를 시작했습니다.";
+    }, "image/png");
+  } catch (_) {
+    reportFailure();
+  }
 }
 
 function headerInteger(response, name) {
@@ -684,6 +879,7 @@ function startLive(status) {
   document.body.classList.add("live-mode");
   live.lidarView = defaultLidarView;
   $("scene-picker").hidden = $("replay-controls").hidden = $("diag-split-item").hidden = true;
+  $("capture-camera").hidden = false;
   setText("mode-label", "실시간 관측");
   $("live-controls").hidden = $("camera-pose").hidden = $("lidar-scale-legend").hidden = false;
   setText("risk-heading", "실측 LiDAR 위험");
@@ -747,6 +943,7 @@ $("play").addEventListener("click", () => {
 $("previous").addEventListener("click", () => { stop(); loadScene(state.index-1); });
 $("next").addEventListener("click", () => { stop(); loadScene(state.index+1); });
 $("timeline").addEventListener("input", (event) => { stop(); loadScene(event.target.value); });
+$("capture-camera").addEventListener("click", captureCamera);
 for (const [key, id] of Object.entries(comparisonInputs)) {
   $(id).addEventListener("click", () => saveComparisonControls(key));
 }
