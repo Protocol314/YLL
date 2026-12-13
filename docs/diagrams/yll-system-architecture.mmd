@@ -1,0 +1,9 @@
+flowchart LR
+    Camera[RGB 카메라] --> Detection[객체 검출]
+    Camera --> Segmentation[표면 분할]
+    Lidar[RPLIDAR C1] --> Scan[원본 LaserScan]
+    Detection --> Association[시간·공간 대응 및 융합]
+    Scan --> Association
+    Association --> Dashboard[로컬 웹 대시보드]
+    Detection --> Dashboard
+    Segmentation --> Dashboard

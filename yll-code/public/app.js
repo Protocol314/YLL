@@ -1,4 +1,4 @@
-"use strict";
+import { canRenderMarkdown, markdownBody } from "./markdown.js";
 
 // All repository content is inserted as text or safe, locally-created nodes.
 const $ = (id) => document.getElementById(id);
@@ -46,7 +46,7 @@ function setTab(isHistory) {
 }
 function commitId(record) { return text(record.short_sha || record.sha?.slice(0, 7), "—"); }
 function authorLabel(value) { return typeof value === "object" && value ? text(value.name) : text(value); }
-function showTree(data) {
+function showTree(data, readme) {
   const commit = data.commit || state.meta.head, path = data.path || "";
   view.append(crumb(commit,path));
   const bar = toolbar(), left = h("div","toolbar-left"), right = h("div","toolbar-right");
@@ -62,6 +62,13 @@ function showTree(data) {
   }
   if (!(data.entries || []).length) { const li=h("li","empty","이 폴더는 비어 있습니다.");list.append(li); }
   panel.append(list);view.append(panel);
+  if (canRenderMarkdown(readme)) {
+    const readmePanel = h("section", "panel readme-panel");
+    const header = h("div", "panel-header");
+    header.append(h("strong", "", "README.md"), link("파일 보기", route("blob", {commit,path:readme.path}), "button"));
+    readmePanel.append(header, markdownBody(readme));
+    view.append(readmePanel);
+  }
 }
 
 // The tokenizer never interprets a source line as HTML. It emits text nodes and spans.
@@ -126,9 +133,33 @@ function showBlob(data) {
   const panel=h("div","panel"), head=h("div","panel-header file-head"), left=h("div"), actions=h("div","file-actions");
   left.append(h("strong","file-name",path.split("/").pop()),h("div","file-meta",`${lang} · ${sizeLabel(data.size)} · ${commit.slice(0,7)}`));
   if(data.encoding === "utf-8" && typeof data.text === "string") { const copy=button("코드 복사",()=>copyText(data.text,copy)); actions.append(copy); }
+  const preview = canRenderMarkdown(data) ? markdownBody(data) : null;
+  const source = h("div");
+  if (preview) {
+    source.hidden = true;
+    const toggle = button("원문 보기", () => {
+      if (!source.hasChildNodes()) showSource(source, data, lang);
+      preview.hidden = !preview.hidden;
+      source.hidden = !preview.hidden;
+      toggle.textContent = preview.hidden ? "미리보기" : "원문 보기";
+    });
+    actions.append(toggle);
+  }
   actions.append(downloadLink(commit,path)); head.append(left,actions);panel.append(head);
-  if(data.encoding !== "utf-8" || typeof data.text !== "string") panel.append(h("div","notice","이 파일은 바이너리이거나 텍스트로 표시할 수 없습니다. 다운로드하여 확인하세요."));
-  else {
+  if (preview) panel.append(preview, source);
+  else if (data.encoding === "utf-8" && typeof data.text === "string") showSource(panel, data, lang);
+  else if (/\.png$/i.test(path) && data.size <= 8 * 1024 * 1024) {
+    const image = h("img");
+    image.alt = path.split("/").pop();
+    image.addEventListener("error", () => image.replaceWith(h("div", "notice", "이미지를 미리 볼 수 없습니다. 다운로드하여 확인하세요.")), {once: true});
+    image.src = `/api/image?${encoded({commit,path})}`;
+    const figure = h("figure", "image-preview");
+    figure.append(image);
+    panel.append(figure);
+  } else panel.append(h("div","notice","이 파일은 바이너리이거나 텍스트로 표시할 수 없습니다. 다운로드하여 확인하세요."));
+  view.append(panel);
+}
+function showSource(panel, data, lang) {
     const wrap=h("div","code-wrap"), table=h("table","code-table"), body=h("tbody"); table.setAttribute("aria-label","소스 코드");
     const lines=data.text.split("\n"), encoder=new TextEncoder(), ranges=[];
     let first=0, used=0;
@@ -155,8 +186,6 @@ function showBlob(data) {
     }
     table.append(body);wrap.append(table);panel.append(wrap);
     navigation.append(previous,info,next);if(ranges.length>1)panel.append(navigation);draw(0);
-  }
-  view.append(panel);
 }
 function historyHeading(title,subtitle) { const d=h("div","history-header");d.append(h("h2","section-title",title),h("p","section-subtitle",subtitle));return d; }
 function showCommits(data) {
@@ -186,14 +215,23 @@ async function render() {
   const current=++state.routeNumber, raw=location.hash.replace(/^#\/?/,""), [nameRaw,query=""]=raw.split("?",2), name=nameRaw || "tree", params=new URLSearchParams(query);
   error.hidden=true;error.textContent="";view.replaceChildren();loading.hidden=false;setTab(name === "commits" || name === "commit");
   try {
-    let data;
-    if(name === "tree" || name === "blob") data=await api(name,{commit:params.get("commit") || state.meta.head,path:params.get("path") || ""});
+    let data, readme;
+    const commit = params.get("commit") || state.meta.head;
+    const path = params.get("path") || "";
+    if (name === "tree" && !path) {
+      [data, readme] = await Promise.all([
+        api("tree", {commit,path}), api("blob", {commit,path:"README.md"}).catch(() => null),
+      ]);
+    }
+    else if(name === "tree" || name === "blob") data=await api(name,{commit,path});
     else if(name === "commits") data=await api("commits",{offset:params.get("offset") || "0"});
     else if(name === "commit") data=await api("commit",{sha:params.get("sha") || ""});
     else throw new Error("unknown route");
     if(current!==state.routeNumber)return;
     loading.hidden=true;
-    if(name === "tree")showTree(data);else if(name === "blob")showBlob(data);else if(name === "commits")showCommits(data);else showCommit(data);
+    if(name === "tree")showTree(data,readme);else if(name === "blob")showBlob(data);else if(name === "commits")showCommits(data);else showCommit(data);
+    const section = params.get("section");
+    if (section) [...view.querySelectorAll("[data-section]")].find((element) => element.dataset.section === section)?.scrollIntoView();
   } catch (_) { if(current===state.routeNumber){loading.hidden=true;fail("요청한 기록을 불러올 수 없습니다. 경로 또는 커밋을 확인해 주세요.");} }
 }
 async function start() {

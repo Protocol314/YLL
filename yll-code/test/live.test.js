@@ -27,3 +27,27 @@ test("배포된 텍스트와 이미지 파일 다운로드의 Git 해시", async
     assert.equal(hash, tree[path].oid);
   }
 });
+
+test("Markdown 파서와 순서도·AI ON/OFF PNG 인라인 응답", async () => {
+  const index = await get("/");
+  assert.equal(index.status, 200);
+  assert.match(await index.text(), /<script src="\/app\.js" type="module">/);
+  assert.equal((await get("/vendor/marked.js")).status, 200);
+  const folder = "results/summaries/bench/pi_20261214_dashboard";
+  const images = ["docs/diagrams/yll-system-architecture.png", `${folder}/ai-on.png`, `${folder}/ai-off.png`];
+  const tree = repo.trees[repo.head];
+  const readme = await get(`/api/blob?${new URLSearchParams({ commit: repo.head, path: "README.md" })}`);
+  assert.equal(readme.status, 200);
+  const { text } = await readme.json();
+  for (const path of images.filter((image) => text.includes(`](${image})`))) {
+    assert.ok(Object.hasOwn(tree, path));
+    const params = new URLSearchParams({ commit: repo.head, path });
+    const preview = await get(`/api/image?${params}`);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.headers.get("content-type"), "image/png");
+    assert.equal(preview.headers.get("content-disposition"), null);
+    const bytes = Buffer.from(await preview.arrayBuffer());
+    const hash = createHash("sha1").update(`blob ${bytes.length}\0`).update(bytes).digest("hex");
+    assert.equal(hash, tree[path].oid);
+  }
+});

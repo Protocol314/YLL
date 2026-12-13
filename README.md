@@ -39,17 +39,9 @@ YLL은 RGB 카메라의 객체 검출과 표면 분할, RPLIDAR C1의 거리 관
 
 ## 시스템 구성
 
-```mermaid
-flowchart LR
-    Camera[RGB 카메라] --> Detection[객체 검출]
-    Camera --> Segmentation[표면 분할]
-    Lidar[RPLIDAR C1] --> Scan[원본 LaserScan]
-    Detection --> Association[시간·공간 대응 및 융합]
-    Scan --> Association
-    Association --> Dashboard[로컬 웹 대시보드]
-    Detection --> Dashboard
-    Segmentation --> Dashboard
-```
+![카메라의 객체 검출·표면 분할과 LiDAR의 원본 스캔이 융합 처리와 로컬 웹 대시보드로 이어지는 시스템 순서도](docs/diagrams/yll-system-architecture.png)
+
+[Mermaid 순서도 원본](docs/diagrams/yll-system-architecture.mmd)
 
 원본 `/scan`을 보존하고, 영상에만 나타난 객체의 거리는 검증된 대응이 확보될 때까지 미확정으로 둔다. 카메라 내부 보정과 LiDAR 외부·시간 보정, 독립 현장 데이터 평가가 후속 실험이다. [시스템 구조](docs/03_SYSTEM_ARCHITECTURE.md) · [LiDAR 대응](docs/05_LIDAR_ASSOCIATION.md)
 

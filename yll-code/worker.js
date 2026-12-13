@@ -1,5 +1,5 @@
 const SECURITY = {
-  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
+  "Content-Security-Policy": "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' https://img.shields.io; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'",
   "X-Content-Type-Options": "nosniff",
   "X-Frame-Options": "DENY",
   "Referrer-Policy": "no-referrer",
@@ -8,6 +8,7 @@ const SECURITY = {
 const json = (value, status = 200) => new Response(JSON.stringify(value), {
   status, headers: { ...SECURITY, "Content-Type": "application/json; charset=utf-8" },
 });
+const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 
 function param(url, name, maximum = 2048) {
   const values = url.searchParams.getAll(name);
@@ -75,11 +76,14 @@ export default {
         const entries = [...children.values()].sort((a, b) => a.type === b.type ? a.name.localeCompare(b.name) : a.type === "tree" ? -1 : 1);
         return json({ commit: sha, path, entries });
       }
-      if (!["/api/blob", "/api/download"].includes(url.pathname) || !Object.hasOwn(tree, path)) {
+      if (!["/api/blob", "/api/download", "/api/image"].includes(url.pathname) || !Object.hasOwn(tree, path)) {
         return json({ error: "파일을 찾을 수 없습니다." }, 404);
       }
       const meta = tree[path];
       if (!/^[0-9a-f]{40}$/.test(meta.oid)) return json({ error: "잘못된 데이터입니다." }, 500);
+      if (url.pathname === "/api/image" && (!/\.png$/i.test(path) || meta.size > 8 * 1024 * 1024)) {
+        return json({ error: "미리보기를 지원하는 PNG가 아닙니다." }, 415);
+      }
       const data = await getAsset(env, url, `/data/blobs/${meta.oid}.bin`);
       if (!data.ok) return json({ error: "파일을 사용할 수 없습니다." }, 503);
       if (url.pathname === "/api/download") {
@@ -89,6 +93,13 @@ export default {
           "Content-Disposition": `attachment; filename="download"; filename*=UTF-8''${encoded}` } });
       }
       const buffer = await data.arrayBuffer();
+      if (url.pathname === "/api/image") {
+        const bytes = new Uint8Array(buffer);
+        if (bytes.length !== meta.size || !pngSignature.every((byte, i) => bytes[i] === byte)) {
+          return json({ error: "유효한 PNG가 아닙니다." }, 415);
+        }
+        return new Response(buffer, { headers: { ...SECURITY, "Content-Type": "image/png" } });
+      }
       let content = null;
       try {
         const decoded = new TextDecoder("utf-8", { fatal: true }).decode(buffer);

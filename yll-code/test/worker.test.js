@@ -13,6 +13,28 @@ const assets = { async fetch(req) {
 const call = (path) => worker.fetch(new Request(`https://yll-code.example${path}`), { ASSETS: assets });
 const repo = JSON.parse(await readFile(new URL("data/repository.json", root), "utf8"));
 
+test("공개 PNG 미리보기가 다운로드와 같은 Git 객체를 반환한다", async () => {
+  const tree = repo.trees[repo.head];
+  const folder = "results/summaries/bench/pi_20261214_dashboard";
+  const screenshots = ["ai-on.png", "ai-off.png"].map((name) => `${folder}/${name}`);
+  const files = screenshots.every((path) => Object.hasOwn(tree, path)) ? screenshots
+    : Object.keys(tree).filter((path) => path.endsWith(".png")).slice(0, 1);
+  assert.ok(files.length);
+  for (const path of files) {
+    const params = new URLSearchParams({ commit: repo.head, path });
+    const preview = await call(`/api/image?${params}`);
+    assert.equal(preview.status, 200);
+    assert.equal(preview.headers.get("content-type"), "image/png");
+    assert.equal(preview.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(preview.headers.get("content-disposition"), null);
+    const download = await call(`/api/download?${params}`);
+    assert.deepEqual(await preview.arrayBuffer(), await download.arrayBuffer());
+  }
+  assert.equal((await call(`/api/image?commit=${repo.head}&path=README.md`)).status, 415);
+  assert.equal((await call(`/api/image?commit=${repo.head}&path=..%2FREADME.md`)).status, 400);
+  assert.equal((await call(`/api/image?commit=${repo.head}&path=unknown.png`)).status, 404);
+});
+
 test("마지막 원격 추적 커밋과 전체 이력을 읽는다", async () => {
   const meta = await (await call("/api/meta")).json();
   assert.equal(meta.head, repo.head);

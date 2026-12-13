@@ -5,10 +5,13 @@
   "type": "module",
   "scripts": {
     "snapshot": "python scripts/build_snapshot.py",
+    "predev": "node scripts/vendor_markdown.js",
     "dev": "wrangler dev",
+    "predeploy": "node scripts/vendor_markdown.js",
     "deploy": "wrangler deploy"
   },
   "devDependencies": {
+    "marked": "18.4.1",
     "wrangler": "4.168.0"
   }
 }
