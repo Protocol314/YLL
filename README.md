@@ -48,9 +48,10 @@ flowchart LR
     Scan --> Association
     Association --> Dashboard[로컬 웹 대시보드]
     Detection --> Dashboard
+    Segmentation --> Dashboard
 ```
 
-기준 검출기는 Pi 4B의 대시보드에서 AI ON의 박스 표시와 AI OFF의 추론 중단을 확인했다. AI OFF에서도 영상과 LiDAR 갱신이 유지됐다. 신규 검출기와 분할기는 Pi 배치와 실측을 준비하고 있으며, 분할 마스크의 대시보드 연결이 필요하다. [실기기 기록과 비교 절차](docs/13_PI_WEEKEND_RUNBOOK.md)
+Pi 4B 대시보드는 검출·의미 분할 320px NCNN을 같은 카메라 프레임에 실행해 분석 화면에 객체 박스와 표면 마스크를 함께 표시한다. 라이브 영상과 LiDAR는 독립적으로 갱신한다. 2026-12-14 실기기에서 **AI ON**으로 박스와 벽 마스크를 확인했다. **AI OFF**에서 진행 중인 추론이 끝난 뒤 6초 동안 검출·분할 모델의 새 추론은 각각 **0회**, 카메라 영상은 **25회**, LiDAR 관측은 **12회** 갱신됐다. AI를 다시 켜자 두 모델이 추론을 재개했다. [Pi 실행과 검증 절차](docs/13_PI_WEEKEND_RUNBOOK.md#ai-전환-확인) · [Pi 계측 요약](results/summaries/bench/pi_20261214_scene_v2_dual.json)
 
 원본 `/scan`을 보존하고, 영상에만 나타난 객체의 거리는 검증된 대응이 확보될 때까지 미확정으로 둔다. 카메라 내부 보정과 LiDAR 외부·시간 보정, 독립 현장 데이터 평가가 후속 실험이다. [시스템 구조](docs/03_SYSTEM_ARCHITECTURE.md) · [LiDAR 대응](docs/05_LIDAR_ASSOCIATION.md)
 

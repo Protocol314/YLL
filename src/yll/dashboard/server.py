@@ -357,7 +357,7 @@ def _run_live(args: argparse.Namespace) -> None:
         try:
             run_ros(
                 live, scan_topic=args.scan_topic, image_topic=args.image_topic,
-                weights=args.weights,
+                weights=args.weights, semantic_weights=args.semantic_weights,
                 camera_hz=args.camera_hz, preview_hz=args.preview_hz,
                 preview_width=args.preview_width, imgsz=args.imgsz,
                 model_sha256=args.model_sha256, publish_preview=not args.no_preview,
@@ -387,6 +387,9 @@ def main() -> None:
     parser.add_argument("--no-preview", action="store_true")
     parser.add_argument("--imgsz", type=int, default=320)
     parser.add_argument("--weights", type=Path, help="신뢰할 수 있는 로컬 NCNN 디렉터리 또는 .pt")
+    parser.add_argument(
+        "--semantic-weights", type=Path, help="로컬 의미 분할 NCNN 디렉터리 또는 .pt",
+    )
     parser.add_argument("--ai-off", action="store_true", help="추론을 끈 상태로 시작")
     parser.add_argument("--model-sha256", help="선택적 로컬 가중치 무결성 확인값")
     parser.add_argument("--decision-model", type=Path, help="로컬 연구용 경량 판단 모델 JSON")
@@ -399,6 +402,8 @@ def main() -> None:
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
         parser.error("포트는 1부터 65535까지 지정해야 합니다.")
+    if args.semantic_weights is not None and (not args.live or args.weights is None):
+        parser.error("--semantic-weights에는 --live와 검출 모델 --weights가 필요합니다.")
     if args.live:
         if (not 0.5 <= args.scan_hz <= 5.0 or not 0.5 <= args.camera_hz <= 10.0
                 or not 0.5 <= args.preview_hz <= 30.0
@@ -407,6 +412,9 @@ def main() -> None:
             parser.error("실시간 표시 속도·거리·이미지 크기의 허용 범위를 확인하세요.")
         if args.model_sha256 and args.weights is None:
             parser.error("--model-sha256 requires --weights")
+        for path in (args.weights, args.semantic_weights):
+            if path is not None and not path.expanduser().exists():
+                parser.error(f"로컬 YOLO 가중치를 찾을 수 없습니다: {path}")
         if (args.pose_intrinsics is None) != (args.pose_map is None):
             parser.error("--pose-intrinsics와 --pose-map을 함께 지정하세요.")
         if args.decision_model is not None and (

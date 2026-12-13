@@ -167,6 +167,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--camera-info", type=Path, help="카메라 내부 보정 YAML")
     parser.add_argument("--pose-map", type=Path, help="대시보드 자세용 실측 ArUco 기준 지도")
     parser.add_argument("--weights", type=Path, help="검증할 로컬 YOLO26n 가중치 또는 NCNN 폴더")
+    parser.add_argument(
+        "--semantic-weights", type=Path, help="로컬 YOLO26n 의미 분할 가중치 또는 NCNN 폴더",
+    )
     parser.add_argument("--decision-model", type=Path, help="비교용 로컬 경량 판단 모델 JSON")
     parser.add_argument("--calibration", type=Path, help="검증한 LiDAR→카메라 보정 파일")
     parser.add_argument("--clock-offset-ns", type=int, help="검증한 카메라−LiDAR 시간차(ns)")
@@ -186,10 +189,12 @@ def main(argv: list[str] | None = None) -> int:
         if value is not None and dashboard is None:
             parser.error(f"{option}에는 --dashboard-bind를 지정하세요.")
     if dashboard is None and any((
-        args.pose_map, args.weights, args.decision_model, args.calibration,
+        args.pose_map, args.weights, args.semantic_weights, args.decision_model, args.calibration,
         args.clock_offset_ns is not None,
     )):
         parser.error("자세·AI·대응 설정에는 --dashboard-bind를 지정하세요.")
+    if args.semantic_weights is not None and args.weights is None:
+        parser.error("--semantic-weights에는 검출 모델 --weights가 필요합니다.")
     if args.pose_map and not args.camera_info:
         parser.error("--pose-map을 사용하려면 같은 영상 모드의 --camera-info를 지정하세요.")
     if args.clock_offset_ns is not None and not args.calibration:
@@ -201,15 +206,17 @@ def main(argv: list[str] | None = None) -> int:
     for path in (args.camera_info, args.pose_map, args.decision_model, args.calibration):
         if path is not None and not path.expanduser().is_file():
             parser.error(f"로컬 설정 파일을 찾을 수 없습니다: {path}")
-    if args.weights and not args.weights.expanduser().exists():
-        parser.error(f"로컬 YOLO 가중치를 찾을 수 없습니다: {args.weights}")
+    for path in (args.weights, args.semantic_weights):
+        if path is not None and not path.expanduser().exists():
+            parser.error(f"로컬 YOLO 가중치를 찾을 수 없습니다: {path}")
     camera_info = args.camera_info.expanduser().resolve() if args.camera_info else None
     if dashboard is not None:
         for option, value, _, _ in rate_options:
             if value is not None:
                 dashboard.extend((option, str(value)))
         for option, path in (
-            ("--weights", args.weights), ("--calibration", args.calibration),
+            ("--weights", args.weights), ("--semantic-weights", args.semantic_weights),
+            ("--calibration", args.calibration),
             ("--decision-model", args.decision_model), ("--pose-map", args.pose_map),
         ):
             if path is not None:

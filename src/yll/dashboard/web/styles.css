@@ -175,6 +175,14 @@ html:has(body.live-mode){scrollbar-gutter:stable}
   width:clamp(100px,34%,210px);border:1px solid #777;background:#161616
 }
 .camera-analysis p{margin:0;padding:3px 7px;color:#ececec;font-size:.75rem}
+.camera-analysis.has-semantic{width:clamp(140px,48%,340px)}
+.semantic-legend{display:flex;flex-wrap:wrap;gap:.2rem .6rem;margin:0;padding:4px 7px;list-style:none;font-size:.72rem}
+.semantic-legend li{display:flex;align-items:center;gap:.22rem}
+.semantic-legend li::before{content:"";display:block;width:.55rem;height:.55rem;background:var(--surface-color)}
+.semantic-wall{--surface-color:#f59e0b}
+.semantic-floor{--surface-color:#14b8a6}
+.semantic-road{--surface-color:#8b5cf6}
+.semantic-sidewalk{--surface-color:#22c55e}
 .analysis-wrap{position:relative;display:grid;place-items:center;aspect-ratio:4/3;background:#080808}
 .analysis-wrap span{color:#bdbdbd;font-size:.75rem}
 .analysis-wrap.has-image span{visibility:hidden}

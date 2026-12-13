@@ -20,7 +20,7 @@
 
 - 직접 녹화한 데이터는 같은 실물이나 촬영 세션이 학습·검증·시험에 걸치지 않도록 나눈다. 시험 결과를 본 뒤 바꾼 설정은 새 보류 세트에서 평가한다. 검출을 융합에 전달할 때는 `yll.vision.frame_from_arrays`로 원본 좌표·촬영 시각을 보존하고, 촬영 시각이 없는 공개 이미지는 학습·시각화에 사용한다.
 - 실행 식별자·커밋·가중치 SHA-256·모델 클래스·데이터 분할·전처리·임계값·버전·장치와 함께 `results.csv` 및 manifest를 남긴다. 추가학습 기록은 Drive의 `YLL/runs/scene_v2/` 아래 `experiment.json`, `data_manifest.json`, `evaluation.json`에 있다. 데이터 계획과 준비 묶음은 `YLL/datasets/scene_v2_50k/`에 둔다. 검증된 소형 요약은 `results/summaries/colab/`에 보관한다.
-- 320px NCNN을 내보내면 `export_manifest.json`으로 파일별 해시를 확인한다. 연산 속도와 검출 성능은 같은 입력 설정으로 Pi에서 별도로 비교한다. 기존 대시보드는 박스 검출을 처리하며 표면 분할 표시는 별도 연결이 필요하다. [Pi 벤치마크](06_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)
+- 320px NCNN을 내보내면 `export_manifest.json`으로 파일별 해시를 확인한다. Pi 대시보드에서 검출과 의미 분할 가중치를 함께 지정하면 검출 박스와 표면 마스크를 표시한다. 연산 속도와 검출 성능은 같은 입력 설정으로 Pi에서 별도로 비교한다. [Pi 구동과 AI 전환](13_PI_WEEKEND_RUNBOOK.md#ai-전환-확인) · [Pi 벤치마크](06_PERFORMANCE_DEPLOYMENT.md#pi-4b-벤치마크)
 - 가중치와 촬영 원본은 제한된 Drive에 두고 경로와 해시를 인계한다. 비밀값과 개인정보가 담긴 셀 출력은 공유 전에 지운다. [실험 안전과 데이터 보호](07_RISKS_SAFETY_LICENSE.md)
 
 이전 실행은 [장애물 학습 실행본](../notebooks/YLL_colab_train_obstacles.ipynb), [보관 노트북](../archive/notebooks/), [복구 인계 기록](../results/summaries/colab/recovery_20261126T155859Z_0014d08c/)에서 찾을 수 있다.

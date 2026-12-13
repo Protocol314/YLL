@@ -385,6 +385,8 @@ async function saveComparisonControls(key) {
       if (live.fastPreview) {
         clearPreview("추론 대기");
         $("camera-analysis").hidden = true;
+      } else if ($("camera-analysis").classList.contains("has-semantic")) {
+        clearPreview("카메라 프레임을 기다리는 중");
       } else $("boxes").replaceChildren();
       setText("detection-count", "검출 —");
     }
@@ -454,6 +456,15 @@ function clearCameraImage(view, frame, message) {
 function clearPreview(message) {
   clearCameraImage(live.fastPreview ? analysisCameraView : mainCameraView, live.preview, message);
   live.preview = null;
+  showSemantic(null);
+}
+
+function showSemantic(status) {
+  const ready = status === "ready";
+  $("semantic-legend").hidden = !ready;
+  $("camera-analysis").classList.toggle("has-semantic", ready);
+  setText("analysis-label", ready ? "객체 검출 · 의미 분할"
+    : status === "error" ? "객체 검출 · 의미 분할 오류" : "YOLO 분석 프레임");
 }
 
 function clearRawPreview(message) {
@@ -562,11 +573,14 @@ async function renderLiveCamera(camera) {
     : aiExcluded ? "AI 비교 제외" : inferenceLabels[camera?.detection_status] || "YOLO 추론 대기";
   setText("camera-model", [inference, camera?.model_id].filter(Boolean).join(" · "));
   const analyzed = !stale && !aiExcluded && camera?.detection_status === "ready";
+  const semanticStatus = live.controls?.ai === true ? camera?.semantic_status : null;
   const fps = camera?.inference_fps;
   const rate = analyzed && finite(fps) && fps >= 0 ? ` · 추론 ${fps.toFixed(1)} FPS` : "";
   setText("detection-count", analyzed ? `검출 ${detections.length}개${rate}` : "검출 —");
   $("camera-analysis").hidden = !fast || live.controls?.ai !== true;
-  if (fast && !analyzed) return clearPreview(stale ? "결과 갱신 지연" : inference);
+  if (fast && !analyzed && semanticStatus !== "ready") {
+    return clearPreview(stale ? "결과 갱신 지연" : inference);
+  }
   if (stale) return clearPreview("카메라 입력이 지연되었습니다.");
   const { seq, width, height, preview_available: available } = camera || {};
   if (!available || !Number.isSafeInteger(seq) || seq < 0 || !finite(width) || !finite(height) || width <= 0 || height <= 0) {
@@ -576,7 +590,9 @@ async function renderLiveCamera(camera) {
   try {
     const response = await request(`/api/live/preview?seq=${seq}`);
     if (!isCurrent()) return;
-    const next = await decodeJpeg(response, view.image, "카메라 영상과 같은 프레임의 YOLO 검출 영역");
+    const alt = semanticStatus === "ready" ? "같은 카메라 프레임의 객체 박스와 의미 분할"
+      : "카메라 영상과 같은 프레임의 YOLO 검출 영역";
+    const next = await decodeJpeg(response, view.image, alt);
     if (!isCurrent()) {
       URL.revokeObjectURL(next.url);
       return;
@@ -584,6 +600,7 @@ async function renderLiveCamera(camera) {
     replaceCameraImage(view, next, live.preview);
     live.preview = {seq, url: next.url};
     renderBoxes($(view.boxes), cameraDetections(camera), width, height);
+    showSemantic(semanticStatus);
   } catch (_) {
     if (isCurrent()) clearPreview("프레임을 불러올 수 없습니다.");
   }

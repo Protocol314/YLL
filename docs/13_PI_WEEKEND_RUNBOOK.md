@@ -6,7 +6,7 @@ YLL은 단일 평면을 스캔하는 RPLIDAR C1과 RGB 카메라를 함께 사�
 
 ## 구동 코드
 
-2026-12-08 기준 Pi에 Ubuntu Server 22.04 arm64, ROS 2 Humble, `sllidar_ros2`, `v4l2_camera`, 추론 가상환경과 Epoch 100의 320px NCNN 모델을 준비했다. 설치된 Pi에서는 [올인원 실행](#pi-ssh에서-올인원-실행)부터 진행한다. Windows와 Pi를 같은 네트워크에 연결하고 실제 장치 경로와 IPv4를 확인한다. [Pi 설치 절차](../archive/docs/27_PI_FIELD_PROCEDURES.md#2-ros-2-humble-설치) · [모델 변환·재설치](../archive/docs/27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델)
+Pi의 Ubuntu Server 22.04 arm64, ROS 2 Humble, `sllidar_ros2`, `v4l2_camera` 환경에 검출·의미 분할의 320px NCNN을 배치했다. 설치된 Pi에서는 [올인원 실행](#pi-ssh에서-올인원-실행)부터 진행한다. Windows와 Pi를 같은 네트워크에 연결하고 실제 장치 경로와 IPv4를 확인한다. [Pi 설치 절차](../archive/docs/27_PI_FIELD_PROCEDURES.md#2-ros-2-humble-설치) · [모델 변환·재설치](../archive/docs/27_PI_FIELD_PROCEDURES.md#54-yolo와-경량-판단-모델)
 
 ### Windows PowerShell에서 복사
 
@@ -39,7 +39,8 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 "$HOME/yll-edge-venv/bin/python" "$HOME/yll/tools/pi/run_sensors.py" "$LIDAR" "$CAMERA" \
   --image-size 640 480 \
   --dashboard-bind 192.168.43.180 --allow-client 192.168.43.176 \
-  --weights "$HOME/yll-models/yll_140k_epoch100/last_320_ncnn_model"
+  --weights "$HOME/yll-models/scene_v2_train50k01/detect/detect_best_320_ncnn_model" \
+  --semantic-weights "$HOME/yll-models/scene_v2_train50k01/semantic/semantic_best_320_ncnn_model"
 ```
 
 `시작 확인`이 출력되면 허용된 PC에서 [Pi 대시보드](http://192.168.43.180:8765/)를 연다. 시작 상태는 **카메라 ON · LiDAR ON · AI OFF**다. 전경 실행기는 `Ctrl+C`로 종료한다. 백그라운드 실행기는 `ps -eo pid,args | grep '[r]un_sensors.py'`에서 해당 명령과 PID를 확인한 뒤 그 PID에 `SIGINT`를 보낸다. 센서와 웹 로그는 `~/yll-sensor-logs/run-*/`에 기록된다.
@@ -54,10 +55,20 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 
 ### AI 전환 확인
 
-1. 카메라와 LiDAR를 켜 둔 채 **AI ON**을 누른다. 라이브 영상 옆의 분석 영역에서 모델이 실제 처리한 프레임과 영상 박스, 클래스·신뢰도를 확인한다. 12월 8일의 기존 버전에서 `person`과 `obstacle` 박스를 확인했다.
-2. **AI OFF**를 누른다. 분석 영역이 닫히고 카메라 영상과 LiDAR 레이더가 계속 갱신된다. 기존 버전의 Pi 계측에서 전환 직전의 추론이 끝난 뒤 5초 동안 새 YOLO `predict()` 호출 **0회**, 카메라 프레임 **11개**, LiDAR 관측 시각 갱신 **10회**를 확인했다.
+1. 카메라와 LiDAR를 켜 둔 채 **AI ON**을 누른다. **객체 검출 · 의미 분할** 영역에서 같은 카메라 프레임의 박스와 색상 마스크를 확인한다. 벽은 주황색, 바닥은 청록색, 도로는 보라색, 보도는 녹색이다.
+2. **AI OFF**를 누른다. 분석 영역이 닫히고 카메라 영상과 LiDAR 레이더가 계속 갱신된다.
+3. 다시 **AI ON**을 눌러 분석 영역과 두 모델의 추론이 재개되는지 확인한다.
 
-기존 수치는 짧은 실기기 시험 기록이다. 새 버전의 Pi JPEG·브라우저 표시·YOLO 추론 FPS는 각각 현장에서 측정한다. 이번 시연은 체커보드 검증을 생략하고 LiDAR 실측 거리를 사용한다. [영상 속도 확인](06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인) · [작업 상태](../PROJECT_STATUS.md)
+2026-12-14에 Pi 4B의 실제 U20CAM 카메라와 RPLIDAR C1을 연결해 시험했다. 두 모델은 320px FP32 NCNN을 사용했고, AI ON에서 한 프레임에 객체 박스 1개와 벽 마스크가 함께 표시됐다. AI OFF 후 진행 중이던 추론이 끝난 시점부터 6초간 아래 항목을 계측했다. PC 브라우저에서도 분석 영역이 닫힌 동안 영상이 갱신되고 LiDAR가 수신 중으로 표시되는 것을 확인했다. AI ON으로 돌아가자 두 모델이 추론을 재개했다. [Pi 계측 요약](../results/summaries/bench/pi_20261214_scene_v2_dual.json)
+
+| AI OFF 6초 구간 | 관측 |
+| --- | ---: |
+| 검출 모델의 새 `predict()` 호출 | 0회 |
+| 의미 분할 모델의 새 `predict()` 호출 | 0회 |
+| 카메라 영상 갱신 | 25회 |
+| LiDAR 관측 시각 갱신 | 12회 |
+
+이 시험의 집계값은 AI 전환 검증에 사용한다. 장시간 영상 표시 속도와 모델별 추론 지연은 별도 실험에서 측정한다. [영상 속도 확인](06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인)
 
 ### 같은 프레임에서 두 검출기 비교
 
@@ -96,7 +107,7 @@ printf '%s\n' "$OUT"
 | C1 드라이버 | `/scan`에 `sensor_msgs/msg/LaserScan` 발행 |
 | USB 카메라 드라이버 | `/camera/image_raw`에 `sensor_msgs/msg/Image`, `/camera/camera_info`에 `sensor_msgs/msg/CameraInfo` 발행 |
 | [올인원 실행기](../tools/pi/run_sensors.py) | 센서와 웹을 시작하고 [수신 확인 도구](../tools/pi/check_sensor_topics.py)로 두 원본 헤더가 갱신되는지 확인 |
-| [라이브 어댑터](../src/yll/dashboard/live_ros.py)와 [웹 서버](../src/yll/dashboard/server.py) | Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최신 카메라 JPEG를 추론과 독립적으로 제공한다. 분석 결과는 같은 취득 프레임의 JPEG와 박스를 짝지어 표시하며, 15° 구간별 LiDAR 요약은 별도로 갱신한다. |
+| [라이브 어댑터](../src/yll/dashboard/live_ros.py)와 [웹 서버](../src/yll/dashboard/server.py) | Pi의 같은 ROS 도메인에서 스캔·영상을 구독한다. 최신 카메라 JPEG와 15° 구간별 LiDAR 요약을 독립적으로 갱신한다. 분석 화면에는 마스크를 합성한 JPEG와 같은 취득 프레임의 검출 박스를 표시한다. |
 
 브라우저의 스위치는 비교에 사용할 입력과 AI 처리를 조절한다. ROS 원본 토픽과 취득 시각을 보존한다. LiDAR를 비교에서 꺼도 별도 실측 근접 경고를 표시한다. 각도별 거리 색상과 레이더 배율은 표시 설정이다. [화면 조작](../archive/docs/27_PI_FIELD_PROCEDURES.md#53-센서ai-비교와-레이더-표시-설정)
 

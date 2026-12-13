@@ -142,13 +142,18 @@ class LiveState:
             elif ai != previous.ai:
                 self._inference_times.clear()
                 for index, packet in enumerate(tuple(self._camera)):
+                    payload = {
+                        **packet.payload, "model_id": None, "detections": [],
+                        "detection_status": "pending" if ai else "disabled",
+                        "inference_started_ns": None, "inference_finished_ns": None,
+                    }
+                    has_overlay = payload.pop("semantic_status", None) == "ready"
+                    payload.pop("semantic_classes", None)
+                    if has_overlay:
+                        payload["preview_available"] = False
                     self._camera[index] = replace(
                         packet, objects=(), association_checked=False,
-                        payload={
-                            **packet.payload, "model_id": None, "detections": [],
-                            "detection_status": "pending" if ai else "disabled",
-                            "inference_started_ns": None, "inference_finished_ns": None,
-                        },
+                        jpeg=None if has_overlay else packet.jpeg, payload=payload,
                     )
             return asdict(self._controls)
 
@@ -296,6 +301,8 @@ class LiveState:
         vision_error: str | None = None,
         control_revision: int | None = None,
         camera_pose: dict | None = None,
+        semantic_status: str | None = None,
+        semantic_classes: tuple[str, ...] = (),
     ) -> None:
         controls = self.controls()
         if not controls.camera or (
@@ -304,6 +311,9 @@ class LiveState:
             return
         if not controls.ai:
             frame, vision_error = None, None
+            if semantic_status == "ready":
+                jpeg = None
+            semantic_status = None
         if frame is not None and (frame.stamp_ns != stamp_ns or frame.frame_id != frame_id):
             raise ValueError("Camera preview and detections must have the same acquisition")
         if camera_pose is not None:
@@ -345,6 +355,9 @@ class LiveState:
             "inference_started_ns": _ns(frame.inference_started_ns) if frame else None,
             "inference_finished_ns": _ns(frame.inference_finished_ns) if frame else None,
         }
+        if semantic_status is not None:
+            camera["semantic_status"] = semantic_status
+            camera["semantic_classes"] = list(semantic_classes)
         with self._lock:
             # Reject results from a frame that was being processed while controls changed.
             if controls.revision != self._controls.revision:

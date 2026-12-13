@@ -24,6 +24,12 @@ if TYPE_CHECKING:
 LOGGER = logging.getLogger(__name__)
 NCNN_FILES = ("model.ncnn.param", "model.ncnn.bin", "metadata.yaml")
 MAX_IMAGE_BYTES = 32 * 1024 * 1024
+SEMANTIC_COLORS_BGR = {
+    "wall": (11, 158, 245),
+    "floor": (166, 184, 20),
+    "road": (246, 92, 139),
+    "sidewalk": (94, 197, 34),
+}
 
 
 class LivePublisher(Protocol):
@@ -51,6 +57,8 @@ class LivePublisher(Protocol):
         vision_error: str | None = None,
         control_revision: int | None = None,
         camera_pose: dict | None = None,
+        semantic_status: str | None = None,
+        semantic_classes: tuple[str, ...] = (),
     ) -> None: ...
 
 
@@ -100,7 +108,40 @@ def _encode_preview(image: Any, cv2: Any, width: int, quality: int) -> bytes:
     return jpeg.tobytes()
 
 
-def _load_yolo(weights: Path) -> Any:
+def _overlay_semantic(
+    image: Any, result: Any, cv2: Any, np: Any,
+) -> tuple[Any, tuple[str, ...]]:
+    shape = image.shape[:2]
+    if result.orig_shape != shape or result.semantic_mask is None:
+        raise ValueError("분할 결과 좌표를 원본 영상과 맞출 수 없습니다.")
+    mask = result.semantic_mask.data.cpu().numpy()
+    names = result.names
+    class_count = len(SEMANTIC_COLORS_BGR) + 1
+    if (
+        mask.shape != shape or not np.issubdtype(mask.dtype, np.integer)
+        or set(names) != set(range(class_count))
+        or set(names.values()) != {*SEMANTIC_COLORS_BGR, "other"}
+        or mask.min() < 0 or mask.max() >= class_count
+    ):
+        raise ValueError("분할 마스크의 크기 또는 클래스가 올바르지 않습니다.")
+    counts = np.bincount(mask.ravel(), minlength=class_count)
+    visible_classes = tuple(
+        names[class_id] for class_id, count in enumerate(counts)
+        if count and names[class_id] in SEMANTIC_COLORS_BGR
+    )
+    if not visible_classes:
+        return image, ()
+    other_id = next(class_id for class_id, name in names.items() if name == "other")
+    palette = np.array(
+        [SEMANTIC_COLORS_BGR.get(names[index], (0, 0, 0)) for index in range(class_count)],
+        dtype=np.uint8,
+    )
+    blended = cv2.addWeighted(image, 0.68, palette[mask], 0.32, 0)
+    np.copyto(blended, image, where=(mask == other_id)[..., None])
+    return blended, visible_classes
+
+
+def _load_yolo(weights: Path, *, task: str = "detect") -> Any:
     # 버전 8.4의 환경 변수로 네트워크 확인과 누락 의존성 자동 설치를 끈다.
     os.environ["YOLO_OFFLINE"] = "True"
     os.environ["YOLO_AUTOINSTALL"] = "False"
@@ -109,7 +150,7 @@ def _load_yolo(weights: Path) -> Any:
         __import__("ncnn")
     from ultralytics import YOLO
 
-    return YOLO(str(weights), task="detect")
+    return YOLO(str(weights), task=task)
 
 
 class _LatestCameraWorker:
@@ -161,6 +202,7 @@ def run_ros(
     scan_topic: str = "/scan",
     image_topic: str = "/image_raw",
     weights: Path | None = None,
+    semantic_weights: Path | None = None,
     camera_hz: float = 2.0,
     preview_hz: float | None = None,
     preview_width: int = 480,
@@ -190,6 +232,11 @@ def run_ros(
         fingerprint = model_artifact_sha256(weights)
     if model_sha256 is not None and model_sha256.lower() != fingerprint:
         raise ValueError("로컬 모델 파일의 SHA-256이 지정값과 일치하지 않습니다.")
+    if semantic_weights is not None:
+        if weights is None:
+            raise ValueError("표면 분할에는 객체 검출 가중치가 필요합니다.")
+        semantic_weights = Path(semantic_weights).expanduser().resolve()
+        model_artifact_sha256(semantic_weights)
 
     try:
         import rclpy
@@ -208,6 +255,8 @@ def run_ros(
     warnings: dict[str, float] = {}
     model = None
     model_error = None
+    semantic_model = None
+    semantic_load_failed = False
 
     def warn(kind: str, exc: Exception) -> None:
         now = time.monotonic()
@@ -263,7 +312,7 @@ def run_ros(
     )
 
     def process_camera(job: tuple[Any, LiveControls | None]) -> None:
-        nonlocal model, model_error
+        nonlocal model, model_error, semantic_model, semantic_load_failed
         msg, controls = job
         if not camera_current(controls) or (decoded := read_camera(msg)) is None:
             return
@@ -316,14 +365,41 @@ def run_ros(
                 warn(vision_error, exc)
         if not camera_current(controls):
             return
-        if publish_preview and (preview_worker is None or frame is not None):
+        analyzed_image = image
+        metadata: dict[str, Any] = {}
+        if should_predict and semantic_weights is not None:
+            metadata["semantic_status"] = "error"
+            if semantic_model is None and not semantic_load_failed:
+                try:
+                    semantic_model = _load_yolo(semantic_weights, task="semantic")
+                except Exception as exc:
+                    semantic_load_failed = True
+                    warn("표면 분할 모델을 불러오지 못했습니다.", exc)
+            if not camera_current(controls):
+                return
+            if semantic_model is not None:
+                try:
+                    segmentation = semantic_model.predict(
+                        image, device="cpu", imgsz=imgsz, rect=False, verbose=False, save=False,
+                    )[0]
+                    if not camera_current(controls):
+                        return
+                    analyzed_image, classes = _overlay_semantic(image, segmentation, cv2, np)
+                    metadata.update(semantic_status="ready", semantic_classes=classes)
+                except Exception as exc:
+                    warn("표면 분할 추론에 실패했습니다.", exc)
+        if not camera_current(controls):
+            return
+        if publish_preview and (
+            preview_worker is None or frame is not None
+            or metadata.get("semantic_status") == "ready"
+        ):
             try:
-                jpeg = _encode_preview(image, cv2, preview_width, jpeg_quality)
+                jpeg = _encode_preview(analyzed_image, cv2, preview_width, jpeg_quality)
             except (ValueError, cv2.error) as exc:
                 warn("카메라 미리보기 변환 실패", exc)
         if not camera_current(controls):
             return
-        metadata: dict[str, Any] = {}
         if controls is not None:
             metadata["control_revision"] = controls.revision
         if pose_estimator is not None:

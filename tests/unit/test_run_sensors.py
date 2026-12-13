@@ -95,8 +95,12 @@ def test_loopback_web_has_no_client_arguments():
     assert "--allow-client" not in command
 
 
-@pytest.mark.parametrize("include_web", [False, True])
-def test_launcher_uses_local_topics_and_loads_web_from_checkout(monkeypatch, tmp_path, include_web):
+@pytest.mark.parametrize(
+    ("include_web", "include_models"), [(False, False), (True, False), (True, True)],
+)
+def test_launcher_uses_local_topics_and_loads_web_from_checkout(
+    monkeypatch, tmp_path, include_web, include_models,
+):
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("ROS_DISTRO", "humble")
     monkeypatch.delenv("ROS_DOMAIN_ID", raising=False)
@@ -110,6 +114,11 @@ def test_launcher_uses_local_topics_and_loads_web_from_checkout(monkeypatch, tmp
     fake_fcntl = SimpleNamespace(LOCK_EX=1, LOCK_NB=2, flock=lambda *_: None)
     monkeypatch.setitem(sys.modules, "fcntl", fake_fcntl)
     monkeypatch.setattr(run_sensors, "camera_command", lambda *_: ["camera"])
+    detector = tmp_path / "detect_ncnn_model"
+    segmenter = tmp_path / "semantic_ncnn_model"
+    if include_models:
+        detector.mkdir()
+        segmenter.mkdir()
 
     def supervise(commands, env, _log_dir):
         assert env["ROS_LOCALHOST_ONLY"] == "1"
@@ -119,12 +128,17 @@ def test_launcher_uses_local_topics_and_loads_web_from_checkout(monkeypatch, tmp
             assert list(commands) == ["lidar", "camera", "receive", "dashboard"]
             repo = run_sensors.REPO_ROOT
             assert env["PYTHONPATH"].split(os.pathsep) == [str(repo / "src"), "ros-modules"]
-            assert commands["dashboard"] == [
+            expected = [
                 sys.executable, "-m", "yll.dashboard.server", "--live", "--bind", "192.168.43.180",
                 "--port", "8765", "--fusion-config", str(repo / "configs/fusion.yaml"),
                 "--allow-client", "192.168.43.176", "--allow-client", "192.168.43.177",
                 "--preview-hz", "20.0", "--preview-width", "320", "--camera-hz", "4.0",
             ]
+            if include_models:
+                expected.extend((
+                    "--weights", str(detector), "--semantic-weights", str(segmenter), "--ai-off",
+                ))
+            assert commands["dashboard"] == expected
         else:
             assert list(commands) == ["lidar", "camera", "receive"]
             assert env["PYTHONPATH"] == "ros-modules"
@@ -138,4 +152,6 @@ def test_launcher_uses_local_topics_and_loads_web_from_checkout(monkeypatch, tmp
             "--allow-client", "192.168.43.177",
             "--preview-hz", "20", "--preview-width", "320", "--camera-hz", "4",
         ))
+    if include_models:
+        args.extend(("--weights", str(detector), "--semantic-weights", str(segmenter)))
     assert run_sensors.main(args) == 0

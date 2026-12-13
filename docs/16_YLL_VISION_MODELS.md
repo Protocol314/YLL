@@ -66,7 +66,7 @@
 
 신규 모델의 `evaluation.json`에 적힌 `best_sha256`이 `export_manifest.json`의 `source_sha256`과 일치하며, NCNN 네 파일의 개별 해시도 로컬에서 원본 기록과 대조했다. 각 작업의 `experiment.json`에는 분할 보고서 해시·시작 가중치·학습 환경이 있다. Drive 원본은 `YLL/runs/scene_v2/<실행명>/`에 있으며, 모델의 기록된 라이선스는 Ultralytics AGPL-3.0이다. [인계 묶음과 재현 절차](11_COLAB_HANDOFF.md) · [데이터 및 모델 라이선스](07_RISKS_SAFETY_LICENSE.md)
 
-기준 검출기는 Pi에서 이미 박스 표시를 확인했다. 신규 검출기와 의미 분할기는 Windows CPU에서 각각 박스와 마스크 출력을 확인했다. 신규 모델의 Pi 배치·실기기 지연과 표면 마스크의 융합·대시보드 연동은 검증 대기 상태다. [실행과 시험 기록](../PROJECT_STATUS.md)
+두 신규 모델의 320px NCNN을 Pi 4B에 배치했다. 대시보드는 같은 카메라 프레임에 검출 박스와 분할 마스크를 표시한다. AI OFF에서 두 추론의 새 호출이 멈추고 카메라와 LiDAR가 계속 갱신됐다. 현장 정확도와 장시간 부하 측정은 별도 실험에 해당한다. [실행과 시험 기록](../PROJECT_STATUS.md)
 
 ## 경량 판단 모델과의 관계
 

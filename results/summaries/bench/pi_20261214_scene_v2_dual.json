@@ -1,0 +1,40 @@
+{
+  "date": "2026-12-14",
+  "hardware": {
+    "board": "Raspberry Pi 4B",
+    "camera": "InnoMaker U20CAM",
+    "lidar": "RPLIDAR C1"
+  },
+  "deployment_bundle_sha256": "0602bc8aa9823f75bfb85bd7441d9c3e536b62f48e0b6adc4bd27b0c3d87b0e0",
+  "models": {
+    "format": "NCNN",
+    "precision": "FP32",
+    "input_px": 320,
+    "detect": "detect_train50k01/best.pt",
+    "semantic": "semantic_train50k01/best.pt"
+  },
+  "ai_on": {
+    "same_frame_boxes": 1,
+    "same_frame_semantic_classes": [
+      "wall"
+    ]
+  },
+  "ai_off_after_in_flight_inference": {
+    "seconds": 6,
+    "new_predict_calls": {
+      "detect": 0,
+      "semantic": 0
+    },
+    "camera_preview_updates": 25,
+    "lidar_observation_updates": 12
+  },
+  "ai_on_again": {
+    "dual_inference_resumed": true
+  },
+  "browser_checks": {
+    "analysis_hidden_with_ai_off": true,
+    "camera_updated_with_ai_off": true,
+    "lidar_receiving_with_ai_off": true,
+    "analysis_visible_after_ai_on": true
+  }
+}

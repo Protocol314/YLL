@@ -127,6 +127,26 @@ def test_camera_commit_rechecks_revision_after_association(monkeypatch):
     assert state.snapshot()["camera"]["seq"] is None
 
 
+def test_ai_off_expires_analyzed_mask_and_keeps_receiving_raw_preview(monkeypatch):
+    monkeypatch.setattr(live.time, "time_ns", lambda: STAMP + 100_000_000)
+    state = live.LiveState(load_fusion_config("configs/fusion.yaml"),
+                           weights_enabled=True, fast_preview=True)
+    state.update_camera(_camera_frame(state), b"overlay", stamp_ns=STAMP, frame_id="image-one",
+                        width=640, height=480, semantic_status="ready",
+                        semantic_classes=("road", "sidewalk"))
+    before = state.snapshot()["camera"]
+    assert before["semantic_classes"] == ["road", "sidewalk"]
+    assert state.preview(before["seq"]) == b"overlay"
+
+    controls = state.set_controls(camera=True, lidar=True, ai=False)
+    state.update_preview(b"raw", stamp_ns=STAMP + 1, control_revision=controls["revision"])
+    after = state.snapshot()["camera"]
+    assert "semantic_status" not in after
+    assert not after["preview_available"]
+    assert state.preview(before["seq"]) is None
+    assert state.latest_preview().jpeg == b"raw"
+
+
 def test_fast_preview_is_latest_only_and_fenced_by_camera_controls(monkeypatch):
     monkeypatch.setattr(live.time, "time_ns", lambda: STAMP + 100_000_000)
     state = live.LiveState(load_fusion_config("configs/fusion.yaml"), fast_preview=True)
