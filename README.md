@@ -45,6 +45,14 @@ YLL은 RGB 카메라의 객체 검출과 표면 분할, RPLIDAR C1의 거리 관
 
 원본 `/scan`을 보존하고, 영상에만 나타난 객체의 거리는 검증된 대응이 확보될 때까지 미확정으로 둔다. 카메라 내부 보정과 LiDAR 외부·시간 보정, 독립 현장 데이터 평가가 후속 실험이다. [시스템 구조](docs/03_SYSTEM_ARCHITECTURE.md) · [LiDAR 대응](docs/05_LIDAR_ASSOCIATION.md)
 
+## 실험 장치 사진
+
+Raspberry Pi 4 Model B, SLAMTEC RPLIDAR C1, InnoMaker U20CAM-1080p-S1로 독립형 시험 장치를 구성했다. 카메라는 수평 LiDAR 위에 배치하고, 두 센서를 Raspberry Pi에 연결했다. 세 장면의 rosbag2 시험에서는 장치의 위치를 고정하고 스캔·영상·카메라 정보를 기록했다.
+
+| LiDAR와 카메라 확대 | Raspberry Pi를 포함한 전체 장치 |
+| --- | --- |
+| ![수평으로 놓은 RPLIDAR C1 위에 전방 USB 카메라를 세운 모습](docs/images/yll-sensor-module.png) | ![센서 받침과 Raspberry Pi 4B를 연결한 독립형 장치의 전체 배치와 배선](docs/images/yll-complete-rig.png) |
+
 ## Pi 대시보드 실측
 
 Pi 4B에서 320px NCNN 검출·의미 분할 모델을 같은 카메라 프레임에 실행한다. 카메라 패널의 **캡처** 버튼을 누르면 현재 영상, 수신 상태, 표시 FPS와 AI 분석 정보를 PNG로 내려받는다.

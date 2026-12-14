@@ -2,6 +2,8 @@
 
 2026년 12월 14일(KST), Raspberry Pi 4B에 InnoMaker U20CAM과 RPLIDAR C1을 연결해 ROS 2 Humble에서 시험했다. 카메라 원본은 640×480, 검출·의미 분할 모델은 320px FP32 NCNN이었다. 공개 JSON에는 집계값, 시험 설정, 원본 계측 로그 SHA-256을 기록했다. 현장 영상과 rosbag2는 Pi에 보관했다. [공개 집계 JSON](../results/summaries/bench/pi_20261214_field_results.json)
 
+센서의 배치와 Raspberry Pi 연결은 [실험 장치 사진](../README.md#실험-장치-사진)에서 확인할 수 있다.
+
 ## 라이브 미리보기 개선
 
 Windows Chrome 전경에서 AI OFF와 ON에 각각 5초 준비 시간을 둔 뒤 20초씩 측정했다. Pi JPEG 목표를 10 Hz에서 15 Hz로 높이고 브라우저에서 다운로드와 디코딩을 분리한 뒤, JPEG 생성률과 브라우저 표시율이 두 AI 상태에서 모두 목표인 10 fps를 충족했다.
