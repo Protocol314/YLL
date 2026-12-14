@@ -1,0 +1,63 @@
+{
+  "date_kst": "2026-12-14",
+  "started_at_kst": "2026-12-14T05:27:48+09:00",
+  "scene": {
+    "distance_m_approx": 3,
+    "reference_image": "pi_20261214_dashboard/ai-off.png",
+    "reference_sha256": "bbab44f78d0db671306463e0d7943e32aaed33619f09915545c5355e97dd26b2",
+    "preview_reference_correlation_before": 0.99844,
+    "preview_reference_correlation_after": 0.99835
+  },
+  "environment": {
+    "board": "Raspberry Pi 4B",
+    "camera": "InnoMaker U20CAM",
+    "lidar": "RPLIDAR C1",
+    "browser": "Windows Chrome (foreground)",
+    "analysis_frame_px": [
+      640,
+      480
+    ],
+    "model_input_px": [
+      320,
+      320
+    ],
+    "model_format": "FP32 NCNN"
+  },
+  "warmup_s_each": 5,
+  "measurement_s_each": 20,
+  "measurement_order": [
+    "off",
+    "on"
+  ],
+  "metrics": {
+    "camera_display_fps": "Decoded live preview image replacements in the foreground dashboard per second",
+    "yolo_result_fps": "New analysis sequence numbers observed in the measurement window per second",
+    "lidar_dashboard_hz": "New first-ray timestamps observed in dashboard frame responses per second"
+  },
+  "initial_ai": "on",
+  "final_ai": "on",
+  "raw_ros_scan_measured_in_this_run": false,
+  "windows": [
+    {
+      "ai": "off",
+      "camera_display_frames": 185,
+      "camera_display_fps": 9.25,
+      "yolo_result_frames": 0,
+      "yolo_result_fps": 0,
+      "lidar_dashboard_updates": 37,
+      "lidar_dashboard_hz": 1.85,
+      "dashboard_status_samples": 41
+    },
+    {
+      "ai": "on",
+      "camera_display_frames": 190,
+      "camera_display_fps": 9.5,
+      "yolo_result_frames": 37,
+      "yolo_result_fps": 1.85,
+      "lidar_dashboard_updates": 36,
+      "lidar_dashboard_hz": 1.8,
+      "dashboard_status_samples": 41
+    }
+  ],
+  "source_record_sha256": "8ab472bba66ffa79b458343982a2c28392d0b7f8fc56b469a5d9bbb64a9ff1b2"
+}

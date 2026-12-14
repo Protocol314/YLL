@@ -5,6 +5,7 @@ const token = new URLSearchParams(location.hash.slice(1)).get("token") || "";
 const state = { session: null, frame: null, timer: null, request: 0, index: 0, busy: false, verificationId: null };
 const live = {
   preview: null, raw: null, rawExpiry: null, rawTimes: [], fastPreview: false,
+  rawSource: null, rawPending: null, rawRequests: 0, rawDecoding: false,
   controls: null, controlToken: null, controlError: "", saving: false, sessionId: null, lidarView: null,
 };
 const sensorClock = { sessionId: null, timeDomain: null, originNs: null };
@@ -12,7 +13,8 @@ const nanosecondsPerMillisecond = 1_000_000n;
 const millisecondsPerSecond = 1_000n;
 const nanosecondsPerMinute = 60n * millisecondsPerSecond * nanosecondsPerMillisecond;
 const livePollMs = 500;
-const rawPollMs = 1000 / 15;
+const rawPollMs = 40;
+const maxRawRequests = 2;
 const rawStaleMs = 1500;
 const fpsWindowMs = 2000;
 const mainCameraView = { image: "camera-image", wrap: "camera-wrap", boxes: "boxes", empty: "empty-image" };
@@ -512,15 +514,21 @@ function clearRawPreview(message) {
   clearTimeout(live.rawExpiry);
   clearCameraImage(mainCameraView, live.raw, message);
   live.raw = null;
+  live.rawSource = null;
+  live.rawPending = null;
   live.rawTimes = [];
   setText("camera-fps", "표시 — FPS");
 }
 
-async function decodeJpeg(response, id, alt) {
+function readJpeg(response) {
   if (!response.ok || response.headers.get("Content-Type") !== "image/jpeg") {
     throw new Error("preview unavailable");
   }
-  const url = URL.createObjectURL(await response.blob());
+  return response.blob();
+}
+
+async function decodeJpeg(blob, id, alt) {
+  const url = URL.createObjectURL(blob);
   const image = new Image();
   image.id = id;
   image.alt = alt;
@@ -709,37 +717,77 @@ function refreshPreviewRate(now) {
   setText("camera-fps", `표시 ${rate} FPS`);
 }
 
-async function pollRawPreview() {
-  const started = performance.now();
+function isCurrentRawSource(source) {
+  return live.rawSource === source && live.fastPreview && !live.saving && live.controls?.camera === true
+    && live.controls.revision === source.revision && live.sessionId === source.session;
+}
+
+async function displayRawPreviews() {
+  live.rawDecoding = true;
+  while (live.rawPending) {
+    const { source, seq, blob } = live.rawPending;
+    live.rawPending = null;
+    if (!isCurrentRawSource(source)) continue;
+    try {
+      const next = await decodeJpeg(blob, mainCameraView.image, "실시간 USB 카메라 영상");
+      if (!isCurrentRawSource(source)) {
+        URL.revokeObjectURL(next.url);
+        continue;
+      }
+      replaceCameraImage(mainCameraView, next, live.raw);
+      live.raw = {seq, url: next.url};
+      live.rawTimes.push(performance.now());
+      clearTimeout(live.rawExpiry);
+      live.rawExpiry = setTimeout(() => clearRawPreview("카메라 영상 갱신 지연"), rawStaleMs);
+    } catch (_) {
+      // Decode failure does not block the latest frame already in the pending slot.
+    }
+  }
+  live.rawDecoding = false;
+}
+
+async function fetchRawPreview(source) {
+  live.rawRequests += 1;
   try {
-    const revision = live.controls?.revision, session = live.sessionId;
-    const isCurrent = () => live.fastPreview && !live.saving && live.controls?.camera === true
-      && live.controls.revision === revision && live.sessionId === session;
-    if (!session || !isCurrent()) return;
-    const query = live.raw ? `?after=${live.raw.seq}` : "";
+    const query = source.seq >= 0 ? `?after=${source.seq}` : "";
     const response = await request(`/api/live/preview${query}`, 1000);
-    if (response.status === 204 || !isCurrent()) return;
+    if (response.status === 204) return;
     const seq = headerInteger(response, "X-YLL-Preview-Sequence");
-    if (seq === null || seq === live.raw?.seq
-      || headerInteger(response, "X-YLL-Control-Revision") !== revision
-      || response.headers.get("X-YLL-Session-ID") !== session) return;
-    const next = await decodeJpeg(response, mainCameraView.image, "실시간 USB 카메라 영상");
-    if (!isCurrent()) {
-      URL.revokeObjectURL(next.url);
+    if (!isCurrentRawSource(source) || seq === null || seq <= source.seq || source.reading.has(seq)
+      || headerInteger(response, "X-YLL-Control-Revision") !== source.revision
+      || response.headers.get("X-YLL-Session-ID") !== source.session) {
+      await response.body?.cancel();
       return;
     }
-    replaceCameraImage(mainCameraView, next, live.raw);
-    live.raw = {seq, url: next.url};
-    live.rawTimes.push(performance.now());
-    clearTimeout(live.rawExpiry);
-    live.rawExpiry = setTimeout(() => clearRawPreview("카메라 영상 갱신 지연"), rawStaleMs);
+    source.reading.add(seq);
+    try {
+      const blob = await readJpeg(response);
+      if (!isCurrentRawSource(source) || seq <= source.seq) return;
+      source.seq = seq;
+      live.rawPending = {source, seq, blob};
+      if (!live.rawDecoding) void displayRawPreviews();
+    } finally {
+      source.reading.delete(seq);
+    }
   } catch (_) {
-    // One dropped response can be followed by a fresh frame before expiry.
+    // One dropped request can be followed by a fresh frame before expiry.
   } finally {
-    if (live.fastPreview) refreshPreviewRate(performance.now());
-    const period = live.fastPreview ? rawPollMs : livePollMs;
-    setTimeout(pollRawPreview, Math.max(0, period - (performance.now() - started)));
+    live.rawRequests -= 1;
   }
+}
+
+function pollRawPreview() {
+  if (live.fastPreview) {
+    refreshPreviewRate(performance.now());
+    const revision = live.controls?.revision, session = live.sessionId;
+    if (live.rawRequests < maxRawRequests && session && live.controls?.camera && !live.saving) {
+      if (live.rawSource?.session !== session || live.rawSource.revision !== revision) {
+        live.rawSource = {session, revision, seq: -1, reading: new Set()};
+      }
+      void fetchRawPreview(live.rawSource);
+    }
+  }
+  setTimeout(pollRawPreview, live.fastPreview ? rawPollMs : livePollMs);
 }
 
 function cameraDetections(camera) {
@@ -787,7 +835,7 @@ async function renderLiveCamera(camera) {
     if (!isCurrent()) return;
     const alt = semanticStatus === "ready" ? "같은 카메라 프레임의 객체 박스와 의미 분할"
       : "카메라 영상과 같은 프레임의 YOLO 검출 영역";
-    const next = await decodeJpeg(response, view.image, alt);
+    const next = await decodeJpeg(await readJpeg(response), view.image, alt);
     if (!isCurrent()) {
       URL.revokeObjectURL(next.url);
       return;

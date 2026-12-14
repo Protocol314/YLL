@@ -15,7 +15,7 @@ Windows Chrome 전경에서 AI OFF와 ON에 각각 5초 준비 시간을 둔 뒤
 | Chrome 표시율 | 8.80 → 13.60 fps | 8.35 → 13.60 fps |
 | YOLO 분석 결과 발행률 | 0.00 → 0.00 fps | 1.50 → 1.40 fps |
 
-별도 약 3 m 장면의 20초 시험에서 Chrome 표시율은 OFF 9.25 fps, ON 9.50 fps였다. YOLO 분석률은 0.00/1.85 fps, 대시보드의 LiDAR 첫 광선 시각 갱신률은 1.85/1.80 Hz였다. 원본 ROS 토픽 수신률은 위 개선 전후 시험에서 별도로 수집했다.
+별도 약 3 m 장면의 20초 시험에서 Chrome 표시율은 OFF 9.25 fps, ON 9.50 fps였다. YOLO 분석률은 0.00/1.85 fps, 대시보드의 LiDAR 첫 광선 시각 갱신률은 1.85/1.80 Hz였다. 원본 ROS 토픽 수신률은 위 개선 전후 시험에서 별도로 수집했다. [별도 20초 시험 상세 집계](../results/summaries/bench/pi_20261214_dashboard_20s.json)
 
 ## rosbag2 녹화와 재생
 

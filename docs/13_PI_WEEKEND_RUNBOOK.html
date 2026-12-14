@@ -103,6 +103,18 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 </ol>
 <p>2026-12-14 한국시간에 Pi 4B, U20CAM, RPLIDAR C1, 320px FP32 NCNN 두 모델로 시험했다. AI ON에서 같은 분석 프레임에 객체 박스 1개와 벽 마스크가 함께 표시됐다. AI OFF에서 진행 중이던 추론이 끝난 뒤 6초 동안 검출과 분할의 새 추론 호출은 각각 <strong>0회</strong>였다. 그동안 카메라 미리보기는 <strong>25회</strong>, LiDAR 관측은 <strong>12회</strong> 갱신됐다. PC의 Brave에서도 분석 영역이 닫힌 동안 두 센서가 갱신됐고, AI를 다시 켜자 두 모델이 추론을 재개했다. <a href="../results/summaries/bench/pi_20261214_scene_v2_dual.json">Pi 계측 요약</a></p>
 <p>이 시험의 집계값은 AI 전환 검증에 사용한다. 장시간 영상 표시 속도와 모델별 추론 지연은 별도 실험에서 측정한다. <a href="06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인">영상 속도 확인</a></p>
+<h3 id="windows에서-20초-offon-자동-계측">Windows에서 20초 OFF/ON 자동 계측</h3>
+<p>Pi 대시보드가 실행된 상태에서 같은 네트워크의 Windows 터미널을 연다. Python 3.10 이상, Node.js 22 이상, Windows OpenSSH 및 Brave·Chrome·Edge 중 하나가 필요하다. SSH 계정이 <code>yll</code>과 다르면 <code>--ssh-user</code>로 지정한다.</p>
+<pre tabindex="0" aria-label="Windows PowerShell 명령"><code>$PiAddress = Read-Host "Pi 사설 IPv4 주소"
+python -X utf8 tools/pi/measure_live.py --pi-ip $PiAddress --interactive-ssh --retry-40</code></pre>
+<p>스크립트는 AI OFF·ON에서 각각 5초 준비 후 20초씩 측정하고 처음 AI 상태를 복원한다. 한 구간이라도 Pi JPEG 또는 브라우저 표시가 평균 10 FPS에 미달하면 양쪽을 각각 40초 재측정한다. <a href="13_PI_WEEKEND_RUNBOOK.md#windows에서-20초-offon-자동-계측">자동 계측 옵션과 집계 기준</a></p>
+<h3 id="약-3-m-장면의-20초-실측">약 3 m 장면의 20초 실측</h3>
+<p>2026-12-14 05:27 KST에 Pi 4B, U20CAM, RPLIDAR C1과 320px FP32 NCNN 검출·분할 모델을 사용했다. 같은 실내 장면에서 카메라·LiDAR를 켜 둔 채 Windows Chrome의 전경 탭으로 OFF와 ON 순으로 각각 5초 준비 후 20초간 계측했다. 측정 뒤 처음 AI 상태인 ON을 복원했다. <a href="../results/summaries/bench/pi_20261214_dashboard_20s.json">20초 실측 기록</a></p>
+<div class="table-wrap" role="region" aria-label="AI ON/OFF 20초 계측" tabindex="0"><table><thead><tr><th scope="col">AI 상태</th><th scope="col">카메라 표시 FPS</th><th scope="col">YOLO 추론 FPS</th><th scope="col">대시보드 LiDAR 갱신률</th></tr></thead><tbody>
+<tr><th scope="row">OFF</th><td>9.25 (185프레임)</td><td>0.00 (0프레임)</td><td>1.85 Hz (37회)</td></tr>
+<tr><th scope="row">ON</th><td>9.50 (190프레임)</td><td>1.85 (37프레임)</td><td>1.80 Hz (36회)</td></tr>
+</tbody></table></div>
+<p>브라우저가 교체한 디코딩 완료 영상 수, 대시보드 분석 프레임 순번의 증가량, <code>scan_first_ray_ns</code> 갱신 횟수를 각각 20초로 나눴다. 원본 ROS <code>/scan</code> 수신률은 별도 시험에서 센다.</p>
 <h3 id="카메라-캡처와-센서-시각">카메라 캡처와 센서 시각</h3>
 <ol>
 <li>카메라 패널에 영상이 표시되면 <strong>캡처</strong>를 누른다. 현재 영상, 수신 상태, 표시 FPS와 분석 상태를 담은 <code>yll-camera-*.png</code>가 버튼을 누른 기기의 브라우저 다운로드에 저장된다.</li>

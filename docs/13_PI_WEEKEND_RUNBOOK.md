@@ -70,6 +70,28 @@ CAMERA=/dev/v4l/by-id/usb-Innomaker_Innomaker-U20CAM-1080p-S1_SN0001-video-index
 
 이 시험의 집계값은 AI 전환 검증에 사용한다. 장시간 영상 표시 속도와 모델별 추론 지연은 별도 실험에서 측정한다. [영상 속도 확인](06_PERFORMANCE_DEPLOYMENT.md#현장-웹-영상-속도-확인)
 
+### Windows에서 20초 OFF/ON 자동 계측
+
+Pi 대시보드가 실행된 상태에서 같은 네트워크에 연결된 Windows PC의 저장소 루트에서 실행한다. Python 3.10 이상, Node.js 22 이상, Windows OpenSSH 및 Brave·Chrome·Edge 중 하나가 필요하다. Pi의 사설 IPv4 주소를 입력한다. Pi SSH 계정이 `yll`과 다르면 `--ssh-user`로 지정한다. 아래 명령은 Windows 터미널에서 Pi SSH 인증을 한 번 받는다. 비대화식 SSH 인증이 되어 있으면 `--interactive-ssh`를 생략한다.
+
+```powershell
+$PiAddress = Read-Host "Pi 사설 IPv4 주소"
+python -X utf8 tools/pi/measure_live.py --pi-ip $PiAddress --interactive-ssh --retry-40
+```
+
+계측 브라우저를 전경에 두고 같은 장면을 유지한다. 스크립트가 AI OFF와 ON에서 각각 5초 준비 후 20초씩 측정하고 처음 AI 상태를 복원한다. 원본 카메라 FPS, Pi JPEG FPS, 브라우저에 실제 표시된 FPS, YOLO 분석 결과 FPS를 `results/bench/pi_live_*/summary.json`에 저장한다. `--retry-40`을 사용하면 어느 구간에서든 Pi JPEG 또는 브라우저 표시가 평균 10 FPS에 미달할 때 같은 SSH 연결에서 양쪽을 각각 40초 재측정한다. 처음부터 40초 시험을 실행하는 옵션은 `--duration 40`이다. 대시보드 표본과 Pi ROS 2 원본 수신 로그도 같은 폴더에 남긴다. YOLO 분석 FPS의 OFF 값은 AI 비활성 상태를 확인한 결과다.
+
+### 약 3 m 장면의 20초 실측
+
+2026-12-14 05:27 KST에 Pi 4B, U20CAM, RPLIDAR C1과 320px FP32 NCNN 검출·분할 모델을 사용했다. 캡처와 같은 약 3 m 실내 장면을 유지하고 카메라·LiDAR를 켜 둔 채 Windows Chrome의 전경 탭에서 OFF와 ON 순으로 각각 5초 준비 후 20초간 계측했다. 측정 뒤 처음 AI 상태인 ON을 복원했다. [20초 실측 기록](../results/summaries/bench/pi_20261214_dashboard_20s.json)
+
+| AI 상태 | 카메라 표시 FPS | YOLO 추론 FPS | 대시보드 LiDAR 갱신률 |
+| --- | ---: | ---: | ---: |
+| OFF | 9.25 (185프레임) | 0.00 (0프레임) | 1.85 Hz (37회) |
+| ON | 9.50 (190프레임) | 1.85 (37프레임) | 1.80 Hz (36회) |
+
+카메라 표시 FPS는 브라우저가 교체한 디코딩 완료 영상 수를, YOLO 추론 FPS는 대시보드 분석 프레임 순번의 증가량을 20초로 나눈다. LiDAR는 대시보드 응답의 `scan_first_ray_ns` 값이 갱신된 횟수를 20초로 나눈다. 원본 ROS `/scan`의 수신률은 별도 시험에서 센다. 공개 집계에는 원본 계측 로그의 SHA-256을 기록했다.
+
 ### 카메라 캡처와 센서 시각
 
 1. 카메라 패널에 영상이 표시되면 **캡처**를 누른다. 현재 영상, 수신 상태, 표시 FPS와 분석 상태를 담은 `yll-camera-*.png`가 버튼을 누른 기기의 브라우저 다운로드에 저장된다.

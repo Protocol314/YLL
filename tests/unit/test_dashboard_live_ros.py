@@ -42,6 +42,61 @@ def test_latest_worker_replaces_pending_messages() -> None:
         worker.close()
 
 
+def test_preview_cadence_does_not_accumulate_timer_jitter(monkeypatch) -> None:
+    now = 1.0
+    starts = []
+
+    class TestCondition:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            pass
+
+        def wait_for(self, ready):
+            assert ready()
+
+        def wait(self, *, timeout):
+            nonlocal now
+            now += timeout + 0.005
+
+        def notify(self):
+            pass
+
+    def process(msg):
+        nonlocal now
+        starts.append(now)
+        if msg == 2:
+            now += 0.350
+        if msg < 4:
+            worker.submit(msg + 1)
+        else:
+            worker._closed = True
+
+    worker = live_ros._LatestCameraWorker(process, 10.0, fixed_cadence=True)
+    worker._condition = TestCondition()
+    monkeypatch.setattr(live_ros, "time", SimpleNamespace(monotonic=lambda: now))
+    worker.submit(0)
+    worker._run()
+    assert starts == pytest.approx([1.0, 1.105, 1.205, 1.555, 1.660])
+
+
+@pytest.mark.parametrize(("encoding", "channels"), (("rgb8", 3), ("bgr8", 3), ("mono8", 1)))
+def test_preview_shrinks_padded_image_before_color_conversion(encoding, channels) -> None:
+    np = pytest.importorskip("numpy")
+    cv2 = pytest.importorskip("cv2")
+    step = 7 * channels + 1
+    msg = SimpleNamespace(
+        width=7, height=5, step=step, encoding=encoding,
+        data=np.arange(5 * step, dtype=np.uint8).tobytes(),
+    )
+    original = live_ros._decode_image(msg, cv2, np)
+    preview = live_ros._decode_image(msg, cv2, np, preview_width=4)
+    assert original.shape == (5, 7, 3)
+    expected = cv2.resize(original, (4, 3), interpolation=cv2.INTER_AREA)
+    np.testing.assert_array_equal(preview, expected)
+
+
 def test_local_artifact_validation(tmp_path: Path) -> None:
     pt = tmp_path / "best.pt"
     with pytest.raises(ValueError, match="로컬"):
