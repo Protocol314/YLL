@@ -10,6 +10,8 @@ YLL은 RGB 카메라의 객체 검출과 표면 분할, RPLIDAR C1의 거리 관
 
 [YLL-Python-Code](https://github.com/Protocol314/YLL-Python-Code)에서 Colab 노트북과 Python 코드만 모아 볼 수 있다.
 
+[YLL-Visual](https://github.com/Protocol314/YLL-Visual)에서 실험 장치 구성과 카메라·LiDAR 탐지 과정을 3D로 살펴볼 수 있다.
+
 ## 모델과 가중치
 
 | 모델 | 출력 | 학습 | 검증 | 가중치 |
