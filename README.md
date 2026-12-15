@@ -15,8 +15,8 @@ YLL은 RGB 카메라의 객체 검출과 표면 분할, RPLIDAR C1의 거리 관
 | 모델 | 출력 | 학습 | 검증 | 가중치 |
 | --- | --- | --- | --- | --- |
 | 기준 검출기 | 사람·장애물 박스 | Open Images 119,000장, 100 epochs | 21,000장 | 로컬 `weights/yll_140k_epoch100/` 및 Pi |
-| 현장 객체 검출기 | 사람·차량·생활 물체 등 16종 박스 | COCO 50,000장, 20 epochs | 2,000장 | [320px NCNN 모델](models/scene_v2/detect/) |
-| 표면 분할기 | 벽·바닥·도로·보도·기타의 픽셀 마스크 | ADE20K·COCO-Stuff 50,000장, 20 epochs | 2,000장 | [320px NCNN 모델](models/scene_v2/semantic/) |
+| 현장 객체 검출기 | 사람·차량·생활 물체 등 16종 박스 | COCO 50,000장, 20 epochs | 2,000장 | [320px NCNN 모델](models/scene_v2/detect/) · [Hugging Face 모델 카드](https://huggingface.co/JTech-Dev/yll-scene-v2-detect) |
+| 표면 분할기 | 벽·바닥·도로·보도·기타의 픽셀 마스크 | ADE20K·COCO-Stuff 50,000장, 20 epochs | 2,000장 | [320px NCNN 모델](models/scene_v2/semantic/) · [Hugging Face 모델 카드](https://huggingface.co/JTech-Dev/yll-scene-v2-semantic) |
 
 공개 NCNN 폴더에는 실가중치 `model.ncnn.bin`, 구조 파일 `model.ncnn.param`, 메타데이터와 변환 매니페스트가 있다. PyTorch 원본 `best.pt`와 학습 기록은 [검출 Drive 폴더](https://drive.google.com/drive/folders/1KMihNxltmDdBYBZNboLDvlTGxwsMCMOu)와 [분할 Drive 폴더](https://drive.google.com/drive/folders/1KuDQTsmoKhiPDx6lxCXKmjOTS3P9BK-1)에 있다. Drive 접근에는 해당 계정의 권한이 필요할 수 있다. 모델의 클래스, 파라미터와 SHA-256은 [영상 모델 명세](docs/16_YLL_VISION_MODELS.md)에 기록했다.
 
